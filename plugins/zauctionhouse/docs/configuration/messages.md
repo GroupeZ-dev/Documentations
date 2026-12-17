@@ -406,7 +406,7 @@ claim-economy-success: "<success>You received <white>%amount%<success> from <whi
 claim-pending-notify: "#e6fff3You have pending money to claim! Use <white>/ah claim<#e6fff3> to receive <white>%amount%<#e6fff3>."
 ```
 
-## Search Messages {#search-messages}
+## Search Messages [#search-messages]
 
 ```yaml
 # Shown when the player starts a search via chat (chat input or dialog fallback)

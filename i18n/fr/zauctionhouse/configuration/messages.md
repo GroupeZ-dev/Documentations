@@ -263,7 +263,7 @@ admin-item-not-available: "<error>L'item <white>%items%<error> n'est plus dispon
 admin-listing-removed: "<error>Votre annonce <white>%items%<error> a été retirée par un administrateur."
 ```
 
-## Messages de recherche {#search-messages}
+## Messages de recherche [#search-messages]
 
 Valeurs par défaut du fichier `messages.yml` français :
 
