@@ -5,7 +5,7 @@ description: The default button type with no special behavior
 
 # NONE Button Type
 
-The `NONE` type is the default button type. It displays an item and executes actions when clicked, with no special built-in behavior.
+The `NONE` type is the default button type. It shows an item and runs its actions when clicked, with no built-in behaviour. `NONE_SLOT` and `PERFORM_COMMAND` are other names for the same type.
 
 ## Usage
 
@@ -16,14 +16,14 @@ items:
     slot: 13
     item:
       material: DIAMOND
-      name: "&b&lMy Button"
+      name: "<aqua><bold>My Button"
     actions:
       - type: message
         messages:
-          - "&aYou clicked the button!"
+          - "<green>You clicked the button!"
 ```
 
-Since `NONE` is the default, you can omit the `type` property:
+Since `NONE` is the default, you can leave out `type`:
 
 ```yaml
 items:
@@ -31,18 +31,17 @@ items:
     slot: 13
     item:
       material: DIAMOND
-      name: "&b&lMy Button"
+      name: "<aqua><bold>My Button"
 ```
 
 ## When to Use
 
-Use `NONE` buttons for:
-- Displaying information
-- Executing commands
-- Opening links
-- Sending messages
-- Playing sounds
-- Any custom action
+Use `NONE` buttons to:
+- Show information
+- Run commands
+- Send messages or clickable links
+- Play sounds
+- Run any [action](../actions)
 
 ## Examples
 
@@ -52,14 +51,15 @@ Use `NONE` buttons for:
 items:
   info:
     slot: 4
+    update: true
     item:
       material: BOOK
-      name: "&6&lServer Information"
+      name: "<gold><bold>Server Information"
       lore:
-        - "&7Welcome to our server!"
+        - "<gray>Welcome to our server!"
         - ""
-        - "&7Players online: &a%server_online%"
-        - "&7Your rank: &e%luckperms_primary_group_name%"
+        - "<gray>Players online: <green>%server_online%"
+        - "<gray>Your rank: <yellow>%luckperms_primary_group_name%"
 ```
 
 ### Command Executor
@@ -70,9 +70,9 @@ items:
     slot: 11
     item:
       material: RED_BED
-      name: "&c&lSpawn"
+      name: "<red><bold>Spawn"
       lore:
-        - "&7Teleport to spawn"
+        - "<gray>Teleport to spawn"
     actions:
       - type: close
       - type: player-command
@@ -86,13 +86,16 @@ items:
 items:
   website:
     slot: 15
-    open-link: "https://myserver.com"
+    messages:
+      - "<gray>Our website: <click:open_url:'https://myserver.com'><green><underlined>myserver.com</click>"
     item:
       material: PAPER
-      name: "&a&lWebsite"
+      name: "<green><bold>Website"
       lore:
-        - "&7Click to visit our website"
+        - "<gray>Click to get the link"
 ```
+
+See also [`open-link`](../button#open-link).
 
 ### Interactive Button with Feedback
 
@@ -102,9 +105,9 @@ items:
     slot: 22
     item:
       material: CHEST
-      name: "&e&lDaily Reward"
+      name: "<yellow><bold>Daily Reward"
       lore:
-        - "&7Click to claim your daily reward!"
+        - "<gray>Click to claim your daily reward!"
     click-requirement:
       claim:
         requirements:
@@ -115,7 +118,7 @@ items:
             deny:
               - type: message
                 messages:
-                  - "&cYou already claimed today's reward!"
+                  - "<red>You already claimed today's reward!"
         success:
           - type: console-command
             commands:
@@ -124,28 +127,12 @@ items:
             sound: ENTITY_PLAYER_LEVELUP
           - type: message
             messages:
-              - "&aReward claimed!"
+              - "<green>Reward claimed!"
 ```
 
 ## Properties
 
-All standard button properties work with `NONE` buttons:
-
-| Property | Description |
-|----------|-------------|
-| `slot` / `slots` | Position(s) in inventory |
-| `item` | Visual appearance |
-| `actions` | Actions on click |
-| `click-requirement` | Conditions to click |
-| `view-requirement` | Conditions to see |
-| `sound` | Sound on click |
-| `messages` | Messages on click |
-| `close-inventory` | Close after click |
-| `refresh-on-click` | Refresh inventory |
-| `update-on-click` | Update button |
-| `is-permanent` | Show on all pages |
-| `page` | Show on specific page |
-| `else` | Alternative when hidden |
+Every key of the [Button Configuration](../button) page works with `NONE` buttons: `slot`/`slots`, `page`, `item`, `actions`, `click-requirement`, `view-requirement`, `else`, `sound`, `messages`, `close-inventory`, `update`, `refresh-on-click`, `update-on-click`, `is-permanent`…
 
 ## Next Steps
 

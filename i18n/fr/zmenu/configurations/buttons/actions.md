@@ -1,310 +1,443 @@
 ---
 title: Actions
-description: Reference complete de tous les types d'actions dans zMenu
+description: Référence complète de tous les types d'actions de zMenu
 ---
+
 
 # Actions
 
-Les actions sont des commandes executees lorsqu'un joueur interagit avec un bouton. zMenu fournit plus de 30 types d'actions pour divers usages.
+Les actions sont ce que fait zMenu quand un joueur interagit avec un bouton : envoyer un message, exécuter une commande, ouvrir un autre menu, donner un item... Les mêmes actions servent partout : `actions` des boutons, blocs `success` et `deny` des [exigences](../requirements), `open-actions` et `close-actions` des menus et des dialogues, [commandes personnalisées](../custom-commands) et [patterns](../patterns).
 
 ## Utilisation de base
 
 ```yaml
 items:
-  mon-bouton:
+  my-button:
     slot: 0
     item:
       material: DIAMOND
     actions:
       - type: message
         messages:
-          - "&aBonjour, %player% !"
+          - "<green>Bonjour, %player% !"
       - type: sound
         sound: UI_BUTTON_CLICK
 ```
 
+### Écrire le type
+
+Le `type` ignore la casse, et `-`, `_` et les espaces sont équivalents : `console-command`, `console_command`, `Console Command` et `CONSOLE_COMMAND` sont un seul et même type. Les alias listés sur cette page sont donc uniquement des mots différents, pas des orthographes différentes.
+
+Un `type` inconnu est ignoré, avec une erreur dans la console qui nomme le fichier.
+
+### Format du texte
+
+Tous les textes des actions (messages, titres, barres d'action, livres, toasts) s'écrivent en [MiniMessage](https://docs.advntr.dev/minimessage/format.html) : `<green>`, `<bold>`, `<gradient:gold:yellow>`, `<newline>`... Les anciens codes couleur `&` sont toujours lus, vos fichiers existants continuent donc de fonctionner, mais MiniMessage est recommandé.
+
+Le texte est compilé une seule fois au chargement du fichier, puis rendu pour chaque joueur avec les valeurs du menu et les placeholders de PlaceholderAPI.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+L'ancien formateur est supprimé : zMenu formate toujours le texte avec MiniMessage. Un message contenant `\n` est envoyé comme **un seul** message avec un saut de ligne, et non plus comme plusieurs messages.
+</CalloutDescription>
+
+</CalloutContainer>
+
 ## Options communes
 
-Toutes les actions supportent les parametres optionnels suivants :
+Toutes les actions acceptent ces clés optionnelles :
+
+| Option                | Type    | Défaut  | Description                                                                  |
+|-----------------------|---------|---------|------------------------------------------------------------------------------|
+| `delay`               | Entier  | `0`     | Délai en ticks avant l'exécution de l'action (20 ticks = 1 seconde)          |
+| `chance`              | Nombre  | `100`   | Chance, de `0` à `100`, que l'action s'exécute. Les décimales sont acceptées (`12.5`) |
+| `deny-chance-actions` | Liste   | -       | Actions exécutées à la place quand le tirage échoue                          |
+| `debug`               | Booléen | `false` | Affiche des lignes de debug dans la console pendant l'action (utilisé par `take-item`) |
 
 ### delay
-
-Ajouter un delai (en ticks) avant l'execution de l'action. 20 ticks = 1 seconde.
 
 ```yaml
 actions:
   - type: refresh
-    delay: 10  # Attendre 10 ticks avant de rafraichir
+    delay: 10 # Attendre 10 ticks avant de rafraîchir
 ```
 
----
+Une action retardée qui écrirait dans un menu que le joueur a déjà fermé ne fait rien.
 
-### chance
-
-Definir un pourcentage de chance pour que l'action s'execute. Combine avec `deny-chance-actions` pour definir des actions alternatives lorsque la chance echoue.
+### chance et deny-chance-actions
 
 ```yaml
 actions:
   - type: console-command
     commands:
       - "give %player% diamond 1"
-    chance: 50  # 50% de chance d'execution
-    deny-chance-actions:  # Actions a executer si la chance echoue
+    chance: 50 # 50 % de chance de s'exécuter
+    deny-chance-actions: # Exécutées si le tirage échoue
       - type: message
         messages:
-          - "&cPas de chance cette fois !"
+          - "<red>Pas de chance cette fois !"
 ```
 
-**Options :**
-
-| Option | Type | Description |
-|--------|------|-------------|
-| `delay` | Entier | Delai en ticks avant l'execution (20 ticks = 1 seconde) |
-| `chance` | Entier | Pourcentage de chance (0-100) pour que l'action s'execute |
-| `deny-chance-actions` | Liste | Actions a executer si la verification de chance echoue |
-
-**Exemple avec les deux options :**
-
-```yaml
-actions:
-  - type: refresh
-    delay: 20  # Attendre 1 seconde
-    chance: 75  # 75% de chance
-    deny-chance-actions:
-      - type: message
-        messages:
-          - "&cLe rafraichissement a echoue !"
-```
+Une `chance` inférieure à `0` ou supérieure à `100` est lue comme `100`.
 
 ## Actions de message
 
 ### message
 
-Envoyer un message au joueur.
+Envoie un ou plusieurs messages dans le chat du joueur.
+
+<Tabs items={["message","messages (Alias)"]}>
+<Tab value="message">
 
 ```yaml
 - type: message
   messages:
-    - "&aLigne 1"
-    - "&bLigne 2"
-  minimessage: true  # Optionnel : Utiliser le format MiniMessage
+    - "<green>Ligne 1"
+    - "<aqua>Ligne 2"
 ```
 
----
-
-### messages
-
-Alias pour `message`.
+</Tab>
+<Tab value="messages (Alias)">
 
 ```yaml
 - type: messages
-  messages:
-    - "&aPlusieurs lignes"
-    - "&bDe texte"
+  message: "<green>Une seule ligne"
 ```
+
+</Tab>
+</Tabs>
+
+| Option        | Type             | Défaut | Description                                                                |
+|---------------|------------------|--------|----------------------------------------------------------------------------|
+| `messages`    | Liste ou texte   | -      | Les lignes à envoyer                                                       |
+| `message`     | Texte            | -      | Une seule ligne (utilisée à la place de `messages` si présente)            |
+| `minimessage` | Booléen          | `true` | Mettez `false` pour envoyer le texte avec les couleurs legacy uniquement. Alias : `mini-message` |
+
+Alias : `message`, `messages`.
 
 ---
 
 ### message-to
 
-Envoyer un message a un joueur specifique.
+Envoie un message à un autre joueur, choisi par son nom.
 
 ```yaml
 - type: message-to
-  player: "Notch"
+  target-player: "%zmenu_argument_target%"
   messages:
-    - "&aBonjour de la part de %player% !"
+    - "<green>%player% vous dit bonjour !"
 ```
+
+| Option          | Type           | Défaut | Description                                        |
+|-----------------|----------------|--------|----------------------------------------------------|
+| `target-player` | Texte          | -      | Nom du joueur qui reçoit le message (placeholders acceptés) |
+| `messages`      | Liste ou texte | -      | Les lignes à envoyer (`message` pour une seule)    |
+| `minimessage`   | Booléen        | `true` | Comme pour `message`. Alias : `mini-message`       |
+
+Alias : `message-to`, `messages-to`.
 
 ---
 
 ### broadcast
 
-Envoyer un message a tous les joueurs en ligne.
+Envoie un message à tous les joueurs connectés. Les placeholders sont résolus **à nouveau pour chaque destinataire**, et une liste `requirements` peut filtrer qui le reçoit.
 
 ```yaml
 - type: broadcast
   messages:
-    - "&6[Annonce] &f%player% a achete un item special !"
+    - "<gold>[Annonce] <white>%sender% a acheté un objet spécial !"
+  requirements:
+    - type: permission
+      permission: "server.announcements"
 ```
+
+| Option         | Type    | Défaut | Description                                                               |
+|----------------|---------|--------|---------------------------------------------------------------------------|
+| `messages`     | Liste   | -      | Les lignes à envoyer (obligatoirement une liste YAML)                     |
+| `minimessage`  | Booléen | `true` | Comme pour `message`. Alias : `mini-message`                              |
+| `requirements` | Liste   | -      | [Exigences](../requirements#types-dexigences) qu'un destinataire doit remplir pour recevoir le message |
+
+`%sender%` est le nom du joueur qui a lancé l'action, `%receiver%` celui de chaque destinataire.
 
 ---
 
-### broadcast-message
+### broadcast_message
 
-Envoyer une liste de lignes de chat a tous les joueurs en ligne.
+Envoie des lignes de chat à tous les joueurs connectés. Les placeholders sont résolus **une seule fois**, pour le joueur qui a lancé l'action, et le même texte part à tout le monde (seul `%receiver%` change).
+
+<Tabs items={["broadcast_message","broadcast message (Alias)"]}>
+<Tab value="broadcast_message">
 
 ```yaml
 - type: broadcast_message
   messages:
-    - "&6[Boutique] &f%sender% &7vient d'acheter un grade !"
-  minimessage: true # Optionnel, par defaut : true
+    - "<gold>[Boutique] <white>%sender% <gray>vient d'acheter un grade !"
 ```
 
-**Options :**
+</Tab>
+<Tab value="broadcast message (Alias)">
 
-| Option | Type | Requis | Description |
-|--------|------|--------|-------------|
-| `messages` | Liste | Oui | Les lignes envoyees a tous les joueurs en ligne. Doit etre ecrit sous forme de liste YAML. |
-| `minimessage` | Booleen | Non | Interpreter chaque ligne en MiniMessage. Par defaut `true`. Mettre `false` pour l'envoyer telle quelle. Alias : `mini-message`. |
+```yaml
+- type: "broadcast message"
+  messages:
+    - "<gold>[Boutique] <white>%sender% <gray>vient d'acheter un grade !"
+```
 
-**Placeholders :** `%sender%` est remplace par le nom du joueur qui a declenche l'action, `%receiver%` par le nom de chaque joueur qui recoit la ligne.
+</Tab>
+</Tabs>
 
-**Alias :** `broadcast_message` et `broadcast message`.
+| Option        | Type    | Requis | Description                                                    |
+|---------------|---------|--------|----------------------------------------------------------------|
+| `messages`    | Liste   | Oui    | Les lignes envoyées à tous les joueurs. Obligatoirement une liste YAML. |
+| `minimessage` | Booléen | Non    | Défaut `true`. Alias : `mini-message`.                         |
 
 <CalloutContainer type="info">
 
-<CalloutTitle>Difference avec `broadcast`</CalloutTitle>
+<CalloutTitle>Différence avec `broadcast`</CalloutTitle>
 
 <CalloutDescription>
-`broadcast_message` resout ses placeholders **une seule fois**, pour le joueur qui l'a declenche, puis envoie ce meme resultat a tout le monde : seul `%receiver%` varie. [`broadcast`](#broadcast) les resout **a nouveau pour chaque destinataire** et accepte une liste `requirements` pour filtrer qui recoit le message.
-
-Utilisez `broadcast` quand le texte doit differer selon le destinataire ou etre filtre, et `broadcast_message` pour une simple annonce a propos du joueur qui a clique.
-</CalloutDescription>
-
-</CalloutContainer>
-
-<CalloutContainer type="warning">
-
-<CalloutDescription>
-Contrairement a l'action `message`, la cle au singulier `message` et une chaine unique en ligne ne sont **pas** acceptees : `messages` doit etre une liste YAML. La substitution de `%player%` et le decoupage sur `\n` ne sont pas appliques non plus.
+Utilisez [`broadcast`](#broadcast) quand le texte doit varier selon le destinataire ou être filtré par des exigences, et `broadcast_message` pour une simple annonce sur le joueur qui a cliqué. Aucun des deux n'accepte la clé `message` seule.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ---
 
-### action-bar
+### actionbar
 
-Afficher un message dans la barre d'action.
+Affiche un message dans la barre d'action.
+
+<Tabs items={["action","actionbar (Alias)"]}>
+<Tab value="action">
 
 ```yaml
-- type: action-bar
-  message: "&aBienvenue dans la boutique !"
+- type: action
+  message: "<green>Bienvenue dans la boutique !"
 ```
+
+</Tab>
+<Tab value="actionbar (Alias)">
+
+```yaml
+- type: actionbar
+  message: "<green>Bienvenue dans la boutique !"
+```
+
+</Tab>
+</Tabs>
+
+| Option        | Type    | Défaut | Description              |
+|---------------|---------|--------|--------------------------|
+| `message`     | Texte   | -      | Le texte à afficher      |
+| `minimessage` | Booléen | `true` | Comme pour `message`     |
+
+Alias : `action`, `actionbar`.
 
 ---
 
 ### title
 
-Afficher un titre et sous-titre.
+Affiche un titre et un sous-titre au joueur.
 
 ```yaml
 - type: title
-  title: "&6&lBienvenue !"
-  subtitle: "&7Profitez de votre sejour"
-  start: 20       # Ticks
-  duration: 60    # Ticks
-  end: 20         # Ticks
+  title: "<gold><bold>Bienvenue !"
+  subtitle: "<gray>Bon séjour parmi nous"
+  start: 20    # Apparition, en ticks
+  duration: 60 # Temps à l'écran, en ticks
+  end: 20      # Disparition, en ticks
 ```
+
+| Option     | Type   | Défaut | Description                     |
+|------------|--------|--------|---------------------------------|
+| `title`    | Texte  | -      | La ligne du titre               |
+| `subtitle` | Texte  | -      | La ligne du sous-titre          |
+| `start`    | Nombre | `0`    | Durée d'apparition, en ticks    |
+| `duration` | Nombre | `0`    | Temps à l'écran, en ticks       |
+| `end`      | Nombre | `0`    | Durée de disparition, en ticks  |
 
 ---
 
-### broadcast-title
+### broadcast_title
 
-Afficher un titre et un sous-titre a tous les joueurs en ligne d'un coup. Les options sont les memes que celles de [`title`](#title), qui ne vise que le joueur ayant clique.
+Affiche un titre et un sous-titre à tous les joueurs connectés. Mêmes options que [`title`](#title). Les placeholders sont résolus une seule fois, pour le joueur qui a lancé l'action.
+
+<Tabs items={["broadcast_title","broadcast title (Alias)"]}>
+<Tab value="broadcast_title">
 
 ```yaml
 - type: broadcast_title
-  title: "&6&lEVENEMENT"
-  subtitle: "&7Lance par &f%player%"
-  start: 20       # Ticks
-  duration: 60    # Ticks
-  end: 20         # Ticks
+  title: "<gold><bold>ÉVÉNEMENT"
+  subtitle: "<gray>Lancé par <white>%player%"
+  start: 20
+  duration: 60
+  end: 20
 ```
 
-**Options :**
+</Tab>
+<Tab value="broadcast title (Alias)">
 
-| Option | Type | Requis | Description |
-|--------|------|--------|-------------|
-| `title` | Texte | Oui | La ligne de titre. Voir l'avertissement ci-dessous. |
-| `subtitle` | Texte | Oui | La ligne de sous-titre. Voir l'avertissement ci-dessous. |
-| `start` | Nombre | Non | Duree d'apparition, en ticks. Par defaut `0`. |
-| `duration` | Nombre | Non | Duree d'affichage a l'ecran, en ticks. Par defaut `0`. |
-| `end` | Nombre | Non | Duree de disparition, en ticks. Par defaut `0`. |
+```yaml
+- type: "broadcast title"
+  title: "<gold><bold>ÉVÉNEMENT"
+  subtitle: "<gray>Lancé par <white>%player%"
+  start: 20
+  duration: 60
+  end: 20
+```
 
-Les placeholders sont resolus **une seule fois, pour le joueur qui a declenche l'action**, donc `%player_name%` designe ce joueur et non chaque destinataire : c'est en general ce que l'on veut pour une annonce.
-
-**Alias :** `broadcast_title` et `broadcast title`.
+</Tab>
+</Tabs>
 
 <CalloutContainer type="warning">
 
-<CalloutTitle>Toujours ecrire les deux lignes et les trois durees</CalloutTitle>
+<CalloutTitle>Écrivez toujours les deux lignes et les trois durées</CalloutTitle>
 
 <CalloutDescription>
-`title` et `subtitle` n'ont pas de valeur par defaut : en omettre un envoie le texte litteral `null` a tous les joueurs. Les trois durees valent `0` par defaut, ce qui fait apparaitre puis disparaitre le titre immediatement sur la plupart des clients. Renseignez-les explicitement, comme dans l'exemple ci-dessus.
+Pour `title` et `broadcast_title`, écrivez `title` et `subtitle`. Les trois durées valent `0` par défaut, ce qui fait apparaître et disparaître le titre immédiatement sur la plupart des clients : indiquez-les explicitement.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ---
 
+### change-title
+
+Change le titre de l'inventaire ouvert.
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Nécessite PacketEvents</CalloutTitle>
+
+<CalloutDescription>
+Cette action n'est enregistrée que si [PacketEvents](https://github.com/retrooper/packetevents) est installé. Sans lui, le type est inconnu.
+</CalloutDescription>
+
+</CalloutContainer>
+
+```yaml
+- type: change-title
+  inventory-name: "<dark_gray>Mon nouveau titre"
+```
+
+| Option           | Type  | Défaut | Description                 |
+|------------------|-------|--------|-----------------------------|
+| `inventory-name` | Texte | `menu` | Le nouveau titre            |
+
+Alias : `change-title`, `change-title-name`.
+
+---
+
 ### toast
 
-Afficher une notification toast (popup de succes).
+Affiche une notification toast (popup de progrès).
 
 ```yaml
 - type: toast
-  icon: DIAMOND
-  message: "&aSucces debloque !"
-  frame: TASK  # TASK, GOAL ou CHALLENGE
+  material: DIAMOND
+  message: "<green>Succès débloqué !"
+  toast-type: CHALLENGE
+  model-id: "0"
+  glowing: false
 ```
+
+| Option       | Type    | Défaut            | Description                                     |
+|--------------|---------|-------------------|-------------------------------------------------|
+| `material`   | Texte   | `PAPER`           | Matériau de l'icône                             |
+| `message`    | Texte   | `Default message` | Le texte du toast                               |
+| `toast-type` | Texte   | `CHALLENGE`       | Style du cadre : `TASK`, `GOAL` ou `CHALLENGE`  |
+| `model-id`   | Texte   | `0`               | Custom model data de l'icône                    |
+| `glowing`    | Booléen | `false`           | Fait briller l'icône                            |
+
+Alias : `toast`, `send toast`. Les toasts peuvent être désactivés avec `enable-toast: false` dans `config.yml`, ou dans la section `settings` d'un menu.
 
 ## Actions de son
 
 ### sound
 
-Jouer un son au joueur.
+Joue un son au joueur.
 
 ```yaml
 - type: sound
   sound: ENTITY_EXPERIENCE_ORB_PICKUP
-  pitch: 1.0    # 0.5 a 2.0
-  volume: 1.0   # Distance
-  category: MASTER  # Categorie de son optionnelle
+  pitch: 1.0
+  volume: 1.0
+  sound-category: MASTER
 ```
 
-**Sons courants :**
-- `UI_BUTTON_CLICK`
-- `ENTITY_EXPERIENCE_ORB_PICKUP`
-- `ENTITY_PLAYER_LEVELUP`
-- `ENTITY_VILLAGER_YES`
-- `ENTITY_VILLAGER_NO`
-- `BLOCK_NOTE_BLOCK_PLING`
-- `BLOCK_CHEST_OPEN`
-- `BLOCK_CHEST_CLOSE`
+| Option           | Type   | Défaut   | Description                                                   |
+|------------------|--------|----------|---------------------------------------------------------------|
+| `sound`          | Texte  | -        | Un son Minecraft, ou un son personnalisé d'un pack de ressources |
+| `pitch`          | Nombre | `1.0`    | Hauteur, de `0.5` à `2.0`                                     |
+| `volume`         | Nombre | `1.0`    | Volume (distance à laquelle le son est entendu)               |
+| `sound-category` | Texte  | `MASTER` | Catégorie du son. Alias : `category`                          |
+
+**Sons courants :** `UI_BUTTON_CLICK`, `ENTITY_EXPERIENCE_ORB_PICKUP`, `ENTITY_PLAYER_LEVELUP`, `ENTITY_VILLAGER_YES`, `ENTITY_VILLAGER_NO`, `BLOCK_NOTE_BLOCK_PLING`, `BLOCK_CHEST_OPEN`, `BLOCK_CHEST_CLOSE`.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Liste des sons</CalloutTitle>
+
+<CalloutDescription>
+La liste complète des sons est dans la [JavaDoc Sound de Paper](https://jd.papermc.io/paper/1.21.4/org/bukkit/Sound.html).
+</CalloutDescription>
+
+</CalloutContainer>
 
 ---
 
-### broadcast-sound
+### broadcast_sound
 
-Jouer un son a tous les joueurs en ligne.
+Joue un son à tous les joueurs connectés. Mêmes options que [`sound`](#sound).
 
 ```yaml
-- type: broadcast-sound
+- type: broadcast_sound
   sound: ENTITY_ENDER_DRAGON_DEATH
   pitch: 1.0
   volume: 1.0
 ```
 
+Alias : `broadcast_sound`, `broadcast sound`.
+
 ## Actions de commande
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Valeurs tapées dans les commandes</CalloutTitle>
+
+<CalloutDescription>
+Dans `console-command`, `player-command`, `player-command-as-op` et `chat`, les sauts de ligne d'une valeur tapée par un joueur (un champ multiligne de dialogue) deviennent des espaces : un joueur ne peut donc pas ajouter ses propres commandes. Les valeurs avec `enable-placeholders` et les valeurs de canvas (`%canvas_…%`) ne sont pas couvertes : vérifiez-les d'abord avec une [exigence `regex`](../requirements#regex).
+</CalloutDescription>
+
+</CalloutContainer>
 
 ### player-command
 
-Executer une commande en tant que joueur.
+Exécute des commandes en tant que joueur.
 
 ```yaml
 - type: player-command
   commands:
     - "spawn"
     - "kit starter"
+  command-in-chat: false
 ```
+
+| Option            | Type    | Défaut  | Description                                                          |
+|-------------------|---------|---------|----------------------------------------------------------------------|
+| `commands`        | Liste   | -       | Les commandes, sans `/`                                              |
+| `command-in-chat` | Booléen | `false` | Envoie la commande par le chat au lieu de l'exécuter directement. Alias : `commandInChat` |
+
+Alias : `player-command`, `player-commands`, `player command`, `player commands`.
 
 ---
 
 ### player-command-as-op
 
-Executer une commande en tant que joueur avec les permissions OP.
+Exécute des commandes en tant que joueur, avec des permissions élevées temporaires.
 
 ```yaml
 - type: player-command-as-op
@@ -312,10 +445,18 @@ Executer une commande en tant que joueur avec les permissions OP.
     - "gamemode creative"
 ```
 
+| Option     | Type  | Description                  |
+|------------|-------|------------------------------|
+| `commands` | Liste | Les commandes à exécuter     |
+
+Alias : `player-command-as-op`, `player-commands-as-op`, `player command as op`, `player commands as op`.
+
 <CalloutContainer type="warning">
 
+<CalloutTitle>Désactivée par défaut</CalloutTitle>
+
 <CalloutDescription>
-Utilisez avec precaution ! Cela donne au joueur un acces temporaire de niveau OP.
+Cette action n'existe que si `enable-player-commands-as-op-action: true` est défini dans `config.yml` (redémarrage nécessaire). `op-grant-method` choisit comment les permissions sont données : `ATTACHMENT` (permission `*`, par défaut), `SET_OP` ou `BOTH`. À utiliser avec prudence.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -324,7 +465,7 @@ Utilisez avec precaution ! Cela donne au joueur un acces temporaire de niveau OP
 
 ### console-command
 
-Executer une commande depuis la console.
+Exécute des commandes depuis la console.
 
 ```yaml
 - type: console-command
@@ -333,16 +474,16 @@ Executer une commande depuis la console.
     - "eco give %player% 1000"
 ```
 
-**Options :**
+| Option            | Type    | Défaut  | Description                                                                 |
+|-------------------|---------|---------|-----------------------------------------------------------------------------|
+| `commands`        | Liste   | -       | Les commandes à exécuter                                                    |
+| `stop-on-failure` | Booléen | `false` | Arrête les commandes restantes dès que l'une signale un échec. Alias : `stop_on_failure` |
 
-| Option | Type | Requis | Description |
-|--------|------|--------|-------------|
-| `commands` | Liste | Oui | Les commandes a executer en tant que console |
-| `stop-on-failure` | Booleen | Non | Interrompre les commandes suivantes des qu'une commande signale un echec. Par defaut `false`. Alias : `stop_on_failure`. |
+Alias : `console-command`, `console-commands`, `console command`, `console commands`, `command`, `commands`.
 
-**Interrompre une chaine qui a echoue**
+**Arrêter une chaîne qui a échoué**
 
-Par defaut, toutes les commandes de la liste sont executees, quoi qu'aient fait les precedentes. Avec `stop-on-failure`, la premiere commande qui signale un echec interrompt celles qui la suivent : une chaine du type « retirer l'argent » puis « donner le grade » ne peut donc plus donner le grade si le paiement a echoue.
+Avec `stop-on-failure: true`, la première commande qui signale un échec arrête les suivantes : une chaîne comme « retirer l'argent » puis « donner le grade » ne donne plus le grade si le paiement a échoué.
 
 ```yaml
 - type: console-command
@@ -354,25 +495,29 @@ Par defaut, toutes les commandes de la liste sont executees, quoi qu'aient fait 
 
 <CalloutContainer type="warning">
 
-<CalloutTitle>Pourquoi c'est desactive par defaut</CalloutTitle>
+<CalloutTitle>Pourquoi c'est désactivé par défaut</CalloutTitle>
 
 <CalloutDescription>
-Bukkit renvoie un echec aussi bien pour une commande qui n'existe pas **que** pour une commande dont l'executeur a renvoye `false`, ce que beaucoup de plugins font simplement pour afficher leur aide. Activer cette option sans precaution peut donc interrompre une chaine qui fonctionnait. Testez chaque chaine avant de l'activer.
+Le serveur signale un échec aussi bien pour une commande qui n'existe pas **que** pour une commande qui a seulement affiché son usage. Activer cette option à l'aveugle peut arrêter une chaîne qui fonctionnait : testez chaque chaîne avant de l'activer.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ---
 
-### player-chat
+### chat
 
-Forcer le joueur a envoyer un message dans le chat.
+Fait envoyer des messages dans le chat par le joueur.
 
 ```yaml
-- type: player-chat
+- type: chat
   messages:
-    - "Bonjour tout le monde !"
+    - "Bonjour à tous !"
 ```
+
+| Option     | Type  | Description                          |
+|------------|-------|--------------------------------------|
+| `messages` | Liste | Les messages envoyés par le joueur   |
 
 ---
 
@@ -383,12 +528,12 @@ Forcer le joueur a envoyer un message dans le chat.
 <CalloutTitle>zMenu+</CalloutTitle>
 
 <CalloutDescription>
-Cette action necessite [zMenu+](https://minecraft-music-inventory.com/resources/zmenu.music.331).
+Cette action nécessite [zMenu+](../../zmenu-plus).
 </CalloutDescription>
 
 </CalloutContainer>
 
-Executer une selection aleatoire de commandes en tant que joueur a partir d'une liste. Les commandes sont selectionnees **sans remise** (pas de doublons dans une seule execution).
+Exécute une sélection aléatoire de commandes en tant que joueur. Les commandes sont tirées **sans remise** (pas de doublon dans une même exécution).
 
 ```yaml
 - type: random_player_command
@@ -396,20 +541,17 @@ Executer une selection aleatoire de commandes en tant que joueur a partir d'une 
     - "say J'ai eu l'option 1 !"
     - "say J'ai eu l'option 2 !"
     - "say J'ai eu l'option 3 !"
-    - "say J'ai eu l'option 4 !"
-  amount: 1               # Nombre de commandes a executer aleatoirement (defaut : 1)
-  command-in-chat: false   # Optionnel : executer via le chat au lieu d'un dispatch (defaut : false)
+  amount: 1
+  command-in-chat: false
 ```
 
-**Options :**
+| Option            | Type    | Défaut  | Description                                  |
+|-------------------|---------|---------|----------------------------------------------|
+| `commands`        | Liste   | Requis  | Les commandes parmi lesquelles tirer         |
+| `amount`          | Entier  | `1`     | Nombre de commandes à exécuter               |
+| `command-in-chat` | Booléen | `false` | Envoie les commandes par le chat             |
 
-| Option | Type | Defaut | Description |
-|--------|------|--------|-------------|
-| `commands` | Liste | Requis | Liste des commandes parmi lesquelles choisir aleatoirement |
-| `amount` | Entier | `1` | Nombre de commandes aleatoires a executer |
-| `command-in-chat` | Booleen | `false` | Si `true`, envoie via `player.chat()` ; si `false`, dispatch en tant que commande |
-
-**Alias :** `random_player_command`, `random_player_commands`, `random-player-command`, `random-player-commands`
+Alias : `random_player_command`, `random_player_commands`.
 
 ---
 
@@ -420,12 +562,12 @@ Executer une selection aleatoire de commandes en tant que joueur a partir d'une 
 <CalloutTitle>zMenu+</CalloutTitle>
 
 <CalloutDescription>
-Cette action necessite [zMenu+](https://minecraft-music-inventory.com/resources/zmenu.music.331).
+Cette action nécessite [zMenu+](../../zmenu-plus).
 </CalloutDescription>
 
 </CalloutContainer>
 
-Executer une selection aleatoire de commandes console a partir d'une liste. Les commandes sont selectionnees **sans remise** (pas de doublons dans une seule execution). Supporte le placeholder `%player%`.
+Exécute une sélection aléatoire de commandes console, tirées **sans remise**.
 
 ```yaml
 - type: random_console_command
@@ -433,58 +575,110 @@ Executer une selection aleatoire de commandes console a partir d'une liste. Les 
     - "give %player% diamond 1"
     - "give %player% emerald 1"
     - "give %player% gold_ingot 1"
-    - "give %player% iron_ingot 1"
-  amount: 2    # Executer 2 commandes aleatoires de la liste
+  amount: 2
 ```
 
-**Options :**
+| Option     | Type   | Défaut | Description                              |
+|------------|--------|--------|------------------------------------------|
+| `commands` | Liste  | Requis | Les commandes console parmi lesquelles tirer |
+| `amount`   | Entier | `1`    | Nombre de commandes à exécuter           |
 
-| Option | Type | Defaut | Description |
-|--------|------|--------|-------------|
-| `commands` | Liste | Requis | Liste des commandes console parmi lesquelles choisir aleatoirement |
-| `amount` | Entier | `1` | Nombre de commandes aleatoires a executer |
-
-**Alias :** `random_console_command`, `random_console_commands`, `random-console-command`, `random-console-commands`, `random-command`, `random-commands`
+Alias : `random_console_command`, `random_console_commands`, `random-command`, `random-commands`.
 
 ## Actions d'inventaire
 
 ### inventory
 
-Ouvrir un autre inventaire.
+Ouvre un inventaire zMenu.
 
 ```yaml
 - type: inventory
   inventory: "shop"
-  page: 1          # Optionnel : page specifique
-  arguments:       # Optionnel : passer des arguments
-    - "arg1"
+  page: 1
+  arguments:
+    - "weapons"
+  data:
+    target: "%player_name%"
 ```
+
+| Option      | Type   | Défaut | Description                                                                  |
+|-------------|--------|--------|------------------------------------------------------------------------------|
+| `inventory` | Texte  | -      | Nom de l'inventaire (avec `enable-inventory-paths`, son chemin comme `admin/shop`) |
+| `plugin`    | Texte  | -      | Plugin propriétaire de l'inventaire, quand ce n'est pas zMenu                |
+| `page`      | Entier | `1`    | Page à ouvrir (placeholders acceptés)                                        |
+| `arguments` | Liste  | -      | Arguments donnés au joueur, lus avec `%zmenu_argument_<name>%`               |
+| `data`      | Map    | -      | Valeurs pour cette ouverture uniquement, lues dans le menu ouvert avec `%open_<key>%` |
+
+Alias : `inventory`, `inv`.
+
+#### Valeurs pour une ouverture (`data`)
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Nouveau en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Les actions `inventory` et `dialog` acceptent une section `data`. Chaque clé est lue dans le menu ouvert avec `%open_<key>%` : dans son titre, ses items et ses actions (et dans un dialogue, son canvas, ses corps, ses champs et ses boutons).
+</CalloutDescription>
+
+</CalloutContainer>
+
+```yaml
+# Dans le menu de la liste des joueurs
+- type: inventory
+  inventory: "player-profile"
+  data:
+    target: "%player_name%"
+    home: "spawn"
+
+# Dans player-profile.yml
+name: "<dark_gray>Profil de %open_target%"
+```
+
+- Les valeurs sont rendues quand l'action s'exécute (les placeholders y fonctionnent), puis affichées **telles quelles** : elles ne sont jamais lues comme des couleurs, des balises MiniMessage ou des placeholders, un nom de joueur ou de home y est donc sans danger.
+- Elles sont conservées entre les pages, les rafraîchissements et les clics de canvas. `back` et `home` redonnent à un menu les valeurs avec lesquelles il a été ouvert.
+- `%zmenu_open_<key>%` les lit pour le menu ouvert par le joueur, depuis n'importe où ailleurs (un scoreboard, un autre plugin).
+- Contrairement à `arguments`, conservés pour le joueur dans tous les menus, `data` n'appartient qu'à cette ouverture.
 
 ---
 
 ### close
 
-Fermer l'inventaire actuel.
+Ferme l'inventaire actuel.
 
 ```yaml
 - type: close
 ```
 
+Dans un dialogue ou un formulaire Bedrock, `close` le ferme.
+
 ---
 
 ### back
 
-Retourner a l'inventaire precedent.
+Rouvre l'inventaire précédent.
 
 ```yaml
 - type: back
 ```
 
+Depuis un dialogue ou un formulaire Bedrock ouvert depuis un menu, `back` revient à ce menu.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`close`, `back` et `inventory` fonctionnent désormais dans les dialogues et les formulaires Bedrock. `refresh`, `refresh_slot` et `set_item` n'y font rien au lieu d'échouer.
+</CalloutDescription>
+
+</CalloutContainer>
+
 ---
 
 ### refresh
 
-Rafraichir le bouton actuel.
+Reconstruit le bouton qui a lancé l'action. Il n'arrête pas le rafraîchissement automatique du bouton (`update`).
 
 ```yaml
 - type: refresh
@@ -494,17 +688,72 @@ Rafraichir le bouton actuel.
 
 ### refresh-inventory
 
-Rafraichir l'inventaire entier (redessiner tous les boutons).
+Reconstruit tous les boutons de l'inventaire.
 
 ```yaml
 - type: refresh-inventory
 ```
 
+Alias : `refresh-inventory`, `refresh inventory`, `ri`.
+
+---
+
+### refresh_slot
+
+Reconstruit uniquement les slots indiqués.
+
+```yaml
+- type: refresh_slot
+  slots: [13, 14, 15]
+  in-player-inventory: false
+```
+
+| Option                | Type    | Défaut  | Description                                                   |
+|-----------------------|---------|---------|---------------------------------------------------------------|
+| `slots`               | Liste   | -       | Les slots à reconstruire                                      |
+| `in-player-inventory` | Booléen | `false` | Reconstruit des slots de l'inventaire du joueur au lieu du menu |
+
+Alias : `refresh_slot`, `refresh-slot`.
+
+---
+
+### reset-pagination
+
+Remet à zéro la page d'un ou plusieurs contextes de pagination du joueur, ou de tous.
+
+```yaml
+# Réinitialiser des contextes précis
+- type: reset-pagination
+  reset-type: context
+  context-id: "my_list"
+  # context-ids: ["list1", "list2"]
+
+# Réinitialiser tous les contextes du joueur
+- type: reset-pagination
+  reset-type: all
+```
+
+| Option        | Type  | Défaut    | Description                                                    |
+|---------------|-------|-----------|----------------------------------------------------------------|
+| `reset-type`  | Texte | `context` | `context` (les identifiants ci-dessous) ou `all` (tous)        |
+| `context-id`  | Texte | -         | Un identifiant de contexte                                     |
+| `context-ids` | Liste | -         | Plusieurs identifiants de contexte (prioritaire sur `context-id`) |
+
+Avec `reset-type: context` et aucun identifiant, l'action n'est pas chargée.
+
+<CalloutContainer type="warning">
+
+<CalloutDescription>
+Le mode s'écrit `reset-type`, pas `type` : `type` est déjà le type de l'action.
+</CalloutDescription>
+
+</CalloutContainer>
+
 ## Actions joueur
 
 ### teleport
 
-Teleporter le joueur a des coordonnees.
+Téléporte le joueur.
 
 ```yaml
 - type: teleport
@@ -512,47 +761,96 @@ Teleporter le joueur a des coordonnees.
   x: 0
   y: 100
   z: 0
-  yaw: 0       # Optionnel
-  pitch: 0     # Optionnel
+  yaw: 0
+  pitch: 0
 ```
+
+| Option  | Type   | Défaut  | Description           |
+|---------|--------|---------|-----------------------|
+| `world` | Texte  | `world` | Nom du monde          |
+| `x`, `y`, `z` | Nombre | `0.0` | Coordonnées     |
+| `yaw`   | Nombre | `0.0`   | Rotation horizontale  |
+| `pitch` | Nombre | `0.0`   | Rotation verticale    |
+
+Alias : `teleport`, `tp`.
 
 ---
 
 ### connect
 
-Connecter le joueur a un autre serveur (BungeeCord/Velocity).
+Envoie le joueur sur un autre serveur de votre réseau BungeeCord ou Velocity.
 
 ```yaml
 - type: connect
   server: "lobby"
 ```
 
-## Actions de donnees
+| Option   | Type  | Défaut | Description         |
+|----------|-------|--------|---------------------|
+| `server` | Texte | `hub`  | Nom du serveur      |
+
+## Actions de données
 
 ### data
 
-Modifier les valeurs de donnees joueur.
+Modifie une valeur enregistrée : une valeur de joueur, une variable de serveur ou une variable globale. Voir [Données joueur](../player-data).
 
 ```yaml
 - type: data
-  action: SET       # SET, ADD, SUBTRACT, MULTIPLY, DIVIDE, REMOVE
+  action: ADD
   key: "coins"
-  value: "100"
-  math: true        # Optionnel : activer les expressions mathematiques
+  value: 2.5
+  scope: player
 ```
 
-**Actions :**
+| Option    | Type    | Défaut   | Description                                                                 |
+|-----------|---------|----------|-----------------------------------------------------------------------------|
+| `action`  | Texte   | `SET`    | `SET`, `ADD`, `SUBTRACT` ou `REMOVE`                                        |
+| `key`     | Texte   | -        | La clé de la valeur                                                         |
+| `value`   | Tout    | -        | La valeur (placeholders acceptés). Inutile pour `REMOVE`                    |
+| `math`    | Booléen | `false`  | Lit `value` comme une expression mathématique                               |
+| `seconds` | Nombre  | `0`      | La valeur expire après ce nombre de secondes. `0` ou négatif : jamais (placeholders acceptés) |
+| `scope`   | Texte   | `player` | `player`, `server` ou `global`                                              |
 
-| Action | Description | Exemple |
-|--------|-------------|---------|
-| `SET` | Definir a une valeur specifique | `value: "100"` |
-| `ADD` | Ajouter a la valeur actuelle | `value: "50"` |
-| `SUBTRACT` | Soustraire de la valeur actuelle | `value: "25"` |
-| `MULTIPLY` | Multiplier la valeur actuelle | `value: "2"` |
-| `DIVIDE` | Diviser la valeur actuelle | `value: "2"` |
-| `REMOVE` | Supprimer entierement la cle | - |
+| `action`   | Description                                   |
+|------------|-----------------------------------------------|
+| `SET`      | Définit la valeur                             |
+| `ADD`      | Ajoute à la valeur actuelle                   |
+| `SUBTRACT` | Soustrait de la valeur actuelle               |
+| `REMOVE`   | Supprime la clé                               |
 
-**Expressions mathematiques :**
+#### Portées
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Nouveau en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`scope` enregistre la valeur pour le joueur (par défaut), pour ce serveur, ou pour tous les serveurs qui utilisent la même base de données.
+</CalloutDescription>
+
+</CalloutContainer>
+
+| `scope`  | Enregistrée pour                                                      | Placeholder                    |
+|----------|-----------------------------------------------------------------------|--------------------------------|
+| `player` | Le joueur qui a lancé l'action                                        | `%zmenu_player_value_<key>%`   |
+| `server` | Ce serveur (nommé par `server-id` dans `config.yml`)                  | `%zmenu_server_value_<key>%`   |
+| `global` | Tous les serveurs qui utilisent la même base de données               | `%zmenu_global_value_<key>%`   |
+
+Les variables de serveur et globales se gèrent aussi avec `/zm variables`.
+
+```yaml
+- type: data
+  scope: global
+  action: ADD
+  key: "event_kills"
+  value: 1
+```
+
+#### Nombres et décimales
+
+Les nombres sont enregistrés comme des nombres : `ADD` et `SUBTRACT` acceptent les décimales (`2.5`), et le résultat de `math` garde ses décimales. Ajouter à une valeur qui n'est pas un nombre la remplace par le montant. Un `seconds` supérieur à 100 ans est ramené à 100 ans.
+
 ```yaml
 - type: data
   action: ADD
@@ -561,191 +859,366 @@ Modifier les valeurs de donnees joueur.
   math: true
 ```
 
-## Actions d'economie
-
-### currency-deposit
-
-Ajouter de l'argent au solde du joueur.
+**Valeur temporaire (expire après 24 heures) :**
 
 ```yaml
-- type: currency-deposit
-  amount: 100
-  reason: "Recompense"    # Optionnel
+- type: data
+  action: SET
+  key: "cooldown"
+  value: 1
+  seconds: 86400
 ```
+
+## Actions d'économie
+
+### deposit
+
+Ajoute de l'argent au solde du joueur.
+
+```yaml
+- type: deposit
+  currency: VAULT
+  amount: 50
+  reason: "Achat"
+```
+
+| Option     | Type   | Défaut      | Description                                                                  |
+|------------|--------|-------------|------------------------------------------------------------------------------|
+| `amount`   | Nombre | -           | Le montant (placeholders acceptés)                                           |
+| `currency` | Texte  | `VAULT`     | Le plugin d'économie ([liste des monnaies](../../../currenciesapi/currencies)) |
+| `economy`  | Texte  | -           | Le nom de la monnaie, pour les plugins qui en ont plusieurs                  |
+| `reason`   | Texte  | `no reason` | Raison transmise au plugin d'économie                                        |
+
+Alias : `deposit`, `money add`.
 
 ---
 
-### currency-withdraw
+### withdraw
 
-Retirer de l'argent du solde du joueur.
+Retire de l'argent du solde du joueur. Mêmes options que [`deposit`](#deposit).
 
 ```yaml
-- type: currency-withdraw
+- type: withdraw
+  currency: VAULT
   amount: 50
-  reason: "Achat"  # Optionnel
+  reason: "Achat"
 ```
 
-## Action de livre
+Alias : `withdraw`, `money remove`.
+
+## Action livre
 
 ### book
 
-Ouvrir un livre ecrit pour le joueur.
+Ouvre un livre écrit.
 
 ```yaml
 - type: book
   author: "Serveur"
-  title: "&6Livre de bienvenue"
-  pages:
-    - |
-      &6Bienvenue !
-
-      &7Ceci est la page 1
-      de notre livre de bienvenue.
-    - |
-      &6Page 2
-
-      &7Plus de contenu ici.
+  title: "<gold>Livre de bienvenue"
+  lines:
+    1:
+      - "<gold>Bienvenue !"
+      - "<gray>Ceci est la page 1"
+    2:
+      - "<gold>Page 2"
+      - "<gray>Encore du contenu."
 ```
 
-## Action de dialogue
+| Option   | Type  | Description                                              |
+|----------|-------|----------------------------------------------------------|
+| `title`  | Texte | Titre du livre                                           |
+| `author` | Texte | Auteur du livre                                          |
+| `lines`  | Map   | Une entrée par page, chacune avec une liste de lignes    |
+
+Le livre lit aussi les valeurs du menu (`%page%`...).
+
+## Action dialogue
 
 ### dialog
 
-Ouvrir un dialogue (Paper 1.20.5+ avec PacketEvents).
+Ouvre un dialogue. Voir [Dialogues](../dialogues).
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Prérequis</CalloutTitle>
+
+<CalloutDescription>
+Les dialogues nécessitent **Paper 1.21.7+**. Sur les serveurs plus anciens, le type `dialog` n'existe pas.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ```yaml
 - type: dialog
-  dialog: "confirmation"
+  dialog: "purchase-confirm"
+  arguments:
+    - "diamond_sword"
+  data:
+    price: "500"
 ```
+
+| Option      | Type  | Description                                                              |
+|-------------|-------|--------------------------------------------------------------------------|
+| `dialog`    | Texte | Nom du fichier du dialogue (sans `.yml`)                                 |
+| `plugin`    | Texte | Plugin propriétaire du dialogue, quand ce n'est pas zMenu                |
+| `arguments` | Liste | Arguments donnés au joueur                                               |
+| `data`      | Map   | Valeurs pour cette ouverture uniquement, lues avec `%open_<key>%` ([voir plus haut](#valeurs-pour-une-ouverture-data)) |
+
+Les canvas de dialogue ont aussi leurs propres actions `canvas-set`, `canvas-toggle`, `canvas-cycle`, `canvas-add`, `canvas-remove` et `canvas-refresh`, décrites dans [Dialogues](../dialogues).
+
+## Action Bedrock
+
+### bedrock
+
+Ouvre un formulaire Bedrock pour les joueurs connectés via Geyser/Floodgate. Voir [Formulaires Bedrock](../bedrock).
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Prérequis</CalloutTitle>
+
+<CalloutDescription>
+Les formulaires Bedrock nécessitent **Geyser** ou **Floodgate**. Sans eux, le type `bedrock` n'existe pas.
+</CalloutDescription>
+
+</CalloutContainer>
+
+```yaml
+- type: bedrock
+  bedrock: "feedback-form"
+  arguments:
+    - "arg1"
+```
+
+| Option      | Type  | Description                                          |
+|-------------|-------|------------------------------------------------------|
+| `bedrock`   | Texte | Nom du fichier du formulaire (sans `.yml`)           |
+| `plugin`    | Texte | Plugin propriétaire du formulaire, quand ce n'est pas zMenu |
+| `arguments` | Liste | Arguments donnés au joueur                           |
 
 ## Actions Discord
 
 ### discord
 
-Envoyer un message a un webhook Discord.
+Envoie un message à un webhook Discord.
 
 ```yaml
 - type: discord
   webhook: "https://discord.com/api/webhooks/..."
-  content: "%player% a fait un achat !"
-  username: "Bot Boutique"          # Optionnel
-  avatar_url: "https://..."     # Optionnel
+  message: "%player% a effectué un achat !"
+  username: "Shop Bot"
+  avatar: "https://example.com/avatar.png"
+  embeds:
+    - title: "Nouvel achat"
+      description: "%player% a acheté un objet"
+      color: "#00FF00"
+      url: "https://example.com/purchase"
+      footer:
+        text: "Propulsé par zMenu"
+        icon-url: "https://example.com/icon.png"
+      thumbnail:
+        url: "https://example.com/thumbnail.png"
+      image:
+        url: "https://example.com/image.png"
+      author:
+        name: "zMenu Bot"
+        url: "https://example.com/bot"
+        icon-url: "https://example.com/bot-icon.png"
+      fields:
+        - name: "Objet"
+          value: "Épée en diamant"
+          inline: true
 ```
+
+| Option     | Type  | Requis | Description                        |
+|------------|-------|--------|------------------------------------|
+| `webhook`  | Texte | Oui    | L'URL du webhook                   |
+| `message`  | Texte | Non    | Message texte simple               |
+| `username` | Texte | Non    | Nom affiché du webhook             |
+| `avatar`   | URL   | Non    | URL de l'avatar du webhook         |
+| `embeds`   | Liste | Non    | Embeds Discord                     |
+
+Alias : `discord`, `send discord`, `discord webhook`, `discordwebhook`. Sans `webhook`, l'action n'est pas chargée.
 
 ---
 
-### discord-component
+### discord_component
 
-Envoyer un message Discord avec boutons/composants.
+Envoie un message Discord construit avec le système de [composants](https://discord.com/developers/docs/components/reference).
 
 ```yaml
-- type: discord-component
+- type: discord_component
   webhook: "https://discord.com/api/webhooks/..."
-  embeds:
-    - title: "Nouvel achat"
-      description: "%player% a achete un item"
-      color: "#00FF00"
+  username: "Shop Bot"
+  avatar-url: "https://example.com/avatar.png"
+  component:
+    - type: 10
+      content: "%player% a acheté un objet"
 ```
 
-## Actions d'integration
+| Option       | Type  | Requis | Description                                          |
+|--------------|-------|--------|------------------------------------------------------|
+| `webhook`    | Texte | Oui    | L'URL du webhook                                     |
+| `component`  | Liste | Oui    | Les composants, écrits comme le JSON de Discord en YAML |
+| `username`   | Texte | Non    | Nom affiché du webhook                               |
+| `avatar-url` | URL   | Non    | URL de l'avatar du webhook. Alias : `avatar_url`     |
 
-### luckperm-set
+Alias : `discord_component`, `discord component`, `discord webhook component`, `discordwebhookcomponent`.
 
-Modifier les permissions/groupes LuckPerms.
+## Actions d'intégration
+
+### permission-set
+
+Donne ou retire une permission avec LuckPerms. Nécessite [LuckPerms](https://luckperms.net/).
 
 ```yaml
-- type: luckperm-set
-  group: "vip"
-  duration: 2592000  # Secondes (30 jours)
+- type: permission-set
+  permission: "server.vip"
+  value: true
+  expiration: 30
+  time-unit: DAYS
 ```
+
+| Option       | Type    | Défaut    | Description                                                    |
+|--------------|---------|-----------|----------------------------------------------------------------|
+| `permission` | Texte   | -         | Le nœud de permission                                          |
+| `value`      | Booléen | `true`    | `true` pour donner, `false` pour retirer                       |
+| `expiration` | Nombre  | `-1`      | Durée avant expiration ; `-1` = permanente                     |
+| `time-unit`  | Texte   | `SECONDS` | Unité de `expiration` : `SECONDS`, `MINUTES`, `HOURS`, `DAYS`  |
+
+Alias : `permission-set`, `permission set`, `set permission`, `set-permission`.
 
 ---
 
 ### shopkeeper
 
-Interagir avec le plugin Shopkeepers.
+Ouvre une boutique du plugin Shopkeepers. Nécessite [Shopkeepers](https://www.spigotmc.org/resources/shopkeepers.80756/).
 
 ```yaml
 - type: shopkeeper
-  name: "nom_boutique"
+  name: "shop_name"
 ```
 
-## Actions d'item
+| Option | Type  | Description              |
+|--------|-------|--------------------------|
+| `name` | Texte | Nom du shopkeeper        |
 
-Ces actions donnent ou retirent des items directement dans le menu ou dans l'inventaire du joueur. Parfaites pour les boutiques, les kits ou les systemes de recompenses.
+## Actions d'items
 
 ### set_item
 
-Place un item dans un ou plusieurs slots, dans le menu ou dans l'inventaire du joueur.
+Place un item dans un ou plusieurs slots, du menu ou de l'inventaire du joueur.
 
 ```yaml
 - type: set_item
-  slot: 13              # ou slots: [13, 14, 15]
-  in-player-inventory: false  # false = menu (defaut), true = inventaire du joueur
-  dupe-protection: true       # defaut : true
+  slots: [13, 14]
+  in-player-inventory: false
+  dupe-protection: true
   item:
     material: DIAMOND
-    name: "&bRecompense"
+    name: "<aqua>Récompense"
 ```
 
-**Options :**
+| Option                | Type    | Défaut  | Description                                                   |
+|-----------------------|---------|---------|---------------------------------------------------------------|
+| `slot`                | Entier  | -       | Le slot (utilisez `slots` pour plusieurs)                     |
+| `slots`               | Liste   | -       | Les slots                                                     |
+| `in-player-inventory` | Booléen | `false` | Place l'item dans l'inventaire du joueur au lieu du menu      |
+| `dupe-protection`     | Booléen | `true`  | Marque l'item comme item de menu (anti-dupe)                  |
+| `item`                | Item    | -       | L'item ; il peut aussi être écrit directement dans l'action   |
 
-| Option                | Type    | Defaut  | Description                                                       |
-|-----------------------|---------|---------|-------------------------------------------------------------------|
-| `slot`                | Entier  | -       | Le slot a remplir (utilisez `slots` pour plusieurs slots)         |
-| `slots`               | Liste   | -       | La liste des slots a remplir                                      |
-| `in-player-inventory` | Booleen | `false` | Place l'item dans l'inventaire du joueur au lieu du menu          |
-| `dupe-protection`     | Booleen | `true`  | Protege l'item place contre la duplication                        |
-| `item`                | Item    | -       | L'item a placer (peut aussi etre defini directement dans l'action) |
-
-Alias disponibles : `set_item`, `set-item`.
+Alias : `set_item`, `set-item`. Sans `slot` ni `slots`, l'action n'est pas chargée.
 
 ---
 
 ### take_item
 
-Retire un certain nombre d'items correspondants de l'inventaire du joueur.
+Retire des items de l'inventaire du joueur.
 
 ```yaml
 - type: take_item
-  amount: 1
-  verification: SIMILAR  # SIMILAR (defaut) ou MODELID
-  use-cache: false       # defaut : false
+  amount: "%zmenu_player_value_price%"
+  verification: SIMILAR
   item:
     material: DIAMOND
 ```
 
-**Options :**
+| Option         | Type    | Défaut    | Description                                                                |
+|----------------|---------|-----------|----------------------------------------------------------------------------|
+| `amount`       | Nombre  | `1`       | Nombre d'items à retirer : un nombre ou un placeholder                     |
+| `verification` | Texte   | `SIMILAR` | Comparaison des items : `SIMILAR`, `MATERIAL` ou `MODELID` (casse ignorée) |
+| `use-cache`    | Booléen | `false`   | Utilise l'item en cache pour construire l'item à comparer                  |
+| `item`         | Item    | -         | L'item à comparer ; il peut aussi être écrit directement dans l'action     |
 
-| Option         | Type    | Defaut    | Description                                                         |
-|----------------|---------|-----------|---------------------------------------------------------------------|
-| `amount`       | Entier  | `1`       | Nombre d'items a retirer au joueur                                  |
-| `verification` | String  | `SIMILAR` | Methode de comparaison : `SIMILAR` ou `MODELID` (custom model data) |
-| `use-cache`    | Booleen | `false`   | Utilise l'item en cache lors de la construction de l'item cible     |
-| `item`         | Item    | -         | L'item a comparer et a retirer (peut aussi etre defini directement) |
+| `verification` | Correspond à                                                    |
+|----------------|-----------------------------------------------------------------|
+| `SIMILAR`      | Le même item (matériau, nom, lore, meta), quelle que soit la quantité |
+| `MATERIAL`     | Le même matériau uniquement                                     |
+| `MODELID`      | Le même custom model data que le `model-id` de l'item           |
 
-Alias disponibles : `take_item`, `take-item`.
+Alias : `take_item`, `take-item`.
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`take_item` ne retire désormais **rien** si le joueur n'a pas la quantité complète, et arrête alors les actions écrites après elle dans la même liste (la récompense ne s'exécute pas). Avant, elle retirait ce que le joueur avait et la récompense s'exécutait quand même. Utilisez `debug: true` pour voir dans la console pourquoi elle a échoué.
+</CalloutDescription>
+
+</CalloutContainer>
+
+```yaml
+actions:
+  - type: take_item
+    amount: 10
+    item:
+      material: DIAMOND
+  - type: console-command # S'exécute seulement si les 10 diamants ont été retirés
+    commands:
+      - "give %player% diamond_block 1"
+```
 
 ---
 
-### refresh_slot
+### item_give
 
-Rafraichit uniquement le ou les slots indiques, sans redessiner tout l'inventaire.
+Donne un item au joueur. Si l'inventaire est plein, le reste tombe à ses pieds.
 
 ```yaml
-- type: refresh_slot
-  slots: [13, 14, 15]
-  in-player-inventory: false  # defaut : false
+- type: item_give
+  item:
+    material: DIAMOND
+    name: "<aqua>Diamant gratuit"
+    amount: 1
 ```
 
-**Options :**
+| Option | Type | Description          |
+|--------|------|----------------------|
+| `item` | Item | L'item à donner      |
 
-| Option                | Type    | Defaut  | Description                                                  |
-|-----------------------|---------|---------|--------------------------------------------------------------|
-| `slots`               | Liste   | -       | La liste des slots a rafraichir                              |
-| `in-player-inventory` | Booleen | `false` | Rafraichit les slots de l'inventaire du joueur au lieu du menu |
+Alias : `item_give`, `item-give`.
 
-Alias disponibles : `refresh_slot`, `refresh-slot`.
+---
+
+### item_edit
+
+Remplace l'item d'un slot de l'inventaire du joueur.
+
+```yaml
+- type: item_edit
+  slot: "5"
+  item:
+    material: DIAMOND_SWORD
+    name: "<gold>Épée améliorée"
+```
+
+| Option | Type  | Description                           |
+|--------|-------|---------------------------------------|
+| `slot` | Texte | Le slot de l'inventaire du joueur     |
+| `item` | Item  | Le nouvel item                        |
+
+Alias : `item_edit`, `item-edit`.
 
 ## Exemples complets
 
@@ -753,44 +1226,43 @@ Alias disponibles : `refresh_slot`, `refresh-slot`.
 
 ```yaml
 items:
-  acheter-item:
+  buy-item:
     slot: 13
     item:
       material: DIAMOND_SWORD
-      name: "&6&lEpee en diamant"
+      name: "<gold><bold>Épée en diamant"
       lore:
-        - "&7Prix : &a500$"
+        - "<gray>Prix : <green>500 $"
     click-requirement:
-      requirements:
-        - type: placeholder
-          value: "%vault_eco_balance%"
-          action: SUPERIOR_OR_EQUAL
-          number: 500
-          deny:
-            - type: message
-              messages:
-                - "&cVous avez besoin de 500$ !"
-            - type: sound
-              sound: ENTITY_VILLAGER_NO
-      success:
-        - type: currency-withdraw
-          amount: 500
-        - type: console-command
-          commands:
-            - "give %player% diamond_sword 1"
-        - type: message
-          messages:
-            - "&aAchat reussi !"
-        - type: sound
-          sound: ENTITY_PLAYER_LEVELUP
-        - type: close
+      purchase:
+        requirements:
+          - type: money
+            amount: 500
+            deny:
+              - type: message
+                messages:
+                  - "<red>Il vous faut 500 $ !"
+              - type: sound
+                sound: ENTITY_VILLAGER_NO
+        success:
+          - type: withdraw
+            amount: 500
+          - type: console-command
+            commands:
+              - "give %player% diamond_sword 1"
+          - type: message
+            messages:
+              - "<green>Achat réussi !"
+          - type: sound
+            sound: ENTITY_PLAYER_LEVELUP
+          - type: close
 ```
 
-### Parametre a bascule avec donnees
+### Option à bascule avec des données
 
 ```yaml
 items:
-  bascule:
+  toggle:
     slot: 22
     type: SWITCH
     placeholder: "%zmenu_player_value_setting%"
@@ -798,68 +1270,65 @@ items:
       "on":
         item:
           material: LIME_DYE
-          name: "&a&lParametre : ON"
+          name: "<green><bold>Option : ON"
         actions:
           - type: data
             action: SET
             key: "setting"
             value: "off"
-          - type: message
-            messages:
-              - "&7Parametre desactive"
           - type: sound
             sound: UI_BUTTON_CLICK
           - type: refresh
       "off":
         item:
           material: GRAY_DYE
-          name: "&7&lParametre : OFF"
+          name: "<gray><bold>Option : OFF"
         actions:
           - type: data
             action: SET
             key: "setting"
             value: "on"
-          - type: message
-            messages:
-              - "&7Parametre active"
           - type: sound
             sound: UI_BUTTON_CLICK
           - type: refresh
 ```
 
-### Bouton multi-actions
+### Bouton à actions multiples
 
 ```yaml
 items:
-  recompense:
+  reward:
     slot: 13
     item:
       material: CHEST
-      name: "&e&lRecompense quotidienne"
+      name: "<yellow><bold>Récompense quotidienne"
     actions:
       - type: console-command
         commands:
           - "give %player% diamond 5"
-      - type: currency-deposit
+      - type: deposit
         amount: 1000
       - type: data
         action: SET
         key: "last_reward"
         value: "%zmenu_time_unix_timestamp%"
       - type: title
-        title: "&6&lRecompense reclamee !"
-        subtitle: "&75 Diamants + 1000$"
+        title: "<gold><bold>Récompense récupérée !"
+        subtitle: "<gray>5 diamants + 1000 $"
+        start: 10
+        duration: 60
+        end: 10
       - type: sound
         sound: ENTITY_PLAYER_LEVELUP
       - type: broadcast
         messages:
-          - "&6%player% &7a reclame sa recompense quotidienne !"
+          - "<gold>%sender% <gray>a récupéré sa récompense quotidienne !"
       - type: close
 ```
 
 ## Ordre des actions
 
-Les actions s'executent dans l'ordre ou elles sont listees. Si vous devez fermer l'inventaire apres une teleportation, mettez `close` avant `teleport` :
+Les actions s'exécutent dans l'ordre où elles sont écrites. Pour fermer l'inventaire avant une téléportation, mettez `close` en premier :
 
 ```yaml
 actions:
@@ -871,113 +1340,75 @@ actions:
     z: 0
 ```
 
+Une action qui échoue d'une manière qui doit arrêter la suite (comme `take_item` sans assez d'items) arrête les actions suivantes de la même liste.
+
 ## Utiliser les actions dans les exigences
 
-Les actions peuvent aussi etre utilisees dans les blocs `deny` et `success` des exigences :
+Les actions servent aussi dans les blocs `deny` et `success` des [exigences](../requirements) :
 
 ```yaml
 click-requirement:
-  requirements:
-    - type: permission
-      permission: "server.vip"
-      deny:
-        - type: message
-          messages:
-            - "&cVous avez besoin du VIP !"
-  success:
-    - type: message
-      messages:
-        - "&aAcces accorde !"
+  vip-check:
+    requirements:
+      - type: permission
+        permission: "server.vip"
+        deny:
+          - type: message
+            messages:
+              - "<red>Il vous faut le grade VIP !"
+    success:
+      - type: message
+        messages:
+          - "<green>Accès autorisé !"
 ```
 
-## Tableau de reference rapide
-
-### Options communes (toutes les actions)
-
-| Option | Description |
-|--------|-------------|
-| `delay` | Delai en ticks avant l'execution |
-| `chance` | Pourcentage de chance d'execution |
-| `deny-chance-actions` | Actions alternatives si la chance echoue |
-
-### Types d'actions
+## Tableau récapitulatif
 
 | Action | Description |
 |--------|-------------|
-| `message` | Envoyer un message au joueur |
-| `broadcast` | Envoyer un message a tous, resolu par destinataire et filtrable |
-| `broadcast_message` | Envoyer un message a tous, resolu une fois pour le joueur qui a clique |
-| `action-bar` | Afficher la barre d'action |
-| `title` | Afficher titre/sous-titre |
-| `broadcast_title` | Afficher titre/sous-titre a tous les joueurs |
-| `toast` | Afficher un toast de succes |
-| `sound` | Jouer un son |
-| `player-command` | Executer une commande en tant que joueur |
-| `console-command` | Executer une commande en tant que console |
-| `random-player-command` | Executer des commandes aleatoires en tant que joueur (zMenu+) |
-| `random-console-command` | Executer des commandes console aleatoires (zMenu+) |
-| `inventory` | Ouvrir un inventaire |
-| `close` | Fermer l'inventaire |
-| `back` | Revenir en arriere |
-| `refresh` | Rafraichir le bouton |
-| `teleport` | Teleporter le joueur |
-| `connect` | Changer de serveur |
-| `data` | Modifier les donnees joueur |
-| `currency-deposit` | Ajouter de l'argent |
-| `currency-withdraw` | Retirer de l'argent |
-| `set_item` | Placer un item dans des slots du menu/joueur |
-| `take_item` | Retirer des items correspondants au joueur |
-| `refresh_slot` | Rafraichir uniquement certains slots |
+| `message` | Envoie un message au joueur |
+| `message-to` | Envoie un message à un autre joueur |
+| `broadcast` | Envoie un message à tous, résolu par destinataire et filtrable |
+| `broadcast_message` | Envoie un message à tous, résolu une seule fois |
+| `actionbar` | Affiche une barre d'action |
+| `title` | Affiche un titre et un sous-titre |
+| `broadcast_title` | Affiche un titre et un sous-titre à tous |
+| `change-title` | Change le titre de l'inventaire (PacketEvents) |
+| `toast` | Affiche un toast |
+| `sound` | Joue un son |
+| `broadcast_sound` | Joue un son à tous |
+| `player-command` | Exécute des commandes en tant que joueur |
+| `player-command-as-op` | Exécute des commandes en tant que joueur avec des permissions élevées (désactivée par défaut) |
+| `console-command` | Exécute des commandes depuis la console |
+| `chat` | Fait envoyer des messages par le joueur |
+| `random_player_command` | Exécute des commandes aléatoires en tant que joueur (zMenu+) |
+| `random_console_command` | Exécute des commandes console aléatoires (zMenu+) |
+| `inventory` | Ouvre un inventaire |
+| `close` | Ferme l'inventaire, le dialogue ou le formulaire |
+| `back` | Rouvre l'inventaire précédent |
+| `refresh` | Reconstruit le bouton actuel |
+| `refresh-inventory` | Reconstruit tous les boutons |
+| `refresh_slot` | Reconstruit certains slots |
+| `reset-pagination` | Réinitialise des contextes de pagination |
+| `teleport` | Téléporte le joueur |
+| `connect` | Envoie le joueur sur un autre serveur |
+| `data` | Modifie une valeur de joueur, de serveur ou globale |
+| `deposit` | Ajoute de l'argent |
+| `withdraw` | Retire de l'argent |
+| `book` | Ouvre un livre écrit |
+| `dialog` | Ouvre un dialogue (Paper 1.21.7+) |
+| `bedrock` | Ouvre un formulaire Bedrock (Geyser/Floodgate) |
+| `discord` | Envoie un message via un webhook Discord |
+| `discord_component` | Envoie un message Discord à composants |
+| `permission-set` | Donne ou retire une permission (LuckPerms) |
+| `shopkeeper` | Ouvre une boutique Shopkeepers |
+| `set_item` | Place un item dans des slots |
+| `take_item` | Retire des items au joueur |
+| `item_give` | Donne un item au joueur |
+| `item_edit` | Remplace un item de l'inventaire du joueur |
 
-## Action Bedrock
+## Étapes suivantes
 
-### bedrock
-
-Ouvrir un formulaire Bedrock natif pour les joueurs connectes via Geyser/Floodgate.
-
-<CalloutContainer type="warning">
-
-<CalloutTitle>Prerequis</CalloutTitle>
-
-<CalloutDescription>
-Les formulaires Bedrock necessitent **Geyser** ou **Floodgate** installe sur votre serveur.
-</CalloutDescription>
-
-</CalloutContainer>
-
-```yaml
-- type: bedrock
-  bedrock: "simple-form"
-```
-
-**Avec des arguments :**
-```yaml
-- type: bedrock
-  bedrock: "feedback-form"
-  arguments:
-    - "arg1"
-    - "arg2"
-```
-
-**Depuis un plugin externe :**
-```yaml
-- type: bedrock
-  bedrock: "custom-form"
-  plugin: "MonPlugin"
-```
-
-**Options :**
-
-| Option | Type | Description |
-|--------|------|-------------|
-| `bedrock` | String | Nom du fichier de formulaire Bedrock (sans .yml) |
-| `plugin` | String | Nom du plugin si utilisation d'un formulaire externe |
-| `arguments` | Liste | Arguments a passer au formulaire |
-
-Voir [Formulaires Bedrock](../bedrock) pour la documentation complete de configuration des formulaires Bedrock.
-
-## Prochaines etapes
-
-- Apprenez les [Donnees joueur](../player-data) pour stocker des valeurs
-- Voir les [Exigences](./button#exigences) pour les actions conditionnelles
-- Creez des [Patterns](../patterns) avec des actions par defaut
+- Découvrez les [Données joueur](../player-data) pour enregistrer des valeurs
+- Consultez les [Exigences](../requirements) pour des actions conditionnelles
+- Créez des [Patterns](../patterns) avec des actions par défaut

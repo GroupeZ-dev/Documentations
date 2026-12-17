@@ -1,17 +1,17 @@
 ---
 title: Exigences
-description: Guide complet du systeme d'exigences dans zMenu - conditions pour les boutons et inventaires
+description: Guide complet du système d'exigences de zMenu - conditions pour les boutons et les inventaires
 ---
 
 # Exigences
 
-Les exigences (requirements) sont des conditions qui doivent etre remplies avant qu'un bouton soit affiche, clique, ou qu'un inventaire soit ouvert. C'est le systeme central pour creer des menus dynamiques et conditionnels dans zMenu.
+Les exigences (requirements) sont des conditions vérifiées avant d'afficher un bouton, avant d'exécuter un clic ou avant d'ouvrir un inventaire. Elles sont au cœur des menus dynamiques et conditionnels de zMenu.
 
 ## Comment fonctionnent les exigences
 
-Une exigence verifie une condition (permission, valeur de placeholder, item en inventaire, etc.). Selon le resultat :
-- Si **toutes** les exigences sont remplies, les actions `success` sont executees
-- Si **une** exigence echoue, les actions `deny` de cette exigence sont executees
+Un bloc d'exigences contient une liste `requirements` (permission, valeur d'un placeholder, item dans l'inventaire...). Chacune est vérifiée dans l'ordre :
+- chaque exigence exécute ses propres actions `success` quand elle est remplie, ou ses propres actions `deny` quand elle ne l'est pas ;
+- quand assez d'exigences sont remplies (toutes par défaut, voir [`minimum-requirement`](#minimum-requirement)), le bloc exécute ses actions `success` ; sinon il exécute ses actions `deny`.
 
 ```yaml
 click-requirement:
@@ -24,26 +24,24 @@ click-requirement:
         deny:
           - type: message
             messages:
-              - "&cVous devez être VIP pour utiliser ceci !"
+              - "<red>Il vous faut le grade VIP !"
     success:
       - type: message
         messages:
-          - "&aBienvenue, VIP !"
+          - "<green>Bienvenue, VIP !"
 ```
 
 ---
 
-## Ou utiliser les exigences
-
-Les exigences peuvent etre utilisees dans trois contextes :
+## Où utiliser les exigences
 
 ### view-requirement (Boutons)
 
-Controle si un bouton est **visible**. Si les exigences ne sont pas remplies, le bouton est entierement masque.
+Détermine si un bouton est **visible**. Si les exigences ne sont pas remplies, le bouton est masqué (ou son [`else`](#le-système-else) est affiché).
 
 ```yaml
 items:
-  vip-seulement:
+  vip-only:
     slot: 0
     view-requirement:
       requirements:
@@ -51,71 +49,83 @@ items:
           permission: "server.vip"
     item:
       material: DIAMOND
-      name: "&b&lItem VIP"
+      name: "<aqua><bold>Item VIP"
 ```
 
 ### click-requirement (Boutons)
 
-Controle si un bouton peut etre **clique**. Le bouton reste visible, mais le clic est refuse si les conditions ne sont pas remplies.
+Détermine si un bouton peut être **cliqué**. Le bouton reste visible, mais le clic est refusé si les conditions ne sont pas remplies. Il contient un ou plusieurs [groupes nommés](#exigences-de-clic-nommées).
 
 ```yaml
 items:
-  achat:
+  purchase:
     slot: 0
     click-requirement:
-      achat:
+      purchase:
         clicks:
           - ALL
         requirements:
-          - type: placeholder
-            value: "%vault_eco_balance%"
-            action: SUPERIOR_OR_EQUAL
-            number: 100
+          - type: money
+            amount: 100
             deny:
               - type: message
                 messages:
-                  - "&cVous avez besoin de 100$ pour acheter ceci !"
+                  - "<red>Il vous faut 100 $ pour acheter ceci !"
               - type: sound
                 sound: ENTITY_VILLAGER_NO
-      success:
-        - type: currency-withdraw
-          amount: 100
-        - type: message
-          messages:
-            - "&aAchat reussi !"
+        success:
+          - type: withdraw
+            amount: 100
+          - type: message
+            messages:
+              - "<green>Achat réussi !"
     item:
       material: GOLD_INGOT
-      name: "&e&lAcheter - 100$"
+      name: "<yellow><bold>Acheter - 100 $"
 ```
 
-### view-requirement / open-requirement (Inventaires)
+### open-requirement (Inventaires)
 
-Controle si un **inventaire peut etre ouvert**. Applique au niveau de l'inventaire, pas sur les boutons individuels. `open-requirement` est un alias de `view-requirement` au niveau de l'inventaire.
+Détermine si un **inventaire peut être ouvert**. Il s'écrit à la racine du fichier de l'inventaire. S'il n'est pas rempli, l'inventaire ne s'ouvre pas et les actions `deny` s'exécutent.
 
 ```yaml
 # Dans votre fichier d'inventaire
-name: "&6Menu VIP"
+name: "<gold>Menu VIP"
 size: 54
 
-view-requirement:
+open-requirement:
   requirements:
     - type: permission
       permission: "server.vip"
       deny:
         - type: message
           messages:
-            - "&cVous devez etre VIP pour acceder a ce menu !"
+            - "<red>Il vous faut le grade VIP pour ouvrir ce menu !"
 ```
 
-Si l'exigence n'est pas remplie, l'inventaire ne s'ouvrira pas et les actions deny seront executees.
+Les exigences servent aussi dans les [commandes personnalisées](./custom-commands) (`executes.requirements`) et dans les `requirements` de l'[action `broadcast`](./buttons/actions#broadcast).
 
 ---
 
 ## Types d'exigences
 
+Le `type` ignore la casse, et `-`, `_` et les espaces sont équivalents (`item-rule` et `item_rule` sont le même type).
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Modifié en 1.2.0.0 : une exigence invalide refuse toujours</CalloutTitle>
+
+<CalloutDescription>
+Une exigence qui ne peut pas être chargée (un `type` inconnu, une valeur manquante ou incorrecte) **refuse** désormais **toujours**, avec une erreur dans la console qui nomme le fichier. Avant, elle était ignorée, ce qui laissait passer tous les joueurs quand c'était la seule. Vérifiez votre console après `/zm reload`.
+</CalloutDescription>
+
+</CalloutContainer>
+
+Chaque exigence accepte ses propres listes d'actions `success` et `deny` (voir [Actions success et deny](#actions-success-et-deny)).
+
 ### permission
 
-Verifie si le joueur possede une permission specifique.
+Vérifie que le joueur a une permission.
 
 ```yaml
 requirements:
@@ -123,14 +133,14 @@ requirements:
     permission: "server.admin"
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `permission` | String | Le noeud de permission a verifier |
+| `permission` | Texte | Le nœud de permission (placeholders acceptés) |
 
 <CalloutContainer type="info">
 
 <CalloutDescription>
-Vous pouvez utiliser n'importe quelle permission de n'importe quel plugin de permissions (LuckPerms, etc.). C'est le type d'exigence le plus simple et le plus courant.
+N'importe quelle permission de n'importe quel plugin de permissions fonctionne. C'est l'exigence la plus simple et la plus courante.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -139,9 +149,7 @@ Vous pouvez utiliser n'importe quelle permission de n'importe quel plugin de per
 
 ### placeholder
 
-Compare une valeur de placeholder a une cible. C'est le type d'exigence le plus polyvalent.
-
-#### Comparaison numerique
+Compare la valeur d'un placeholder avec une autre valeur. C'est l'exigence la plus polyvalente.
 
 ```yaml
 requirements:
@@ -151,54 +159,62 @@ requirements:
     value: 10
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `placeholder` | String | Le placeholder a evaluer |
-| `action` | String | L'operateur de comparaison |
-| `value` | Number/String | La valeur a comparer |
-| `target` | String | (Optionnel) Evaluer le placeholder pour ce joueur (par son nom) |
+| `placeholder` | Texte | Le placeholder à lire. Alias : `placeHolder` |
+| `action` | Texte | La comparaison (tableau ci-dessous, casse ignorée). Obligatoire |
+| `value` | Nombre/Texte | La valeur à comparer (placeholders acceptés) |
+| `target` | Texte | Lit le placeholder pour ce joueur (un nom, placeholders acceptés) au lieu du joueur qui a cliqué |
+| `math` | Booléen | Lit les valeurs comme des expressions mathématiques (défaut `false`) |
 
-#### Comparaison de texte
+#### Comparaisons
+
+Chaque comparaison peut s'écrire avec son nom ou son symbole.
+
+**Nombres :**
+
+| `action` | Symbole | Remplie quand le placeholder est... |
+|----------|---------|-------------------------------------|
+| `EQUAL_TO` | `==` | égal à `value` |
+| `SUPERIOR` | `>` | supérieur à `value` |
+| `SUPERIOR_OR_EQUAL` | `>=` | supérieur ou égal à `value` |
+| `LOWER` | `<` | inférieur à `value` |
+| `LOWER_OR_EQUAL` | `<=` | inférieur ou égal à `value` |
+
+**Texte :**
+
+| `action` | Symbole | Remplie quand le placeholder... |
+|----------|---------|---------------------------------|
+| `EQUALS_STRING` | `s=` | vaut exactement `value` |
+| `DIFFERENT_STRING` | `s!=` | ne vaut pas `value` |
+| `EQUALSIGNORECASE_STRING` | `s==` | vaut `value`, sans tenir compte de la casse |
+| `CONTAINS_STRING` | `sc` | contient `value` |
+
+**Booléen :**
+
+| `action` | Symbole | Remplie quand le placeholder... |
+|----------|---------|---------------------------------|
+| `BOOLEAN` | `b=` | a la même valeur booléenne que `value` |
+
+<CalloutContainer type="warning">
+
+<CalloutDescription>
+Il n'existe pas de comparaison `DIFFERENT` (ou `!=`) pour les nombres. Pour vérifier qu'une valeur est différente, utilisez `DIFFERENT_STRING` (`s!=`). Une `action` inconnue rend l'exigence invalide : elle refuse alors toujours.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ```yaml
 requirements:
   - type: placeholder
     placeholder: "%player_world%"
-    action: EQUALS_STRING
+    action: s=
     value: "world_nether"
 ```
 
-#### Operateurs de comparaison
+#### Expressions mathématiques
 
-**Numerique :**
-
-| Alias | Description | Action |
-|-------|-------------|--------|
-| `==` | Egal a | `action: EQUAL_TO` |
-| `>` | Superieur | `action: SUPERIOR` |
-| `>=` | Superieur ou egal | `action: SUPERIOR_OR_EQUAL` |
-| `<` | Inferieur | `action: LOWER` |
-| `<=` | Inferieur ou egal | `action: LOWER_OR_EQUAL` |
-
-**Texte :**
-
-| Alias | Description | Action |
-|-------|-------------|--------|
-| `s=` | Correspondance exacte de texte | `action: EQUALS_STRING` |
-| `s!=` | Texte different | `action: DIFFERENT_STRING` |
-| `s==` | Correspondance de texte insensible a la casse | `action: EQUALSIGNORECASE_STRING` |
-| `sc` | Le texte contient | `action: CONTAINS_STRING` |
-
-**Booleen :**
-
-| Alias | Description | Action |
-|-------|-------------|--------|
-| `b=` | Comparer avec un booleen | `action: BOOLEAN` |
-
-
-#### Expressions mathematiques
-
-Activez `math: true` pour evaluer des expressions mathematiques dans les valeurs de placeholder :
+Avec `math: true`, les valeurs sont évaluées comme des expressions mathématiques avant d'être comparées :
 
 ```yaml
 requirements:
@@ -209,15 +225,13 @@ requirements:
     action: SUPERIOR_OR_EQUAL
 ```
 
-L'expression mathematique est evaluee avant la comparaison. Utile pour des prix dynamiques, des couts progressifs ou des conditions complexes.
+Pratique pour des prix dynamiques, des coûts progressifs ou des conditions complexes.
 
 ---
 
 ### money
 
-Verifie si le joueur a suffisamment d'argent sur son compte. Fonctionne avec [BeastTokens](https://www.spigotmc.org/resources/beasttokens-custom-currency.20806/), [Vault](https://www.spigotmc.org/resources/34315/), [PlayerPoints](https://www.spigotmc.org/resources/80745/), [ElementalTokens](https://builtbybit.com/resources/16707/), [ElementalGems](https://builtbybit.com/resources/14920/), [Level](https://www.minecraft.net/), [Experience](https://www.minecraft.net/), [zEssentials](https://www.spigotmc.org/resources/118014/), [EcoBits](https://www.spigotmc.org/resources/109967/), [CoinsEngine](https://www.spigotmc.org/resources/84121/) et [VotingPlugin](https://www.spigotmc.org/resources/15358/).
-
-Utilise [CurrenciesAPI](https://github.com/Traqueur-dev/CurrenciesAPI).
+Vérifie que le joueur a assez d'argent. Utilise [CurrenciesAPI](https://github.com/Traqueur-dev/CurrenciesAPI), qui prend en charge Vault, PlayerPoints, BeastTokens, ElementalTokens, ElementalGems, Level, Experience, zEssentials, EcoBits, CoinsEngine, VotingPlugin et d'autres.
 
 ```yaml
 requirements:
@@ -225,26 +239,24 @@ requirements:
     amount: 1000
 ```
 
-| Cle        | Type | Description |
-|------------|------|-------------|
-| `amount`   | Number | Le solde minimum requis |
-| `economy`  | String | Le nom de la monnaie (optionnel) |
-| `currency` | String | Le nom de l'economie (uniquement necessaire pour zEssentials, CoinsEngine et EcoBits) |
-
-**Exemple avec monnaie et economie specifiques :**
+| Clé | Type | Défaut | Description |
+|-----|------|--------|-------------|
+| `amount` | Nombre | - | Le solde minimum (placeholders acceptés) |
+| `currency` | Texte | `VAULT` | Le plugin d'économie (`VAULT`, `PLAYERPOINTS`, `COINSENGINE`...) |
+| `economy` | Texte | - | Le nom de la monnaie, pour les plugins qui en ont plusieurs (zEssentials, CoinsEngine, EcoBits...) |
 
 ```yaml
 requirements:
   - type: money
     amount: 500
-    currency: "CoinsEngine"
+    currency: COINSENGINE
     economy: "gems"
 ```
 
 <CalloutContainer type="warning">
 
 <CalloutDescription>
-Cette exigence verifie uniquement le solde. Pour retirer de l'argent en cas de succes, utilisez l'action `currency-withdraw` dans le bloc `success`.
+Cette exigence vérifie seulement le solde. Pour retirer l'argent, utilisez l'[action `withdraw`](./buttons/actions#withdraw) dans le bloc `success`.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -253,39 +265,53 @@ Cette exigence verifie uniquement le solde. Pour retirer de l'argent en cas de s
 
 ### item
 
-Verifie si le joueur possede un item specifique dans son inventaire.
+Vérifie que le joueur a un item dans son inventaire.
 
 ```yaml
 requirements:
   - type: item
+    amount: 5
+    verification: SIMILAR
     item:
       material: DIAMOND
-      amount: 5
-    verification: SIMILAR
 ```
 
-| Cle | Type | Description |
-|-----|------|-------------|
-| `item.material` | String | Le nom du materiau Minecraft |
-| `amount` | Number | La quantite minimum requise |
-| `verification` | String | (Optionnel) Type de verification : `SIMILAR`, `EXACT`, `MATERIAL`, `AIR`, `AMOUNT` (Defaut : `SIMILAR`) |
+| Clé | Type | Défaut | Description |
+|-----|------|--------|-------------|
+| `item` | Item | - | L'item recherché. Ses clés peuvent aussi être écrites directement dans l'exigence |
+| `amount` | Nombre | `1` | Nombre d'items nécessaires : un nombre ou un placeholder. En dessous de 1, un item est nécessaire |
+| `verification` | Texte | `SIMILAR` | Comparaison des items : `SIMILAR`, `MATERIAL` ou `MODELID` (casse ignorée) |
 
-Vous pouvez aussi verifier des items avec des proprietes specifiques :
+| `verification` | Correspond à |
+|----------------|--------------|
+| `SIMILAR` | Le même item (matériau, nom, lore, meta), quelle que soit la quantité |
+| `MATERIAL` | Le même matériau uniquement |
+| `MODELID` | Le même custom model data que le `model-id` de l'item |
 
 ```yaml
 requirements:
   - type: item
+    amount: "%zmenu_player_value_price%"
     item:
       material: DIAMOND_SWORD
-      name: "&6Lame legendaire"
-    amount: 1
+      name: "<gold>Lame légendaire"
 ```
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Sans `amount`, ou avec un placeholder comme `amount`, l'exigence `item` laissait passer tous les joueurs. Désormais `amount` vaut `1` par défaut, peut être un placeholder (comme pour l'[action `take_item`](./buttons/actions#take_item)), et au moins un item est toujours nécessaire. `verification` ignore la casse.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ---
 
 ### check-inventory
 
-Verifie l'item place dans un slot precis du menu (ou de l'inventaire du joueur). Contrairement a `item`, qui parcourt tout l'inventaire, ce requirement cible un seul slot. Il est principalement utilise avec le bouton `item_drag` pour valider ce que le joueur a depose dans un slot.
+Vérifie l'item d'un slot du menu (ou de l'inventaire du joueur). Contrairement à `item`, qui parcourt tout l'inventaire, elle cible un seul slot. Elle sert surtout avec le bouton `item_drag` pour vérifier ce qu'un joueur a déposé dans un slot.
 
 ```yaml
 requirements:
@@ -293,34 +319,61 @@ requirements:
     slot: 13
     item:
       material: DIAMOND
-    type: full                 # Type de comparaison de l'item (defaut : full)
-    require-player-item: false # Exige que le slot contienne reellement un item du joueur
-    is-player-inventory: false # Verifie un slot de l'inventaire du joueur au lieu du menu
+    verification: full
+    require-player-item: false
+    is-player-inventory: false
     success:
       - type: message
         messages:
-          - "&aBon item !"
+          - "<green>Bon item !"
     deny:
       - type: message
         messages:
-          - "&cMauvais item !"
+          - "<red>Mauvais item !"
 ```
 
-| Cle | Type | Description |
-|-----|------|-------------|
-| `slot` | Number | Le slot a verifier (requis) |
-| `item` | Item | L'item a comparer |
-| `type` | String | Type de comparaison de l'item (ex. `full`, `similar`, `modelid`). Defaut : `full` |
-| `require-player-item` | Booleen | Si `true`, le slot doit contenir un item place par le joueur (defaut : `false`) |
-| `is-player-inventory` | Booleen | Si `true`, verifie un slot de l'inventaire du joueur au lieu du menu (defaut : `false`) |
-| `success` | Liste | Actions executees quand le slot correspond a l'item |
-| `deny` | Liste | Actions executees quand le slot ne correspond pas |
+| Clé | Type | Défaut | Description |
+|-----|------|--------|-------------|
+| `slot` | Nombre | - | Le slot à vérifier (obligatoire) |
+| `item` | Item | - | L'item à comparer |
+| `verification` | Texte | `full` | Comparaison des items : `full`, `material`, `modelId`, `name`, `lore`, `itemModel` |
+| `require-player-item` | Booléen | `false` | Le slot doit contenir un item du joueur, pas un item de menu |
+| `is-player-inventory` | Booléen | `false` | Vérifie un slot de l'inventaire du joueur au lieu du menu |
+| `in-spigot-inventory` | Booléen | `false` | Lit l'item réellement présent dans le slot au lieu du bouton zMenu placé là. Avec `is-player-inventory: true`, fonctionne aussi sans menu ouvert |
+
+---
+
+### item-rule
+
+Vérifie l'item qu'un joueur tient ou porte avec une [règle d'item](./item-rules).
+
+```yaml
+requirements:
+  - type: item-rule
+    item-source: HAND
+    amount: 1
+    rule:
+      type: material
+      materials:
+        - DIAMOND
+        - EMERALD
+    deny:
+      - type: message
+        messages:
+          - "<red>Tenez un diamant ou une émeraude !"
+```
+
+| Clé | Type | Défaut | Description |
+|-----|------|--------|-------------|
+| `rule` | Objet | - | La règle à vérifier (voir [Règles d'items](./item-rules)). Obligatoire |
+| `item-source` | Texte | `HAND` | Où lire l'item : `HAND`, `OFF_HAND`, `HELMET`, `CHESTPLATE`, `LEGGINGS`, `BOOTS`, `INVENTORY` |
+| `amount` | Nombre | `1` | Nombre d'items correspondants nécessaires |
 
 ---
 
 ### luckperm
 
-Verifie si le joueur appartient a un groupe LuckPerms specifique. Necessite [LuckPerms](https://luckperms.net/).
+Vérifie que le joueur est dans un groupe LuckPerms. Nécessite [LuckPerms](https://luckperms.net/).
 
 ```yaml
 requirements:
@@ -328,15 +381,15 @@ requirements:
     group: vip
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `group` | String | Le nom du groupe LuckPerms |
+| `group` | Texte | Le nom du groupe LuckPerms |
 
 ---
 
 ### job
 
-Verifie si le joueur a un metier specifique. Necessite [Jobs Reborn](https://www.spigotmc.org/resources/jobs-reborn.4216/).
+Vérifie que le joueur exerce un métier. Nécessite [Jobs Reborn](https://www.spigotmc.org/resources/jobs-reborn.4216/).
 
 ```yaml
 requirements:
@@ -344,15 +397,25 @@ requirements:
     job: Miner
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `job` | String | Le nom du metier |
+| `job` | Texte | Le nom du métier (placeholders acceptés) |
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Quand le métier n'existe pas, l'exigence refuse désormais, avec une erreur dans la console. Avant, elle laissait passer tous les joueurs.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ---
 
 ### regex
 
-Verifie si une valeur correspond a une expression reguliere. Couramment utilise avec le type de bouton `INPUT` pour valider la saisie du joueur.
+Vérifie qu'une valeur correspond à une expression régulière. Souvent utilisée pour vérifier ce qu'un joueur a tapé.
 
 ```yaml
 requirements:
@@ -361,32 +424,27 @@ requirements:
     regex: "^[1-9][0-9]?$|^64$"
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `input` | String | La valeur a tester contre la regex |
-| `regex` | String | Le pattern d'expression reguliere |
+| `input` | Texte | La valeur à vérifier |
+| `regex` | Texte | L'expression régulière |
 
-**Exemple : Valider une saisie numerique entre 1 et 64 :**
+**Exemple : accepter un nombre entre 1 et 64 :**
 
 ```yaml
 items:
-  definir-quantite:
+  set-amount:
     type: INPUT
     slot: 13
     inputType: NUMBER
     conditions:
       min: 1
       max: 64
-    success-actions:
-      - type: data
-        key: "amount"
-        value: "%input%"
-      - type: refresh
     item:
       material: HOPPER
-      name: "&6&lDefinir la quantite"
+      name: "<gold><bold>Définir la quantité"
     click-requirement:
-      verification:
+      check:
         clicks:
           - ALL
         requirements:
@@ -396,35 +454,35 @@ items:
             deny:
               - type: message
                 messages:
-                  - "&cVeuillez entrer un nombre entre 1 et 64"
-      success:
-        - type: data
-          key: "amount"
-          value: "%input%"
-        - type: refresh
+                  - "<red>Entrez un nombre entre 1 et 64"
+        success:
+          - type: data
+            key: "amount"
+            value: "%input%"
+          - type: refresh
 ```
 
 ---
 
-### player-name
+### playername
 
-Verifie le nom du joueur.
+Vérifie le nom du joueur.
 
 ```yaml
 requirements:
-  - type: player-name
+  - type: playername
     player-name: "Notch"
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `player-name` | String | Le nom du joueur a verifier (supporte aussi `playerName` ou `playername`) |
+| `player-name` | Texte | Le nom à vérifier (placeholders acceptés). Alias : `playerName`, `playername` |
 
 ---
 
 ### cuboid
 
-Verifie si le joueur se trouve dans une zone cuboid. Vous devez definir le monde ainsi que les coordonnees des deux extremites de votre cuboid.
+Vérifie que le joueur se trouve dans une zone.
 
 ```yaml
 requirements:
@@ -433,13 +491,13 @@ requirements:
       - "world,0,60,0,100,120,100"
 ```
 
-Le format est `<nom du monde>,<x1>,<y1>,<z1>,<x2>,<y2>,<z2>`.
+Le format est `world,x1,y1,z1,x2,y2,z2` : le nom du monde, puis les deux coins opposés.
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `cuboids` | Liste de Strings | Liste des zones cuboid au format `monde,x1,y1,z1,x2,y2,z2` |
+| `cuboids` | Liste de textes | Les zones, au format `world,x1,y1,z1,x2,y2,z2` |
 
-Vous pouvez definir plusieurs cuboids. L'exigence est validee si le joueur se trouve dans **l'un** d'entre eux :
+L'exigence est remplie quand le joueur est dans **l'une** des zones :
 
 ```yaml
 requirements:
@@ -459,12 +517,12 @@ requirements:
 <CalloutTitle>zMenu+ uniquement</CalloutTitle>
 
 <CalloutDescription>
-Cette fonctionnalite est uniquement disponible avec [zMenu+](../zmenu-plus).
+Cette exigence n'est disponible qu'avec [zMenu+](../zmenu-plus).
 </CalloutDescription>
 
 </CalloutContainer>
 
-Combine plusieurs exigences ou **toutes** doivent etre remplies. Cela vous permet de regrouper des exigences et de les imbriquer avec des blocs `or` pour une logique complexe.
+Regroupe des exigences qui doivent **toutes** être remplies. Elle peut être imbriquée avec `or` pour une logique complexe.
 
 ```yaml
 requirements:
@@ -473,14 +531,14 @@ requirements:
       - type: permission
         permission: "server.vip"
       - type: placeholder
-        value: "%player_level%"
+        placeholder: "%player_level%"
         action: SUPERIOR_OR_EQUAL
-        number: 10
+        value: 10
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `requirements` | Liste | La liste des sous-exigences qui doivent toutes passer |
+| `requirements` | Liste | Les exigences qui doivent toutes être remplies |
 
 ---
 
@@ -491,12 +549,12 @@ requirements:
 <CalloutTitle>zMenu+ uniquement</CalloutTitle>
 
 <CalloutDescription>
-Cette fonctionnalite est uniquement disponible avec [zMenu+](../zmenu-plus).
+Cette exigence n'est disponible qu'avec [zMenu+](../zmenu-plus).
 </CalloutDescription>
 
 </CalloutContainer>
 
-Combine plusieurs exigences ou seulement un **minimum** doit etre rempli.
+Regroupe des exigences dont seul un nombre **minimum** doit être rempli.
 
 ```yaml
 requirements:
@@ -510,20 +568,20 @@ requirements:
         permission: "server.premium"
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `minimum` | Number | Le nombre minimum d'exigences qui doivent passer |
-| `random` | Boolean | Si la liste des exigences doit etre parcourue aleatoirement |
-| `requirements` | Liste | La liste des sous-exigences |
+| `minimum` | Nombre | Combien d'exigences doivent être remplies |
+| `random` | Booléen | Vérifie les exigences dans un ordre aléatoire |
+| `requirements` | Liste | Les exigences |
 
 ---
 
 ### Combiner and + or
 
-Vous pouvez combiner les exigences `and` et `or` pour creer des conditions complexes. Par exemple, le joueur doit avoir la permission A **et** B, et doit aussi avoir la permission C **ou** D :
+Le joueur doit avoir `zmenu.test` **et** `zmenu.test2`, plus `zmenu.test3` **ou** `zmenu.test4` :
 
 ```yaml
-name: "&8Test And/Or"
+name: "<dark_gray>Test And/Or"
 size: 54
 items:
   test:
@@ -534,119 +592,67 @@ items:
           requirements:
             - type: permission
               permission: zmenu.test
-              success:
-                - type: message
-                  messages:
-                    - "&7Test And 1 - &aOK"
-              deny:
-                - type: message
-                  messages:
-                    - "&7Test And 1 - &cKO"
             - type: permission
               permission: zmenu.test2
-              success:
-                - type: message
-                  messages:
-                    - "&7Test And 2 - &aOK"
-              deny:
-                - type: message
-                  messages:
-                    - "&7Test And 2 - &cKO"
         - type: or
           minimum: 1
-          random: true
           requirements:
             - type: permission
               permission: zmenu.test3
-              success:
-                - type: message
-                  messages:
-                    - "&7Test Or 1 - &aOK"
-              deny:
-                - type: message
-                  messages:
-                    - "&7Test Or 1 - &cKO"
             - type: permission
               permission: zmenu.test4
-              success:
-                - type: message
-                  messages:
-                    - "&7Test Or 2 - &aOK"
-              deny:
-                - type: message
-                  messages:
-                    - "&7Test Or 2 - &cKO"
     item:
       material: PAPER
-      name: "&aTest And/Or"
+      name: "<green>Test And/Or"
     else:
       item:
         material: PAPER
-        name: "&cTest And/Or"
+        name: "<red>Test And/Or"
 ```
-
-Dans cet exemple, le joueur doit avoir `zmenu.test` **et** `zmenu.test2` (le bloc `and`), et doit aussi avoir `zmenu.test3` **ou** `zmenu.test4` (le bloc `or` avec `minimum: 1`). Chaque sous-exigence a ses propres actions `success` et `deny` pour le retour d'information.
 
 ---
 
 ## Actions success et deny
 
-Chaque exigence peut avoir des actions `success` et `deny`.
+Une exigence seule comme le bloc entier peuvent avoir des actions `success` et `deny`. Toutes les [actions](./buttons/actions) sont utilisables.
 
-### deny
-
-Actions executees quand **cette exigence specifique** n'est pas remplie. Defini a l'interieur de chaque exigence individuelle.
-
-```yaml
-requirements:
-  - type: permission
-    permission: "server.vip"
-    deny:
-      - type: message
-        messages:
-          - "&cVous avez besoin du rang VIP !"
-      - type: sound
-        sound: ENTITY_VILLAGER_NO
-```
-
-### success
-
-Actions executees quand **cette exigence specifique** (ou le bloc d'exigences global) est remplie.
+| Où | `success` s'exécute quand... | `deny` s'exécute quand... |
+|----|------------------------------|---------------------------|
+| Dans une exigence | cette exigence est remplie | cette exigence n'est pas remplie |
+| Sur le bloc (à côté de `requirements`) | assez d'exigences sont remplies | pas assez d'exigences sont remplies |
 
 ```yaml
 click-requirement:
-  achat:
+  purchase:
     clicks:
       - ALL
     requirements:
-      - type: placeholder
-        placeholder: "%vault_eco_balance%"
-        action: SUPERIOR_OR_EQUAL
-        value: 500
+      - type: money
+        amount: 500
         deny:
           - type: message
             messages:
-              - "&cVous avez besoin de 500$ !"
-  success:
-    - type: currency-withdraw
-      amount: 500
-    - type: console-command
-      commands:
-        - "give %player% diamond_sword 1"
-    - type: message
-      messages:
-        - "&aAchat reussi !"
-    - type: sound
-      sound: ENTITY_PLAYER_LEVELUP
+              - "<red>Il vous faut 500 $ !"
+          - type: sound
+            sound: ENTITY_VILLAGER_NO
+    success:
+      - type: withdraw
+        amount: 500
+      - type: console-command
+        commands:
+          - "give %player% diamond_sword 1"
+      - type: message
+        messages:
+          - "<green>Achat réussi !"
 ```
 
-Tous les [types d'actions](./buttons/actions) peuvent etre utilises dans les blocs `deny` et `success`.
+Quand toutes les exigences sont nécessaires (par défaut), zMenu s'arrête à la première qui échoue : seul son `deny` s'exécute.
 
 ---
 
 ## Exigences multiples
 
-Vous pouvez combiner plusieurs exigences. **Toutes** les exigences doivent etre remplies pour que la condition passe. Si une seule exigence echoue, ses actions `deny` sont executees.
+Par défaut, **toutes** les exigences doivent être remplies. Si l'une échoue, ses actions `deny` s'exécutent.
 
 ```yaml
 click-requirement:
@@ -657,44 +663,54 @@ click-requirement:
       - type: permission
         permission: "server.vip"
         deny:
-        - type: message
-          messages:
-            - "&cVous avez besoin du rang VIP !"
-      - type: placeholder
-        placeholder: "%vault_eco_balance%"
-        action: SUPERIOR_OR_EQUAL
-        value: 1000
+          - type: message
+            messages:
+              - "<red>Il vous faut le grade VIP !"
+      - type: money
+        amount: 1000
         deny:
-        - type: message
-          messages:
-            - "&cVous avez besoin de 1000$ !"
+          - type: message
+            messages:
+              - "<red>Il vous faut 1000 $ !"
       - type: item
-        item:
-        material: DIAMOND
         amount: 5
+        item:
+          material: DIAMOND
         deny:
-        - type: message
-          messages:
-            - "&cVous avez besoin de 5 diamants !"
-  success:
-    - type: message
-      messages:
-        - "&aToutes les conditions sont remplies !"
+          - type: message
+            messages:
+              - "<red>Il vous faut 5 diamants !"
+    success:
+      - type: message
+        messages:
+          - "<green>Toutes les conditions sont remplies !"
 ```
 
-Dans cet exemple, le joueur doit avoir la permission VIP **ET** 1000$ **ET** 5 diamants. Si une condition echoue, le message deny correspondant est affiche.
+### minimum-requirement
+
+`minimum-requirement` fixe le nombre d'exigences du bloc qui doivent être remplies. Avec `minimum-requirement: 1`, une seule exigence remplie suffit :
+
+```yaml
+view-requirement:
+  minimum-requirement: 1
+  requirements:
+    - type: permission
+      permission: "server.vip"
+    - type: permission
+      permission: "server.premium"
+```
 
 ---
 
-## Le systeme else
+## Le système else
 
-Le bloc `else` fonctionne avec `view-requirement` pour afficher un bouton alternatif quand l'exigence n'est pas remplie. Au lieu de masquer completement le bouton, vous pouvez afficher un item different.
+`else` fonctionne avec `view-requirement` pour afficher un autre bouton quand l'exigence n'est pas remplie, au lieu de le masquer.
 
-### else basique
+### else simple
 
 ```yaml
 items:
-  bouton-vip:
+  vip-button:
     slot: 0
     view-requirement:
       requirements:
@@ -702,166 +718,113 @@ items:
           permission: "vip.access"
     item:
       material: DIAMOND_BLOCK
-      name: "&b&lContenu VIP"
+      name: "<aqua><bold>Contenu VIP"
     else:
       item:
         material: COAL_BLOCK
-        name: "&7&lVerrouille"
+        name: "<gray><bold>Verrouillé"
         lore:
-          - "&cNecessite le rang VIP"
+          - "<red>Nécessite le grade VIP"
 ```
 
-Si le joueur a `vip.access`, il voit un bloc de diamant. Sinon, il voit un bloc de charbon avec un message "verrouille".
+### Chaînes else imbriquées
 
-### Chaines else imbriquees
-
-Vous pouvez enchainer plusieurs blocs `else` pour creer une machine a etats avec plusieurs etats visuels. Chaque `else` peut avoir son propre `view-requirement` :
+Chaque `else` peut avoir son propre `view-requirement`, ce qui donne plusieurs états :
 
 ```yaml
 items:
-  recompense:
+  reward:
     slot: 0
 
-    # Etat 1 : Deja reclame
+    # État 1 : déjà récupérée
     view-requirement:
       requirements:
         - type: placeholder
           placeholder: "%zmenu_player_value_claimed%"
           value: "true"
-          action: EQUAL_TO
+          action: s=
     item:
       material: MINECART
-      name: "&a&lRecompense reclamee"
-      lore:
-        - "&7Vous avez deja reclame cette recompense"
+      name: "<green><bold>Récompense récupérée"
 
     else:
-      # Etat 2 : Niveau insuffisant
+      # État 2 : niveau trop bas
       view-requirement:
         requirements:
           - type: placeholder
             placeholder: "%player_level%"
-            value: "10"
+            value: 10
             action: LOWER
       item:
         material: BARRIER
-        name: "&c&lVerrouille"
+        name: "<red><bold>Verrouillé"
         lore:
-          - "&7Necessite le niveau 10"
+          - "<gray>Nécessite le niveau 10"
 
       else:
-        # Etat 3 : Pret a reclamer
+        # État 3 : prête à être récupérée
         item:
           material: CHEST
-          name: "&e&lReclamer la recompense"
-          lore:
-            - "&7Cliquez pour reclamer !"
-        click-requirement:
-          recuperer:
-            clicks:
-              - ALL
-            requirements:
-              - type: placeholder
-                placeholder: "%player_level%"
-                value: "10"
-                action: SUPERIOR_OR_EQUAL
-          success:
-            - type: data
-              action: SET
-              key: "claimed"
-              value: "true"
-            - type: console-command
-              commands:
-                - "give %player% diamond 10"
-            - type: sound
-              sound: ENTITY_PLAYER_LEVELUP
+          name: "<yellow><bold>Récupérer la récompense"
+        actions:
+          - type: data
+            action: SET
+            key: "claimed"
+            value: "true"
+          - type: console-command
+            commands:
+              - "give %player% diamond 10"
+          - type: refresh
 ```
 
-Le systeme evalue chaque `view-requirement` de haut en bas :
-1. Si la premiere exigence correspond, cet etat du bouton est affiche
-2. Sinon, il passe au bloc `else` et verifie son exigence
-3. Cela continue a travers la chaine
-4. Le dernier `else` sans `view-requirement` sert de valeur par defaut
+zMenu vérifie chaque `view-requirement` de haut en bas et affiche le premier état qui correspond. Le dernier `else`, sans `view-requirement`, est l'état par défaut.
 
 ---
 
-## Exigences de clic nommees
+## Exigences de clic nommées
 
-A l'interieur de `click-requirement`, vous pouvez definir des **groupes d'exigences nommes** avec des types de clics specifiques. Cela permet differentes conditions pour differentes actions de clic.
+`click-requirement` contient des **groupes nommés**, chacun pour certains types de clic. Cela permet des conditions différentes selon le clic.
 
-```yaml
-click-requirement:
-  achat:
-    clicks:
-      - ALL
-    requirements:
-      - type: placeholder
-        placeholder: "%vault_eco_balance%"
-        action: SUPERIOR_OR_EQUAL
-        value: 100
-        deny:
-          - type: message
-            messages:
-              - "&cIl vous faut 100$ pour continuer cet achat."
-          - type: sound
-            sound: ENTITY_VILLAGER_NO
-    success:
-      - type: currency-withdraw
-        amount: 100
-      - type: console-command
-        commands:
-          - "give %player% emerald 1"
-      - type: message
-        messages:
-          - "&aFelicitation ! Vous avez achete une emeraude."
-      - type: sound
-        sound: ENTITY_EXPERIENCE_ORB_PICKUP
-```
+| Clé | Alias | Type | Description |
+|-----|-------|------|-------------|
+| `clicks` | - | Liste | Les types de clic de ce groupe |
+| `requirements` | `requirement` | Liste | Les exigences |
+| `success` | - | Liste | Actions exécutées quand assez d'exigences sont remplies |
+| `deny` | - | Liste | Actions exécutées quand pas assez d'exigences sont remplies |
+| `minimum-requirement` | `minimumRequirement` | Entier | Combien d'exigences doivent être remplies (défaut : toutes) |
 
-| Cle | Description |
-|-----|-------------|
-| `clicks` | Liste des types de clics auxquels ce groupe repond |
-| `requirements` | Les conditions a verifier |
-| `success` | Actions si toutes les exigences passent |
-
-**Types de clics disponibles :** `ALL`, `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT`, `MIDDLE`, `DROP`, `CONTROL_DROP`
-
-**Exemple avec differentes actions par clic :**
+**Types de clic :** `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT`, `MIDDLE`, `DROP`, `CONTROL_DROP`, `NUMBER_KEY`, `DOUBLE_CLICK`, `SWAP_OFFHAND`... `ALL` (ou `ANY`) correspond aux clics de `all-clicks-type` (dans `config.yml`, ou dans la section `settings` du menu). Sans `clicks`, le groupe utilise `ALL`.
 
 ```yaml
 click-requirement:
-  acheter-un:
+  buy-one:
     clicks:
       - LEFT
     requirements:
-      - type: placeholder
-        placeholder: "%vault_eco_balance%"
-        action: SUPERIOR_OR_EQUAL
-        value: 100
+      - type: money
+        amount: 100
         deny:
           - type: message
             messages:
-              - "&cVous avez besoin de 100$ !"
+              - "<red>Il vous faut 100 $ !"
     success:
-      - type: currency-withdraw
+      - type: withdraw
         amount: 100
       - type: console-command
         commands:
           - "give %player% diamond 1"
-  acheter-stack:
+  buy-stack:
     clicks:
       - RIGHT
     requirements:
-      - type: placeholder
-        placeholder: "%vault_eco_balance%"
-        action: SUPERIOR_OR_EQUAL
-        value: 6400
+      - type: money
+        amount: 6400
         deny:
           - type: message
             messages:
-              - "&cVous avez besoin de 6400$ !"
+              - "<red>Il vous faut 6400 $ !"
     success:
-      - type: currency-withdraw
+      - type: withdraw
         amount: 6400
       - type: console-command
         commands:
@@ -872,191 +835,185 @@ click-requirement:
 
 ## Exemples complets
 
-### Item de boutique avec verification de prix
-
-Un bouton qui vend un item seulement si le joueur peut se le permettre :
+### Item de boutique avec vérification du prix
 
 ```yaml
 items:
-  boutique-epee:
+  shop-sword:
     slot: 13
-    type: NONE
     item:
       material: DIAMOND_SWORD
-      name: "&6&lEpee en diamant"
+      name: "<gold><bold>Épée en diamant"
       lore:
-        - "&8&m─────────────────"
+        - "<gray>Prix : <green>500 $"
+        - "<gray>Votre solde : <yellow>%vault_eco_balance% $"
         - ""
-        - "&7Prix : &a500$"
-        - "&7Votre solde : &e$%vault_eco_balance%"
-        - ""
-        - "&8&m─────────────────"
-        - ""
-        - "&e▸ Cliquez pour acheter"
+        - "<yellow>▸ Cliquez pour acheter"
       glow: true
     click-requirement:
-      achat:
+      purchase:
         clicks:
           - ALL
         requirements:
-          - type: placeholder
-            placeholder: "%vault_eco_balance%"
-            action: SUPERIOR_OR_EQUAL
-            value: 500
+          - type: money
+            amount: 500
             deny:
               - type: message
                 messages:
-                  - "&cVous avez besoin de 500$ pour acheter ceci !"
+                  - "<red>Il vous faut 500 $ pour acheter ceci !"
               - type: sound
                 sound: ENTITY_VILLAGER_NO
-      success:
-        - type: currency-withdraw
-          amount: 500
-        - type: console-command
-          commands:
-            - "give %player% diamond_sword 1"
-        - type: message
-          messages:
-            - "&aAchat reussi !"
-        - type: sound
-          sound: ENTITY_PLAYER_LEVELUP
-        - type: close
+        success:
+          - type: withdraw
+            amount: 500
+          - type: console-command
+            commands:
+              - "give %player% diamond_sword 1"
+          - type: message
+            messages:
+              - "<green>Achat réussi !"
+          - type: sound
+            sound: ENTITY_PLAYER_LEVELUP
+          - type: close
 ```
 
-### Recompense quotidienne avec cooldown
-
-Un bouton qui ne peut etre clique qu'une fois toutes les 24 heures en utilisant les donnees joueur et les horodatages :
+### Échanger des items contre une récompense
 
 ```yaml
 items:
-  recompense-quotidienne:
+  trade:
+    slot: 13
+    item:
+      material: EMERALD
+      name: "<green>Échanger 10 diamants"
+    click-requirement:
+      trade:
+        requirements:
+          - type: item
+            amount: 10
+            item:
+              material: DIAMOND
+            deny:
+              - type: message
+                messages:
+                  - "<red>Il vous faut 10 diamants !"
+        success:
+          - type: take_item
+            amount: 10
+            item:
+              material: DIAMOND
+          - type: console-command
+            commands:
+              - "give %player% emerald 1"
+```
+
+### Récompense quotidienne avec cooldown
+
+```yaml
+items:
+  daily-reward:
     slot: 22
     item:
       material: CHEST
-      name: "&e&lRecompense quotidienne"
-      lore:
-        - "&7Reclamez votre recompense quotidienne !"
+      name: "<yellow><bold>Récompense quotidienne"
     click-requirement:
-      recuperer:
+      claim:
         clicks:
           - ALL
         requirements:
           - type: placeholder
-            placeholder: "%zmenu_math_{zmenu_time_unix_timestamp}-{zmenu_player_value_last_daily}%"
-            action: SUPERIOR_OR_EQUAL
-            value: 86400
+            placeholder: "%zmenu_player_value_daily_cooldown%"
+            action: s!=
+            value: "1"
             deny:
               - type: message
                 messages:
-                  - "&cVous avez deja reclame la recompense du jour !"
-      success:
-        - type: data
-          action: SET
-          key: "last_daily"
-          value: "%zmenu_time_unix_timestamp%"
-        - type: console-command
-          commands:
-            - "give %player% diamond 5"
-        - type: data
-          action: ADD
-          key: "daily_streak"
-          value: "1"
-        - type: message
-          messages:
-            - "&aRecompense quotidienne reclamee !"
-            - "&7Serie : &e%zmenu_player_value_daily_streak%"
-        - type: sound
-          sound: ENTITY_PLAYER_LEVELUP
+                  - "<red>Vous avez déjà récupéré la récompense du jour !"
+        success:
+          - type: data
+            action: SET
+            key: "daily_cooldown"
+            value: 1
+            seconds: 86400
+          - type: data
+            action: ADD
+            key: "daily_streak"
+            value: 1
+          - type: console-command
+            commands:
+              - "give %player% diamond 5"
+          - type: sound
+            sound: ENTITY_PLAYER_LEVELUP
 ```
 
-### Menu reserve aux VIP
-
-Un inventaire que seuls les joueurs VIP peuvent ouvrir :
+### Menu réservé aux VIP
 
 ```yaml
-name: "&6&lSalon VIP"
+name: "<gold><bold>Salon VIP"
 size: 54
 
-view-requirement:
+open-requirement:
   requirements:
     - type: permission
       permission: "server.vip"
       deny:
         - type: message
           messages:
-            - "&cCe menu est reserve aux membres VIP !"
+            - "<red>Ce menu est réservé aux membres VIP !"
         - type: sound
           sound: ENTITY_VILLAGER_NO
 
 open-actions:
   - type: sound
     sound: BLOCK_CHEST_OPEN
-  - type: message
-    messages:
-      - "&aBienvenue dans le salon VIP !"
 
 items:
-  # ... vos boutons reserves aux VIP
+  # ... vos boutons réservés aux VIP
 ```
 
-### Bouton base sur le rang avec chaine else
-
-Un bouton qui affiche un contenu different selon le rang du joueur :
+### Bouton selon le grade avec une chaîne else
 
 ```yaml
 items:
-  affichage-rang:
+  rank-display:
     slot: 4
-
-    # Rang Diamant
     view-requirement:
       requirements:
         - type: luckperm
           group: diamond
     item:
       material: DIAMOND_BLOCK
-      name: "&b&lRang Diamant"
-      lore:
-        - "&7Votre rang : &bDiamant"
-
+      name: "<aqua><bold>Grade Diamant"
     else:
-      # Rang Or
       view-requirement:
         requirements:
           - type: luckperm
             group: gold
       item:
         material: GOLD_BLOCK
-        name: "&6&lRang Or"
-        lore:
-          - "&7Votre rang : &6Or"
-
+        name: "<gold><bold>Grade Or"
       else:
-        # Par defaut (aucun rang)
         item:
           material: STONE
-          name: "&7&lAucun rang"
+          name: "<gray><bold>Aucun grade"
           lore:
-            - "&7Vous n'avez pas de rang"
-            - "&eVisitez notre boutique pour en obtenir un !"
+            - "<yellow>Passez sur notre boutique pour en obtenir un !"
 ```
 
-### Systeme de depense de donnees joueur
-
-Un bouton qui verifie une monnaie personnalisee stockee dans les donnees joueur :
+### Système de dépense de données joueur
 
 ```yaml
 items:
-  depenser-pieces:
+  spend-coins:
     slot: 15
     item:
       material: DIAMOND
-      name: "&b&lAcheter un diamant"
+      name: "<aqua><bold>Acheter un diamant"
       lore:
-        - "&7Cout : &e50 pieces"
-        - "&7Vos pieces : &f%zmenu_player_value_coins%"
+        - "<gray>Coût : <yellow>50 pièces"
+        - "<gray>Vos pièces : <white>%zmenu_player_value_coins%"
     click-requirement:
-      achat:
+      purchase:
         clicks:
           - ALL
         requirements:
@@ -1067,44 +1024,14 @@ items:
             deny:
               - type: message
                 messages:
-                  - "&cVous avez besoin de 50 pieces !"
-      success:
-        - type: data
-          action: SUBTRACT
-          key: "coins"
-          value: "50"
-        - type: console-command
-          commands:
-            - "give %player% diamond 1"
-        - type: refresh
+                  - "<red>Il vous faut 50 pièces !"
+        success:
+          - type: data
+            action: SUBTRACT
+            key: "coins"
+            value: 50
+          - type: console-command
+            commands:
+              - "give %player% diamond 1"
+          - type: refresh
 ```
-
-### Initialiser des valeurs par defaut
-
-Utilisez un bouton invisible with `view-requirement` pour definir des donnees joueur par defaut lors de la premiere visite :
-
-```yaml
-items:
-  initialiser:
-    slot: 0
-    view-requirement:
-      requirements:
-        - type: placeholder
-          placeholder: "%zmenu_player_value_initialized%"
-          action: DIFFERENT
-          value: "true"
-    item:
-      material: AIR
-    actions:
-      - type: data
-        action: SET
-        key: "coins"
-        value: "0"
-      - type: data
-        action: SET
-        key: "initialized"
-        value: "true"
-      - type: refresh
-```
-
-Ce bouton invisible verifie si le joueur a ete initialise. Si ce n'est pas le cas, il definit les valeurs par defaut et rafraichit l'inventaire.

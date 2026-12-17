@@ -8,15 +8,25 @@ description: Complete reference for item configuration in zMenu
 
 Items are the visual elements displayed in your inventory buttons. This page documents all available item configuration options.
 
+<CalloutContainer type="info">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+zMenu 1.2.0.0 needs Paper 1.21.4 or newer. Item names and lore are written in MiniMessage (`<gold>`, `<bold>`, `<#FF5500>`); old `&` colour codes are still read. Data components are configured under `components` (see [Components](./components)).
+</CalloutDescription>
+
+</CalloutContainer>
+
 ## Basic Item Structure
 
 ```yaml
 item:
   material: DIAMOND
-  name: "&bMy Item"
+  name: "<aqua>My Item"
   lore:
-    - "&7Line 1"
-    - "&7Line 2"
+    - "<gray>Line 1"
+    - "<gray>Line 2"
 ```
 
 ## Configuration Options
@@ -37,7 +47,7 @@ zMenu supports many material sources through its loader system:
 | Plugin               | Syntax                                                  | Price    | Link                                                                           |
 |----------------------|---------------------------------------------------------|----------|--------------------------------------------------------------------------------|
 | **Bukkit**           | `STONE`, `DIAMOND_SWORD`                                | Built-in | Vanilla Minecraft                                                              |
-| **PlaceholderAPI**   | `%your_placeholder_material%`                           | Free     | [SpigotMC](https://www.spigotmc.org/resources/6245/)                           |
+| **Placeholder**      | `%your_placeholder_material%`                           | Built-in | Any placeholder that gives a material                                          |
 | **Armor (slot)**     | `armor:HEAD`, `armor:CHEST`, `armor:LEGS`, `armor:FEET` | Built-in | Player's equipped armor                                                        |
 | **zHead**            | `zhd:<id>`                                              | Free     | [Polymart](https://polymart.org/resource/2070)                                 |
 | **MagicCosmetics**   | `magic_cosmetics:HAT`, `magic_cosmetics:BAG`, etc.      | Paid     | [Polymart](https://polymart.org/product/6981/magic-cosmetics-gui-non-animated) |
@@ -49,12 +59,15 @@ zMenu supports many material sources through its loader system:
 | **SlimeFun**         | `slimefun:<item name>`                                  | Free     | [GitHub](https://github.com/Slimefun/Slimefun4)                                |
 | **Nova**             | `nova:<item/block name>`                                | Free     | [GitHub](https://github.com/xenondevs/Nova)                                    |
 | **Base64**           | `base64:<item in base64>`                               | Built-in | Import items as base64 string                                                  |
-| **PlayerHead**       | `playerHead:<player name>`, `playerHead:%player%`       | Built-in | Display a player's head                                                        |
 | **CraftEngine**      | `craftengine:<item id>`                                 | Free     | [Modrinth](https://modrinth.com/plugin/craftengine)                            |
 | **ExecutableItems**  | `ei:<item id>`                                          | Paid     | [SpigotMC](https://www.spigotmc.org/resources/83070/)                          |
 | **ExecutableBlocks** | `eb:<block id>`                                         | Paid     | [SpigotMC](https://www.spigotmc.org/resources/94696/)                          |
 | **Nexo**             | `nexo:<item id>`                                        | Paid     | [MCModels](https://mcmodels.net/products/13172/nexo)                           |
 | **MMOItems**         | `mmoitems:<type>:<item id>`                             | Paid     | [SpigotMC](https://www.spigotmc.org/resources/39267/)                          |
+| **MythicMobs**       | `mythicmobs:<item id>`                                  | Free     | [SpigotMC](https://www.spigotmc.org/resources/5702/)                           |
+| **Eco**              | `eco:<item id>`                                         | Free     | [GitHub](https://github.com/Auxilor/eco)                                       |
+| **BreweryX**         | `breweryx:<recipe>`                                     | Free     | [GitHub](https://github.com/BreweryTeam/BreweryX)                              |
+| **NextGens**         | `nextgens_generators:<generator id>`                    | Paid     | [SpigotMC](https://www.spigotmc.org/resources/111857/)                         |
 | **BaseHead**         | `basehead-<head-url>`                                   | Built-in | Use a base64 head texture directly in the material field                       |
 
 **Examples:**
@@ -63,8 +76,8 @@ zMenu supports many material sources through its loader system:
 # Vanilla material
 material: DIAMOND_SWORD
 
-# Player head
-material: "playerHead:%player%"
+# HeadDatabase head
+material: "hdb:1234"
 
 # Custom head from zHead
 material: "zhd:123"
@@ -75,6 +88,18 @@ material: "itemsadder:my_namespace:ruby_gem"
 # Oraxen custom item
 material: "oraxen:amethyst_sword"
 ```
+
+To show a player's head, use [`player-head`](#player-head) instead of a material.
+
+<CalloutContainer type="tip">
+
+<CalloutTitle>hdb: and base64: items are cached</CalloutTitle>
+
+<CalloutDescription>
+A `hdb:<id>` or `base64:<data>` material written without placeholders gives the same item to every player, so zMenu builds it once and reuses it (see [Item cache](#item-cache)). While HeadDatabase is still loading its heads, the item is not kept and is asked for again on the next render. Other plugin materials are built again on each render.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ---
 
@@ -87,21 +112,21 @@ The display name of the item.
         ```yaml
         item:
         material: DIAMOND
-        name: "&b&lShiny Diamond"
+        name: "<aqua><bold>Shiny Diamond"
         ```
     </Tab>
     <Tab value="display-name">
         ```yaml
         item:
         material: DIAMOND
-        display-name: "&b&lShiny Diamond"
+        display-name: "<aqua><bold>Shiny Diamond"
         ```
     </Tab>
     <Tab value="display_name">
         ```yaml
         item:
         material: DIAMOND
-        display_name: "&b&lShiny Diamond"
+        display_name: "<aqua><bold>Shiny Diamond"
         ```
     </Tab>
 </Tabs>
@@ -112,9 +137,8 @@ The display name of the item.
 - `display_name`
 
 **Features:**
-- Supports color codes (`&6`, `&#FF5500`)
-- Supports MiniMessage (if enabled)
-- Supports placeholders (`%player%`)
+- MiniMessage formatting (`<gold>`, `<#FF5500>`, `<gradient:...>`); legacy `&` codes are still read
+- Placeholders: menu values (`%player%`), zMenu's `%zmenu_...%` placeholders and PlaceholderAPI
 
 ---
 
@@ -127,7 +151,7 @@ Provides per-language translations of the item name. Each entry maps a `locale` 
         ```yaml
         item:
           material: DIAMOND_SWORD
-          name: "&b&lShiny Diamond"
+          name: "<aqua><bold>Shiny Diamond"
           translatedName:
             - locale: fr-fr
               name: "Nom en français"
@@ -139,7 +163,7 @@ Provides per-language translations of the item name. Each entry maps a `locale` 
         ```yaml
         item:
           material: DIAMOND_SWORD
-          name: "&b&lShiny Diamond"
+          name: "<aqua><bold>Shiny Diamond"
           translated-name:
             - locale: fr-fr
               name: "Nom en français"
@@ -160,14 +184,14 @@ The description lines shown below the item name.
 ```yaml
 item:
   material: DIAMOND_SWORD
-  name: "&6&lLegendary Sword"
+  name: "<gold><bold>Legendary Sword"
   lore:
-    - "&7A powerful weapon"
+    - "<gray>A powerful weapon"
     - ""
-    - "&7Damage: &c+50"
-    - "&7Speed: &a+10%"
+    - "<gray>Damage: <red>+50"
+    - "<gray>Speed: <green>+10%"
     - ""
-    - "&eClick to equip!"
+    - "<yellow>Click to equip!"
 ```
 
 Each list item is a new line. Empty strings (`""`) create blank lines.
@@ -184,7 +208,7 @@ Define how the lore should interact with existing item lore. This is especially 
         item:
           material: "oraxen:custom_item"
           lore:
-            - "&7This replaces all existing lore"
+            - "<gray>This replaces all existing lore"
           lore-type: REPLACE
         ```
     </Tab>
@@ -194,7 +218,7 @@ Define how the lore should interact with existing item lore. This is especially 
           material: "itemsadder:namespace:item"
           lore:
             - ""
-            - "&eClick to use!"
+            - "<yellow>Click to use!"
           lore-type: APPEND
         ```
     </Tab>
@@ -203,7 +227,7 @@ Define how the lore should interact with existing item lore. This is especially 
         item:
           material: "zitems:legendary_sword"
           lore:
-            - "&6&lLEGENDARY"
+            - "<gold><bold>LEGENDARY"
             - ""
           lore-type: PREPEND
         ```
@@ -230,7 +254,7 @@ Provides per-language translations of the item lore. Each entry maps a `locale` 
         item:
           material: DIAMOND_SWORD
           lore:
-            - "&7A powerful weapon"
+            - "<gray>A powerful weapon"
           translatedLore:
             - locale: fr-fr
               lore:
@@ -245,7 +269,7 @@ Provides per-language translations of the item lore. Each entry maps a `locale` 
         item:
           material: DIAMOND_SWORD
           lore:
-            - "&7A powerful weapon"
+            - "<gray>A powerful weapon"
           translated-lore:
             - locale: fr-fr
               lore:
@@ -314,13 +338,7 @@ item:
 
 ### data
 
-Legacy material data value (pre-1.13 sub-type IDs). In modern Minecraft this is rarely used, but it can still be set for compatibility.
-
-```yaml
-item:
-  material: WOOL
-  data: 14  # Red wool in pre-1.13
-```
+Legacy material data value (pre-1.13 sub-type IDs), kept for old menu files. On Paper 1.21.4+ every variant has its own material: write `material: RED_WOOL` instead of a `data` value.
 
 ---
 
@@ -416,7 +434,7 @@ Completely hide the item tooltip when hovering over the item in the inventory.
 ```yaml
 item:
   material: DIAMOND
-  name: "&6&lHidden Tooltip" # You can still set a name and lore, but they won't be visible in the tooltip
+  name: "<gold><bold>Hidden Tooltip" # You can still set a name and lore, but they won't be visible in the tooltip
   hide-tooltip: true
 ```
 
@@ -429,7 +447,7 @@ Hide the additional tooltip line that shows enchantments, attributes, etc. The i
 ```yaml
 item:
   material: DIAMOND_SWORD
-  name: "&6&lHidden Additional Tooltip"
+  name: "<gold><bold>Hidden Additional Tooltip"
   enchantments:
     - SHARPNESS,5
   hide-additional-tooltip: true
@@ -444,7 +462,7 @@ Enable the enchantment glint effect without showing enchantments in the tooltip.
 ```yaml
 item:
   material: DIAMOND
-  name: "&6&lGlowing Diamond"
+  name: "<gold><bold>Glowing Diamond"
   enchantment-glint: true
 ```
 
@@ -457,7 +475,7 @@ Define whether enchantments should be listed in the item tooltip.
 ```yaml
 item:
   material: DIAMOND_SWORD
-  name: "&6&lTooltip Enchantments"
+  name: "<gold><bold>Tooltip Enchantments"
   enchantments:
     - SHARPNESS,5
   enchantment-show-in-tooltip: false
@@ -472,7 +490,7 @@ Define whether attribute modifiers should be listed in the item tooltip.
 ```yaml
 item:
   material: DIAMOND_SWORD
-  name: "&6&lTooltip Attributes"
+  name: "<gold><bold>Tooltip Attributes"
   attributes:
     - attribute: ATTACK_DAMAGE
       amount: 10
@@ -490,7 +508,7 @@ Set the item rarity, which can be used by resource packs to apply different colo
 ```yaml
 item:
   material: DIAMOND
-  name: "&6&lRare Diamond"
+  name: "<gold><bold>Rare Diamond"
   item-rarity: RARE
 ```
 
@@ -514,7 +532,7 @@ Set the tooltip style, which can be used by resource packs to apply different fo
 ```yaml
 item:
   material: DIAMOND
-  name: "&6&lStyled Diamond"
+  name: "<gold><bold>Styled Diamond"
   tooltip-style: "fancy"
 ```
 
@@ -592,9 +610,9 @@ This allows resource packs to display custom models for items.
 
 ---
 
-### item-model <span class="badge badge--danger">1.21+</span>
+### item-model
 
-Set the item model using a namespaced key (Minecraft 1.21+).
+Set the item model using a namespaced key.
 
 ```yaml
 item:
@@ -612,9 +630,9 @@ item:
 
 ---
 
-### equipped-model <span class="badge badge--danger">1.21+</span>
+### equipped-model
 
-Set the model displayed when the item is equipped (Minecraft 1.21+).
+Set the model displayed when the item is equipped.
 
 ```yaml
 item:
@@ -633,7 +651,7 @@ Add an enchantment glow effect without showing enchantments. Equivalent to addin
 ```yaml
 item:
   material: NETHER_STAR
-  name: "&6&lSpecial Item"
+  name: "<gold><bold>Special Item"
   glow: true
 ```
 
@@ -641,12 +659,12 @@ item:
 
 ### player-head
 
-Display a player's head. The material is automatically set to `PLAYER_HEAD`.
+Display a player's head. The material is automatically set to `PLAYER_HEAD`. This key is read by the button: write it in the button (`player-head: "%player%"`) or in its `item` section, as below.
 
 ```yaml
 item:
   player-head: "%player%"  # Current player's head
-  name: "&a%player%'s Head"
+  name: "<green>%player%'s Head"
 ```
 
 You can also use a specific player name:
@@ -674,7 +692,7 @@ Use a custom head texture URL (base64 encoded texture).
 item:
   material: PLAYER_HEAD
   url: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUv..."
-  name: "&6Custom Head"
+  name: "<gold>Custom Head"
 ```
 
 Get head textures from sites like [minecraft-heads.com](https://minecraft-heads.com/).
@@ -811,7 +829,7 @@ Set the target player for placeholders in the item name and lore.
 item:
   material: DIAMOND_SWORD
   target: "%zmenu_argument_player%"  # Use a placeholder that resolves to a player name
-  name: "&6&l%player_name%'s Sword"
+  name: "<gold><bold>%player_name%'s Sword"
 ```
 
 So if the target placeholder resolves to "Notch", the item name will display as "Notch's Sword" for that player.
@@ -965,9 +983,11 @@ You can use either `enchantments` or `enchants` to add enchantments to your item
 </details>
 
 **Usage:**
-- Each enchantment entry is in the format `ENCHANTMENT_NAME,level` (e.g., `SHARPNESS,5`).
+- Each enchantment entry is in the format `ENCHANTMENT_NAME,level` or `ENCHANTMENT_NAME:level` (e.g., `SHARPNESS,5`).
 - You can use any alias listed above for the enchantment name.
-- These options are for the top-level item configuration, not for components.
+- Namespaced keys work too, including enchantments added by datapacks and plugins: `minecraft:sharpness:2`, `myplugin:custom,1`. zMenu first looks for an alias, then for the key in the server's enchantment registry.
+- An entry that cannot be read (unknown enchantment, missing level) is skipped and logged in the console.
+- These options are for the top-level item configuration. The [`enchantments` component](./components#enchantments) has its own format.
 
 ---
 
@@ -1118,32 +1138,55 @@ item:
 
 ### skip-first-cache
 
-Prevent the item from being pre-built and cached on inventory load. Useful when the item depends on a player context that is not available at load time.
+Do not pre-build the item when the menu is loaded. The item can still be cached after its first build. Use it when the item needs something that is not ready when menus load, such as Nexo glyphs.
 
 ```yaml
 item:
-  material: PLAYER_HEAD
-  player-head: "%player%"
+  material: PAPER
+  name: "<white>:my_glyph: Shop"
   skip-first-cache: true
 ```
 
-This is mainly relevant when using materials or placeholders that require a live player to resolve correctly.
+---
+
+## Item cache
+
+With `enable-cache-item-stack: true` in `config.yml` (the default), zMenu builds a **static** item once, keeps it, and gives a copy to every player until the next reload, instead of building it again on each render.
+
+An item is static only when nothing in it depends on the player or changes over time:
+
+- its name and lore have no placeholder and no tag whose output changes with the viewer or with time (`<papi:...>`, viewer tags);
+- every other value (material, amount, durability, colour, potion, item model...) and every component is written without placeholders;
+- it has no `target`, no `translated-name` and no `translated-lore`;
+- it is not a `PLAYER_HEAD` without a `url` (a player's skin);
+- its material is vanilla, `hdb:<id>` or `base64:<data>`; other plugin materials are always built again.
+
+A `%` that is not a placeholder (`50%`) does not stop an item from being cached. A cached item is built again when the text engine changes (reload, new tags or font images). Set `enable-cache-item-stack: false` to build every item on each render.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Fixed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Before 1.2.0.0, an item was cached as soon as its name and lore had no `%`, so items with placeholders in components, amounts, colours or translations could show the first player's values to everyone. You no longer need `skip-first-cache` for these items.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ---
 
-## Components <span class="badge badge--danger">1.20.5+</span>
+## Components
 
-Starting from Minecraft 1.20.5, items use a new component system. zMenu provides full support for over 40+ component types including food, tools, weapons, attributes, and more.
+Paper 1.21.4+ items are made of data components. zMenu configures them under `components`: food, tools, weapons, equippable, tooltip display, and many more.
 
 ```yaml
 item:
   material: DIAMOND_SWORD
   components:
-    custom-name: "&6&lLegendary Sword"
+    custom-name: "<gold><bold>Legendary Sword"
     rarity: EPIC
     enchantments:
       sharpness: 5
-    fire-resistant: true
 ```
 
 For the complete components reference, see the dedicated [Components](./components) page.
@@ -1157,9 +1200,9 @@ For the complete components reference, see the dedicated [Components](./componen
 ```yaml
 item:
   material: DIAMOND
-  name: "&b&lDiamond"
+  name: "<aqua><bold>Diamond"
   lore:
-    - "&7A precious gem"
+    - "<gray>A precious gem"
 ```
 
 ### Player Head with Texture
@@ -1167,9 +1210,9 @@ item:
 ```yaml
 item:
   player-head: "%player%"
-  name: "&6&lPlayer Profile"
+  name: "<gold><bold>Player Profile"
   lore:
-    - "&7Click to view!"
+    - "<gray>Click to view!"
   glow: true
 ```
 
@@ -1178,9 +1221,9 @@ Or with a custom texture URL:
 ```yaml
 item:
   url: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA..."
-  name: "&6&lTreasure Chest"
+  name: "<gold><bold>Treasure Chest"
   lore:
-    - "&7Click to open!"
+    - "<gray>Click to open!"
   glow: true
 ```
 
@@ -1189,13 +1232,13 @@ item:
 ```yaml
 item:
   material: DIAMOND_PICKAXE
-  name: "&a&lMiner's Dream"
+  name: "<green><bold>Miner's Dream"
   lore:
-    - "&7The ultimate mining tool"
+    - "<gray>The ultimate mining tool"
     - ""
-    - "&7Efficiency V"
-    - "&7Fortune III"
-    - "&7Unbreaking III"
+    - "<gray>Efficiency V"
+    - "<gray>Fortune III"
+    - "<gray>Unbreaking III"
   enchantments:
     - EFFICIENCY,5
     - FORTUNE,3
@@ -1210,18 +1253,18 @@ item:
 ```yaml
 item:
   player-head: "%player%"
-  name: "&6&l%player%'s Profile"
+  name: "<gold><bold>%player%'s Profile"
   lore:
-    - "&8&m─────────────────"
+    - "<dark_gray><strikethrough>─────────────────"
     - ""
-    - "&7Level: &a%player_level%"
-    - "&7Health: &c%player_health%/%player_max_health%"
-    - "&7Balance: &6$%vault_eco_balance_formatted%"
+    - "<gray>Level: <green>%player_level%"
+    - "<gray>Health: <red>%player_health%/%player_max_health%"
+    - "<gray>Balance: <gold>$%vault_eco_balance_formatted%"
     - ""
-    - "&7Kills: &a%statistic_player_kills%"
-    - "&7Deaths: &c%statistic_deaths%"
+    - "<gray>Kills: <green>%statistic_player_kills%"
+    - "<gray>Deaths: <red>%statistic_deaths%"
     - ""
-    - "&8&m─────────────────"
+    - "<dark_gray><strikethrough>─────────────────"
 ```
 
 ### Custom Model Item
@@ -1229,9 +1272,9 @@ item:
 ```yaml
 item:
   material: PAPER
-  name: "&e&lMagic Wand"
+  name: "<yellow><bold>Magic Wand"
   lore:
-    - "&7Cast powerful spells!"
+    - "<gray>Cast powerful spells!"
   model-id: 10001
   glow: true
 ```
@@ -1242,16 +1285,16 @@ For custom items from ItemsAdder:
 
 ```yaml
 item:
-  material: ITEMSADDER:my_namespace:ruby_gem
-  name: "&c&lRuby Gem"
+  material: "itemsadder:my_namespace:ruby_gem"
+  name: "<red><bold>Ruby Gem"
 ```
 
 For Oraxen items:
 
 ```yaml
 item:
-  material: ORAXEN:amethyst_sword
-  name: "&d&lAmethyst Sword"
+  material: "oraxen:amethyst_sword"
+  name: "<light_purple><bold>Amethyst Sword"
 ```
 
 ## Best Practices
@@ -1259,7 +1302,7 @@ item:
 1. **Use meaningful names** - Make item names clear and descriptive
 2. **Format lore consistently** - Use separators and spacing for readability
 3. **Hide unnecessary info** - Use flags to hide enchantments/attributes when not needed
-4. **Use placeholders** - Make items dynamic with PlaceholderAPI
+4. **Use placeholders where needed** - Items without placeholders are cached and cost less
 5. **Test with resource packs** - If using customModelData, verify the models display correctly
 
 ## Next Steps

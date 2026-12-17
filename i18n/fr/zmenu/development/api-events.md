@@ -1,460 +1,357 @@
 ---
-title: Evenements
-description: Ecouter les evenements zMenu dans votre plugin
+title: Événements
+description: Écouter les événements Bukkit de zMenu et suivre les menus ouverts avec un MenuListener
 ---
 
-# Evenements
+# Événements
 
-zMenu declenche divers evenements que vous pouvez ecouter dans votre plugin. Cela vous permet de reagir aux actions d'inventaire, aux chargements de boutons, et plus encore.
+zMenu déclenche des événements Bukkit classiques. Écoutez-les avec un `Listener` Bukkit enregistré par votre plugin, comme n'importe quel autre événement.
 
-## Evenements Disponibles
+<CalloutContainer type="info">
 
-| Evenement | Description |
-|-----------|-------------|
-| `ButtonLoadEvent` | Declenche quand un bouton est charge depuis la configuration |
-| `InventoryLoadEvent` | Declenche quand un inventaire est charge |
-| `PlayerOpenInventoryEvent` | Declenche quand un joueur ouvre un inventaire zMenu |
-| `ButtonLoaderRegisterEvent` | Declenche quand un button loader est enregistre |
-| `ZMenuItemsLoad` | Declenche quand les items personnalises sont charges |
+<CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
 
-## ButtonLoadEvent
+<CalloutDescription>
+`FastEvent`, `MenuService#registerFastEvent` et l'option `enable-fast-event` sont supprimés : zMenu déclenche toujours les événements Bukkit. `PlayerOpenInventoryEvent` s'appelle désormais `MenuOpenEvent`. Voir [Migration](./api-migration).
+</CalloutDescription>
 
-Declenche quand un bouton est charge depuis un fichier de configuration.
+</CalloutContainer>
+
+## Vue d'ensemble
+
+Tous les événements sont dans `fr.maxlego08.menu.api.event`. Aucun n'est asynchrone : ils sont déclenchés sur le thread du serveur (sur Folia, le thread de la région du joueur, et le thread de la région globale pour `SettingsChangeEvent`).
+
+| Événement | Quand il est déclenché | Annulable |
+|---|---|---|
+| `MenuOpenEvent` | Avant l'ouverture d'un menu (menu coffre, dialogue ou formulaire Bedrock), changements de page compris | Oui |
+| `MenuOpenedEvent` | Une fois un menu de type coffre affiché, ses items placés | Non |
+| `MenuCloseEvent` | Une seule fois, à la fermeture de la vue d'un menu de type coffre | Non |
+| `AnimationStartEvent` | Avant qu'une animation de slots ne joue dans un menu ouvert | Oui |
+| `AnimationEndEvent` | Une fois une animation de slots terminée | Non |
+| `MenuItemRemovedEvent` | zMenu a retiré un item de menu qu'un joueur a utilisé ou déplacé hors de son menu | Oui |
+| `DialogResponseEvent` | Un joueur a cliqué sur un bouton de dialogue qui exécute des actions zMenu | Oui |
+| `CanvasClickEvent` | Un joueur a cliqué sur un élément d'un canvas de dialogue | Oui |
+| `CanvasStateChangeEvent` | Une valeur de l'état d'un canvas va changer | Oui |
+| `SettingsChangeEvent` | Avant l'application d'une transaction de paramètres | Oui |
+| `InventoryLoadEvent` | Un menu a été chargé depuis son fichier | Non |
+| `ButtonLoadEvent` | Un bouton a été chargé depuis un fichier de menu | Non |
+| `ButtonLoaderRegisterEvent` | zMenu a enregistré ses types de boutons intégrés, au démarrage | Non |
+| `ZMenuItemsLoad` | Les items personnalisés de zMenu ont été chargés ou rechargés | Non |
+
+Les événements annulables étendent `CancelledMenuEvent` (`isCancelled()`, `setCancelled(boolean)`). Utilisez `@EventHandler(ignoreCancelled = true)` pour ignorer ce qu'un autre plugin a déjà annulé.
 
 ```java
-import fr.maxlego08.menu.api.event.ButtonLoadEvent;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
+import org.bukkit.plugin.java.JavaPlugin;
 
-public class ButtonListener implements Listener {
+public final class MyAddon extends JavaPlugin {
 
-    @EventHandler
-    public void onButtonLoad(ButtonLoadEvent event) {
-        Button button = event.getButton();
-        String buttonName = button.getName();
-
-        getLogger().info("Bouton charge : " + buttonName);
-
-        // Vous pouvez modifier le bouton ou ajouter une logique personnalisee
+    @Override
+    public void onEnable() {
+        getServer().getPluginManager().registerEvents(new MenuEventsListener(), this);
     }
 }
 ```
 
-### Cas d'Utilisation
-- Journaliser tous les boutons charges
-- Valider les configurations de boutons
-- Ajouter un traitement personnalise aux boutons
+## Ouverture et fermeture des menus
 
-## InventoryLoadEvent
+### MenuOpenEvent
 
-Declenche quand un inventaire est charge depuis un fichier de configuration.
+Déclenché avant l'ouverture d'un menu : menu coffre, dialogue ou formulaire Bedrock. Un changement de page, un rafraîchissement, `back` et `home` sont aussi des ouvertures ; `getCause()` permet de les distinguer. Les listeners peuvent modifier la requête ou l'annuler ; une ouverture annulée renvoie `OpenResult.CANCELLED` à celui qui l'a demandée.
+
+| Méthode | Renvoie |
+|---|---|
+| `getPlayer()` | le `Player` |
+| `getMenu()` | le `Menu` à ouvrir |
+| `getPage()`, `setPage(int)` | la page |
+| `getHistory()`, `setHistory(MenuHistory)` | l'historique des menus du joueur |
+| `getCause()` | l'`OpenCause` : `OPEN`, `REFRESH`, `PAGE`, `BACK`, `HOME`, `RELOAD`, ou celle d'un addon (`OpenCause.of(key)`) |
+| `getRequest()`, `setRequest(MenuOpenRequest)` | la requête complète ; une nouvelle requête doit concerner le même joueur |
 
 ```java
-import fr.maxlego08.menu.api.event.InventoryLoadEvent;
+import fr.maxlego08.menu.api.ZMenuKeys;
+import fr.maxlego08.menu.api.event.MenuOpenEvent;
+import fr.maxlego08.menu.api.menu.open.OpenCause;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
-public class InventoryListener implements Listener {
+public class MenuEventsListener implements Listener {
 
-    @EventHandler
-    public void onInventoryLoad(InventoryLoadEvent event) {
-        Inventory inventory = event.getInventory();
-        String name = inventory.getName();
-        String fileName = inventory.getFileName();
-        int size = inventory.size();
+    @EventHandler(ignoreCancelled = true)
+    public void onOpen(MenuOpenEvent event) {
+        if (!event.getMenu().key().equals(ZMenuKeys.inventoryKey("vip_shop"))) return;
+        if (event.getCause().equals(OpenCause.PAGE)) return;
 
-        getLogger().info("Inventaire charge : " + fileName);
-        getLogger().info("  Nom : " + name);
-        getLogger().info("  Taille : " + size);
-        getLogger().info("  Boutons : " + inventory.getButtons().size());
-    }
-}
-```
-
-### Cas d'Utilisation
-- Suivre les inventaires charges
-- Valider les configurations d'inventaires
-- Ajouter un post-traitement aux inventaires
-
-## PlayerOpenInventoryEvent
-
-Declenche quand un joueur ouvre un inventaire zMenu. Cet evenement est annulable.
-
-```java
-import fr.maxlego08.menu.api.event.PlayerOpenInventoryEvent;
-import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-
-public class OpenInventoryListener implements Listener {
-
-    @EventHandler
-    public void onPlayerOpenInventory(PlayerOpenInventoryEvent event) {
-        Player player = event.getPlayer();
-        Inventory inventory = event.getInventory();
-
-        getLogger().info(player.getName() + " a ouvert l'inventaire : " + inventory.getFileName());
-
-        // Annuler l'ouverture pour des conditions specifiques
-        if (!player.hasPermission("myplugin.use.menus")) {
+        if (!event.getPlayer().hasPermission("myaddon.vip")) {
             event.setCancelled(true);
-            player.sendMessage("Vous n'avez pas la permission d'utiliser les menus !");
+            event.getPlayer().sendMessage(Component.text("This shop is for VIPs.", NamedTextColor.RED));
         }
     }
 }
 ```
 
-### Cas d'Utilisation
-- Journaliser l'acces aux menus des joueurs
-- Restreindre l'acces aux inventaires
-- Suivre l'activite des joueurs
-- Ajouter des verifications personnalisees avant l'ouverture
-
-### Annuler l'Evenement
+Pour ouvrir un autre menu à la place, remplacez la requête :
 
 ```java
+menuService.findInventory("shop_closed").ifPresent(menu -> event.setRequest(event.getRequest().withMenu(menu)));
+```
+
+`menuService` est `MenuPlugin#getInventoryManager()`. `MenuOpenRequest` propose aussi `withPage`, `withHistory`, `withCause` et `withData`. L'ouverture de menus depuis le code est décrite sur la page [Inventaires](./api-inventory).
+
+### MenuOpenedEvent
+
+Déclenché une fois qu'un menu de type coffre est affiché au joueur, après le placement de ses items, pour les ouvertures synchrones comme asynchrones. Pas pour les dialogues ni les formulaires Bedrock.
+
+| Méthode | Renvoie |
+|---|---|
+| `getView()` | la `MenuView` désormais ouverte |
+| `getPlayer()` | le `Player` |
+
+```java
+import fr.maxlego08.menu.api.event.MenuOpenedEvent;
+import fr.maxlego08.menu.api.menu.view.MenuView;
+
 @EventHandler
-public void onPlayerOpenInventory(PlayerOpenInventoryEvent event) {
-    Player player = event.getPlayer();
-    Inventory inventory = event.getInventory();
+public void onOpened(MenuOpenedEvent event) {
+    MenuView view = event.getView();
+    logger.info(event.getPlayer().getName() + " opened " + view.getMenuInventory().key().asString() + " on page " + view.getPage());
+}
+```
 
-    // Bloquer les inventaires specifiques pour les non-VIP
-    if (inventory.getFileName().startsWith("vip-") &&
-        !player.hasPermission("server.vip")) {
+### MenuCloseEvent
+
+Déclenché une seule fois à la fermeture de la vue d'un menu de type coffre, quelle qu'en soit la cause.
+
+| Méthode | Renvoie |
+|---|---|
+| `getView()` | la `MenuView` fermée |
+| `getPlayer()` | le `Player` |
+| `getReason()` | la `CloseReason` |
+
+| `CloseReason` | Signification |
+|---|---|
+| `CLOSED` | la fenêtre a été fermée : par le joueur, une action de fermeture, un autre plugin, ou un inventaire qui n'est pas un inventaire zMenu |
+| `SWITCH` | un autre menu zMenu l'a remplacée (autre menu, autre page, rafraîchissement) |
+| `DEATH` | le joueur est mort avec le menu ouvert |
+| `QUIT` | le joueur a quitté le serveur avec le menu ouvert |
+| `OPEN_FAILED` | la vue n'a jamais été affichée : l'ouverture a été annulée ou a échoué ; les actions de fermeture ne s'exécutent pas |
+
+`reason.leavesTheMenus()` vaut true quand le joueur quitte réellement les menus (ni `SWITCH`, ni `OPEN_FAILED`).
+
+```java
+import fr.maxlego08.menu.api.event.MenuCloseEvent;
+
+@EventHandler
+public void onClose(MenuCloseEvent event) {
+    if (!event.getReason().leavesTheMenus()) return;
+    sessions.remove(event.getPlayer().getUniqueId());
+}
+```
+
+### AnimationStartEvent et AnimationEndEvent
+
+`AnimationStartEvent` est déclenché avant qu'une animation de slots (ouverture, fermeture ou inactivité) ne joue dans un menu ouvert. S'il est annulé, l'animation ne joue pas et le menu s'affiche complet. `isFreeze()` et `setFreeze(boolean)` indiquent si le menu ignore les clics pendant l'animation.
+
+`AnimationEndEvent` est déclenché à la fin de l'animation : jouée jusqu'au bout, ou terminée plus tôt parce qu'une autre a commencé, que le menu s'est fermé ou que le serveur s'arrête. `isCompleted()` vaut true quand chaque étape a été jouée à temps.
+
+Les deux fournissent `getPlayer()`, `getInventory()` (la `MenuView`), `getAnimation()` (`api.animation.slot.Animation`) et `getPlayback()` (`AnimationPlayback`).
+
+## Items de menu
+
+### MenuItemRemovedEvent
+
+Déclenché quand zMenu a retiré un item de menu sorti de son menu : un joueur l'a utilisé, jeté, posé, ramassé, cliqué dans un autre inventaire… L'item est déjà retiré. Annuler l'événement ne fait qu'ignorer les `anti-dupe-actions` de `config.yml`.
+
+Il n'est pas déclenché pour le nettoyage interne de zMenu (boutons retirés à la fermeture d'un menu, items laissés par un crash), ni pour un clic sur un bouton du menu ouvert, qui est seulement annulé.
+
+| Méthode | Renvoie |
+|---|---|
+| `getPlayer()` | le `Player` |
+| `getItemStack()` | une copie de l'item retiré |
+| `getSource()` | la `RemovalSource` : `INTERACT`, `INTERACT_ENTITY`, `PLACE`, `CONSUME`, `DROP`, `PICKUP`, `SWAP`, `CLICK` (`id()` donne `interact`, `drop`…) |
+| `getLocation()` | la position du joueur |
+| `getMenu()` | la `Key` du menu d'où vient l'item, ou `null` quand zMenu ne le connaît plus |
+
+```java
+import fr.maxlego08.menu.api.event.MenuItemRemovedEvent;
+
+@EventHandler
+public void onMenuItemRemoved(MenuItemRemovedEvent event) {
+    logger.warning(event.getPlayer().getName() + " had a menu item (" + event.getSource().id() + ")");
+}
+```
+
+## Dialogues et canvas
+
+Ces trois événements transportent une interaction de `api.dialog.handler`. Chaque interaction fournit `player()`, `dialog()` (le `DialogInventory`), `dialogName()` (`<plugin>:<name>`), `data()` (les `OpenData` avec lesquelles le dialogue a été ouvert) et `state(key)` (une valeur de l'état du canvas). Les événements sont déclenchés avant les handlers enregistrés sur le dialogue ; voir [Dialogues](./api-dialogs).
+
+### DialogResponseEvent
+
+Déclenché quand un joueur clique sur un bouton d'un dialogue zMenu qui exécute des actions zMenu (`custom-click`), une fois les valeurs des champs lues et vérifiées. S'il est annulé, les actions du bouton ne s'exécutent pas ; l'`after-action` du dialogue s'applique quand même.
+
+`getResponse()` renvoie une `DialogResponse` : `button()` (le nom du bouton : sa clé sous `multi-actions`, `yes` ou `no` pour une confirmation…) et `inputs()` (les valeurs des champs par clé).
+
+```java
+import fr.maxlego08.menu.api.dialog.handler.DialogResponse;
+import fr.maxlego08.menu.api.event.DialogResponseEvent;
+
+@EventHandler(ignoreCancelled = true)
+public void onResponse(DialogResponseEvent event) {
+    DialogResponse response = event.getResponse();
+    if (!response.dialogName().equals("zmenu:report")) return;
+
+    String reason = response.inputs().getOrDefault("reason", "");
+    if (reason.isBlank()) event.setCancelled(true);
+}
+```
+
+### CanvasClickEvent
+
+Déclenché quand un joueur clique sur un élément d'un canvas de dialogue (un bouton, un item, le second clic d'une confirmation), avant les handlers de clic et les actions YAML de l'élément. S'il est annulé, rien d'autre ne s'exécute et le dialogue n'est pas redessiné.
+
+`getClick()` renvoie un `CanvasClick` : `element()` (le nom de l'élément), `list()` et `entry()` (pour un élément dessiné dans une liste), et `refresh()` pour redessiner le dialogue après le clic.
+
+### CanvasStateChangeEvent
+
+Déclenché avant qu'un widget ou une action `canvas-*` ne modifie une valeur de l'état du canvas. S'il est annulé, la valeur reste inchangée et aucune action `on-change` ne s'exécute. Une valeur qu'un plugin écrit avec `CanvasStateService#set` ne déclenche rien : un listener qui écrit l'état ne peut donc pas boucler.
+
+`getChange()` renvoie un `CanvasChange` : `element()` (le widget, vide pour une action), `key()`, `previous()` et `value()` (`null` si la valeur n'existe pas ou est supprimée).
+
+```java
+import fr.maxlego08.menu.api.event.CanvasStateChangeEvent;
+
+@EventHandler(ignoreCancelled = true)
+public void onStateChange(CanvasStateChangeEvent event) {
+    if (event.getChange().key().equals("amount") && "0".equals(event.getChange().value())) {
         event.setCancelled(true);
-        player.sendMessage(ChatColor.RED + "Ce menu est reserve aux VIP !");
     }
 }
 ```
 
-## ButtonLoaderRegisterEvent
+## Paramètres
 
-Declenche quand un button loader est enregistre aupres du ButtonManager.
+### SettingsChangeEvent
 
-```java
-import fr.maxlego08.menu.api.event.ButtonLoaderRegisterEvent;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
+Déclenché sur le thread de la région globale avant l'application d'une `SettingsTransaction`, une fois ses valeurs validées et son auteur autorisé. S'il est annulé, rien n'est appliqué et le commit se termine avec `SettingsCommitStatus.CANCELLED`. Il n'est pas déclenché par `Settings#reload()`.
 
-public class LoaderListener implements Listener {
-
-    @EventHandler
-    public void onButtonLoaderRegister(ButtonLoaderRegisterEvent event) {
-        ButtonLoader loader = event.getButtonLoader();
-        String name = loader.getName();
-
-        getLogger().info("Button loader enregistre : " + name);
-    }
-}
-```
-
-### Cas d'Utilisation
-- Suivre les types de boutons disponibles
-- Journaliser les integrations de plugins
-- Deboguer l'enregistrement des loaders
-
-## ZMenuItemsLoad
-
-Declenche quand zMenu charge les items personnalises depuis la configuration.
+| Méthode | Renvoie |
+|---|---|
+| `getSettings()` | les `Settings` modifiés |
+| `getActor()` | le `CommandSender` qui fait la modification, ou `null` pour du code |
+| `getBefore()`, `getAfter()` | le `SettingsSnapshot` des valeurs actuelles et une fois appliquées |
+| `getChanges()` | la liste des `SettingChange` (`setting()`, `oldValue()`, `newValue()`) |
+| `cancel(String)`, `getCancelMessage()` | annule avec une raison affichée à l'auteur |
 
 ```java
-import fr.maxlego08.menu.api.event.ZMenuItemsLoad;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-
-public class ItemsLoadListener implements Listener {
-
-    @EventHandler
-    public void onItemsLoad(ZMenuItemsLoad event) {
-        getLogger().info("Les items zMenu ont ete charges !");
-
-        // Ajoutez vos items ou traitements personnalises ici
-    }
-}
-```
-
-## Enregistrer les Ecouteurs d'Evenements
-
-Enregistrez vos ecouteurs dans le `onEnable` de votre plugin :
-
-```java
-@Override
-public void onEnable() {
-    // Enregistrer les ecouteurs d'evenements
-    getServer().getPluginManager().registerEvents(new ButtonListener(), this);
-    getServer().getPluginManager().registerEvents(new InventoryListener(), this);
-    getServer().getPluginManager().registerEvents(new OpenInventoryListener(), this);
-}
-```
-
-## Exemple Complet : Analytique des Menus
-
-Suivre l'utilisation des menus pour l'analytique :
-
-```java
-package com.example.analytics;
-
-import fr.maxlego08.menu.api.Inventory;
-import fr.maxlego08.menu.api.event.PlayerOpenInventoryEvent;
+import fr.maxlego08.menu.api.event.SettingsChangeEvent;
+import fr.maxlego08.menu.api.settings.SettingChange;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-
-public class MenuAnalytics implements Listener {
-
-    private final JavaPlugin plugin;
-    private final Map<String, Integer> menuOpenCounts = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> lastMenuOpen = new ConcurrentHashMap<>();
-
-    public MenuAnalytics(JavaPlugin plugin) {
-        this.plugin = plugin;
-    }
-
-    @EventHandler
-    public void onMenuOpen(PlayerOpenInventoryEvent event) {
-        Player player = event.getPlayer();
-        Inventory inventory = event.getInventory();
-        String menuName = inventory.getFileName();
-
-        // Compter les ouvertures
-        menuOpenCounts.merge(menuName, 1, Integer::sum);
-
-        // Suivre l'heure de la derniere ouverture
-        lastMenuOpen.put(player.getUniqueId(), System.currentTimeMillis());
-
-        // Journaliser pour le debogage
-        plugin.getLogger().info(String.format(
-            "[Analytique] %s a ouvert %s (total ouvertures : %d)",
-            player.getName(),
-            menuName,
-            menuOpenCounts.get(menuName)
-        ));
-    }
-
-    public int getOpenCount(String menuName) {
-        return menuOpenCounts.getOrDefault(menuName, 0);
-    }
-
-    public Map<String, Integer> getAllStats() {
-        return new HashMap<>(menuOpenCounts);
-    }
-
-    public void printStats() {
-        plugin.getLogger().info("=== Analytique des Menus ===");
-        menuOpenCounts.entrySet().stream()
-            .sorted((a, b) -> b.getValue().compareTo(a.getValue()))
-            .forEach(entry -> {
-                plugin.getLogger().info(entry.getKey() + " : " + entry.getValue() + " ouvertures");
-            });
-    }
-}
-```
-
-## Exemple Complet : Controle d'Acces aux Menus
-
-Controler l'acces aux menus en fonction de conditions personnalisees :
-
-```java
-package com.example.access;
-
-import fr.maxlego08.menu.api.Inventory;
-import fr.maxlego08.menu.api.event.PlayerOpenInventoryEvent;
-import org.bukkit.ChatColor;
-import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.Listener;
-
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-
-public class MenuAccessController implements Listener {
-
-    // Menus qui necessitent le VIP
-    private final Set<String> vipMenus = new HashSet<>();
-
-    // Menus avec temps de recharge
-    private final Map<String, Long> menuCooldowns = new HashMap<>();
-    private final Map<UUID, Map<String, Long>> playerCooldowns = new HashMap<>();
-
-    public MenuAccessController() {
-        // Configurer les menus VIP
-        vipMenus.add("vip-shop");
-        vipMenus.add("vip-rewards");
-        vipMenus.add("premium-features");
-
-        // Configurer les temps de recharge (en millisecondes)
-        menuCooldowns.put("daily-rewards", 60000L); // 1 minute
-        menuCooldowns.put("spin-wheel", 300000L);   // 5 minutes
-    }
-
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onMenuOpen(PlayerOpenInventoryEvent event) {
-        if (event.isCancelled()) return;
-
-        Player player = event.getPlayer();
-        Inventory inventory = event.getInventory();
-        String menuName = inventory.getFileName();
-
-        // Verifier l'exigence VIP
-        if (vipMenus.contains(menuName) && !player.hasPermission("server.vip")) {
-            event.setCancelled(true);
-            player.sendMessage(ChatColor.RED + "Ce menu necessite le rang VIP !");
+@EventHandler(ignoreCancelled = true)
+public void onSettingsChange(SettingsChangeEvent event) {
+    if (!(event.getActor() instanceof Player)) return;
+    for (SettingChange<?> change : event.getChanges()) {
+        if (change.setting().isSensitive()) {
+            event.cancel("Change " + change.setting().id() + " from the console.");
             return;
         }
-
-        // Verifier le temps de recharge
-        if (menuCooldowns.containsKey(menuName)) {
-            long cooldown = menuCooldowns.get(menuName);
-            long lastOpen = getLastOpen(player.getUniqueId(), menuName);
-            long now = System.currentTimeMillis();
-
-            if (now - lastOpen < cooldown) {
-                event.setCancelled(true);
-                long remaining = (cooldown - (now - lastOpen)) / 1000;
-                player.sendMessage(ChatColor.RED + "Veuillez attendre " + remaining +
-                    " secondes avant d'ouvrir ce menu a nouveau !");
-                return;
-            }
-
-            // Mettre a jour l'heure de la derniere ouverture
-            setLastOpen(player.getUniqueId(), menuName, now);
-        }
-    }
-
-    private long getLastOpen(UUID uuid, String menu) {
-        return playerCooldowns
-            .getOrDefault(uuid, new HashMap<>())
-            .getOrDefault(menu, 0L);
-    }
-
-    private void setLastOpen(UUID uuid, String menu, long time) {
-        playerCooldowns
-            .computeIfAbsent(uuid, k -> new HashMap<>())
-            .put(menu, time);
-    }
-
-    public void addVipMenu(String menuName) {
-        vipMenus.add(menuName);
-    }
-
-    public void setMenuCooldown(String menuName, long milliseconds) {
-        menuCooldowns.put(menuName, milliseconds);
     }
 }
 ```
 
-## Exemple Complet : Journalisation des Menus
+Voir [Paramètres](./api-settings).
 
-Journaliser toutes les interactions avec les menus pour l'audit :
+## Chargement
+
+### InventoryLoadEvent
+
+Déclenché chaque fois qu'un menu est chargé depuis son fichier, celui de zMenu ou celui d'un addon. `getPlugin()` est le plugin propriétaire du fichier, `getFile()` le fichier, `getInventory()` le `Menu` chargé.
 
 ```java
-package com.example.logging;
-
 import fr.maxlego08.menu.api.event.InventoryLoadEvent;
-import fr.maxlego08.menu.api.event.PlayerOpenInventoryEvent;
-import fr.maxlego08.menu.api.event.ButtonLoadEvent;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.File;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-
-public class MenuLogger implements Listener {
-
-    private final JavaPlugin plugin;
-    private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-    private final File logFile;
-
-    public MenuLogger(JavaPlugin plugin) {
-        this.plugin = plugin;
-        this.logFile = new File(plugin.getDataFolder(), "menu-log.txt");
-    }
-
-    @EventHandler
-    public void onInventoryLoad(InventoryLoadEvent event) {
-        log("INVENTORY_LOAD", "Inventaire charge : " + event.getInventory().getFileName());
-    }
-
-    @EventHandler
-    public void onButtonLoad(ButtonLoadEvent event) {
-        log("BUTTON_LOAD", "Bouton charge : " + event.getButton().getName());
-    }
-
-    @EventHandler
-    public void onMenuOpen(PlayerOpenInventoryEvent event) {
-        String message = String.format("Le joueur %s a ouvert le menu %s",
-            event.getPlayer().getName(),
-            event.getInventory().getFileName());
-        log("MENU_OPEN", message);
-    }
-
-    private void log(String type, String message) {
-        String timestamp = dateFormat.format(new Date());
-        String logLine = String.format("[%s] [%s] %s", timestamp, type, message);
-
-        // Journaliser dans la console
-        plugin.getLogger().info(logLine);
-
-        // Journaliser dans le fichier
-        try (PrintWriter writer = new PrintWriter(new FileWriter(logFile, true))) {
-            writer.println(logLine);
-        } catch (IOException e) {
-            plugin.getLogger().severe("Echec de l'ecriture dans le fichier de log : " + e.getMessage());
-        }
-    }
+@EventHandler
+public void onInventoryLoad(InventoryLoadEvent event) {
+    logger.info("Loaded " + event.getInventory().key().asString() + " from " + event.getFile().getName());
 }
 ```
 
-## Priorites des Evenements
+### ButtonLoadEvent
 
-Utilisez les priorites d'evenements pour controler quand votre ecouteur s'execute :
+Déclenché quand un bouton a été lu depuis un fichier de menu, ses options chargées. `getConfiguration()` et `getPath()` donnent le YAML lu, `getButtonLoader()` le `ButtonLoader` de son type, `getButton()` le `Button`, `getButtonManager()` le `ButtonService`.
 
 ```java
-// S'executer en premier (avant les autres plugins)
-@EventHandler(priority = EventPriority.LOWEST)
-public void onMenuOpenFirst(PlayerOpenInventoryEvent event) {
-    // ...
-}
+import fr.maxlego08.menu.api.event.ButtonLoadEvent;
 
-// S'executer en dernier (apres les autres plugins)
-@EventHandler(priority = EventPriority.HIGHEST)
-public void onMenuOpenLast(PlayerOpenInventoryEvent event) {
-    // ...
-}
-
-// S'executer meme si annule
-@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = false)
-public void onMenuOpenMonitor(PlayerOpenInventoryEvent event) {
-    // Juste observer, ne pas modifier
+@EventHandler
+public void onButtonLoad(ButtonLoadEvent event) {
+    if (event.getConfiguration().getBoolean(event.getPath() + ".myaddon-glow")) {
+        glowingButtons.add(event.getButton().getName());
+    }
 }
 ```
 
-## Bonnes Pratiques
+Pour ajouter une clé à tous les boutons, préférez une option de bouton (`Registries.BUTTON_OPTION`, voir [Étendre zMenu](./api-extensions)).
 
-1. **Ne pas bloquer les evenements inutilement** - N'annuler que lorsque necessaire
-2. **Utiliser les priorites appropriees** - LOWEST pour les modifications, MONITOR pour la journalisation
-3. **Gerer les exceptions** - Ne pas laisser les erreurs planter la gestion des evenements
-4. **Garder les ecouteurs legers** - Eviter les operations lourdes dans les gestionnaires d'evenements
-5. **Enregistrer correctement les ecouteurs** - Utiliser le gestionnaire de plugins
+### ButtonLoaderRegisterEvent
 
-## Etapes Suivantes
+Déclenché une seule fois au démarrage, après l'enregistrement des types de boutons intégrés de zMenu. Il fournit `getButtonManager()`, `getInventoryManager()` et `getPatternManager()`. Enregistrez vos propres types de boutons dans `Registries.BUTTON` (voir [Boutons](./api-buttons)), pas depuis cet événement.
 
-- Creer des [Boutons Personnalises](./api-buttons)
-- Creer des [Actions Personnalisees](./api-actions)
-- Travailler avec les [Donnees Joueur](./api-player-data)
-- Revoir l'[Introduction a l'API](./api-introduction)
+### ZMenuItemsLoad
+
+Déclenché une fois les items personnalisés de zMenu et leurs mécaniques chargés. `getLoadedItemIds()` donne les identifiants des items, `isReload()` distingue un rechargement du premier chargement. Il étend directement l'`Event` de Bukkit.
+
+## MenuListener
+
+`fr.maxlego08.menu.api.menu.MenuListener` suit les vues des menus de type coffre depuis le code, avec des points d'accroche que les événements n'ont pas : il peut prendre en charge l'écriture des items dans l'inventaire (un inventaire en paquets, par exemple). Pour tout le reste, préférez les événements ci-dessus.
+
+Chaque méthode a une implémentation par défaut et s'exécute sur le thread du joueur ; le joueur est `view.getPlayer()`.
+
+| Méthode | Appelée |
+|---|---|
+| `boolean onPlaceItem(MenuView, PlacedItem, boolean antiDupe)` | quand un item est placé dans une vue, avant son écriture ; renvoyez `true` si vous l'avez affiché vous-même et que l'inventaire ne doit pas être écrit. `item.isInPlayerInventory()` indique un slot de l'inventaire du joueur |
+| `boolean onUpdateItem(MenuView, PlacedItem)` | quand l'item d'un bouton déjà placé est remplacé après l'ouverture (une texture de tête chargée, par exemple) ; même valeur de retour |
+| `boolean onAnimatePlayerSlot(MenuView, int slot, ItemStack)` | quand une animation de slots dessine dans un slot de l'inventaire du joueur (0-8 la barre d'action, 9-35 le reste ; `null` le vide) ; renvoyez `true` si vous l'avez affiché vous-même, et le vrai item reste dans le slot |
+| `void onPreOpen(MenuView, MenuOpenRequest)` | avant la construction de la vue |
+| `void onOpened(MenuView)` | une fois la vue affichée, ouvertures synchrones comme asynchrones |
+| `void onClose(MenuView, CloseReason)` | une seule fois, à la fermeture de la vue |
+| `void onButtonClick(MenuView, PlacedItem)` | quand le joueur clique sur un item de la vue, avant ses handlers |
+| `void onSwitch(MenuView from, MenuView to)` | quand un autre menu zMenu remplace une vue, avant que l'ancienne ne se ferme avec `CloseReason.SWITCH` |
+
+Enregistrez-le sur le `MenuService`. zMenu retire les listeners d'un plugin quand celui-ci se désactive ; `unregisterInventoryListener` en retire un plus tôt.
+
+```java
+import fr.maxlego08.menu.api.MenuPlugin;
+import fr.maxlego08.menu.api.menu.MenuListener;
+import fr.maxlego08.menu.api.menu.view.CloseReason;
+import fr.maxlego08.menu.api.menu.view.MenuView;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.NotNull;
+
+public final class MyAddon extends JavaPlugin {
+
+    @Override
+    public void onEnable() {
+        MenuPlugin menuPlugin = (MenuPlugin) getServer().getPluginManager().getPlugin("zMenu");
+        menuPlugin.getInventoryManager().registerInventoryListener(new MenuListener() {
+            @Override
+            public void onClose(@NotNull MenuView view, @NotNull CloseReason reason) {
+                getLogger().info(view.getPlayer().getName() + " closed a menu: " + reason);
+            }
+        });
+    }
+}
+```
+
+`getInventoryListeners()` renvoie les listeners enregistrés.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Les méthodes reçoivent la `MenuView` au lieu du joueur : `addItem` devient `onPlaceItem`, `updateItem` devient `onUpdateItem`, `onInventoryPreOpen` devient `onPreOpen`, `onInventoryPostOpen` devient `onOpened`, `onInventoryClose` devient `onClose` (désormais appelée à chaque fermeture), `onInventorySwitch` devient `onSwitch`. Voir [Migration](./api-migration).
+</CalloutDescription>
+
+</CalloutContainer>

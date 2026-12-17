@@ -1,79 +1,109 @@
 ---
-title: Donnees joueur
-description: Stocker et recuperer des donnees specifiques aux joueurs
+title: Variables (données joueur)
+description: Stocker des valeurs par joueur, par serveur ou pour tout le réseau, et les lire avec des placeholders
 ---
 
-# Donnees joueur
+# Variables (données joueur)
 
-zMenu inclut un systeme de donnees joueur integre qui vous permet de stocker et recuperer des valeurs specifiques a chaque joueur. C'est parfait pour suivre la progression, creer des bascules, stocker des statistiques et plus encore.
+zMenu peut stocker des valeurs pour vous : pièces, interrupteurs, progression de quête, temps de recharge, événement en cours... Chaque valeur a une **clé** (son nom), une **valeur** (du texte ou un nombre) et une **expiration** facultative.
 
-## Comment ca fonctionne
+Les valeurs sont enregistrées dans le stockage de zMenu (SQLite par défaut) et survivent aux redémarrages.
 
-Les donnees joueur sont stockees dans une base de donnees (SQLite par defaut, MySQL/MariaDB en option) et persistent entre les redemarrages du serveur. Chaque joueur a son propre ensemble de paires cle-valeur.
+## Portées
 
-## Acceder aux donnees joueur
+Chaque variable appartient à une portée (`scope`) :
 
-### Placeholder
+| Portée | Une valeur par | Lecture |
+|--------|----------------|---------|
+| `player` (par défaut) | joueur | `%zmenu_player_value_<key>%` |
+| `server` | serveur (nommé par `server-id` dans `config.yml`) | `%zmenu_server_value_<key>%` |
+| `global` | tous les serveurs qui utilisent la même base de données | `%zmenu_global_value_<key>%` |
 
-Utilisez le placeholder `%zmenu_player_value_<cle>%` :
+<CalloutContainer type="info">
+
+<CalloutTitle>Nouveau en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Les données joueur sont devenues des **variables**. Les valeurs des joueurs fonctionnent comme avant, et deux nouvelles portées ont été ajoutées : `server` et `global`. Au premier démarrage, zMenu copie vos anciennes données joueur dans la nouvelle table `variables` (l'ancienne table n'est pas modifiée).
+</CalloutDescription>
+
+</CalloutContainer>
+
+## Placeholders
+
+Remplacez `<scope>` par `player`, `server` ou `global` :
+
+| Placeholder | Renvoie |
+|-------------|---------|
+| `%zmenu_<scope>_value_<key>%` | La valeur |
+| `%zmenu_<scope>_key_exist_<key>%` | `true` si la valeur existe (et n'a pas expiré), sinon `false` |
+| `%zmenu_<scope>_is_expired_<key>%` | `true` si la valeur n'existe pas ou a expiré, sinon `false` |
+| `%zmenu_<scope>_expire_<key>%` | La date d'expiration en timestamp Unix en millisecondes (`0` = jamais) |
+| `%zmenu_<scope>_expire_format_<key>%` | Le temps restant avant l'expiration, formaté (ou le message « jamais ») |
 
 ```yaml
 item:
-  name: "&6Pieces : %zmenu_player_value_coins%"
+  material: GOLD_NUGGET
+  name: "<gold>Coins: %zmenu_player_value_coins%"
   lore:
-    - "&7Kills : %zmenu_player_value_kills%"
-    - "&7Morts : %zmenu_player_value_deaths%"
+    - "<gray>Kills: %zmenu_player_value_kills%"
+    - "<gray>Event running: %zmenu_global_value_event_started%"
 ```
 
-### Commandes
+Ces placeholders fonctionnent dans zMenu sans PlaceholderAPI. Avec PlaceholderAPI, les autres plugins peuvent aussi les utiliser.
 
-```bash
-# Definir une valeur
-/zm players set <joueur> <cle> <valeur>
+Quand une clé n'existe pas, `%zmenu_<scope>_value_<key>%` renvoie la valeur de `default_values.yml` (voir [Valeurs par défaut](#valeurs-par-défaut)), ou le texte `Key '<key>' doesn't exist for this player`.
 
-# Ajouter a une valeur (numerique)
-/zm players add <joueur> <cle> <valeur>
-
-# Obtenir une valeur
-/zm players get <joueur> <cle>
-
-# Supprimer une cle
-/zm players remove <joueur> <cle>
-
-# Supprimer une cle de TOUS les joueurs
-/zm players removeall <cle>
-
-# Lister toutes les cles pour un joueur
-/zm players keys <joueur>
-```
-
-## Modifier les donnees avec des actions
-
-### L'action Data
+## L'action `data`
 
 ```yaml
 actions:
   - type: data
-    action: SET      # SET, ADD, SUBTRACT, MULTIPLY, DIVIDE, REMOVE
+    action: SET      # SET, ADD, SUBTRACT ou REMOVE
     key: "coins"
     value: "100"
-    math: true       # Activer les expressions mathematiques
+    scope: player    # player (par défaut), server ou global
+    seconds: 0       # facultatif : la valeur expire après ce nombre de secondes (0 = jamais)
+    math: false      # facultatif : lire la valeur comme une expression mathématique
 ```
 
-### Actions disponibles
+| Clé | Description | Défaut |
+|-----|-------------|--------|
+| `action` | `SET`, `ADD`, `SUBTRACT` ou `REMOVE` | `SET` |
+| `key` | Nom de la variable. Placeholders acceptés | - |
+| `value` | La valeur. Placeholders acceptés | - |
+| `scope` | `player`, `server` ou `global` | `player` |
+| `seconds` | Expiration en secondes, `0` pour jamais. Placeholders acceptés | `0` |
+| `math` | Évaluer `value` comme une expression mathématique | `false` |
 
-| Action | Description | Exemple |
-|--------|-------------|---------|
-| `SET` | Definir a une valeur specifique | `value: "100"` |
-| `ADD` | Ajouter a la valeur actuelle | `value: "50"` |
-| `SUBTRACT` | Soustraire de la valeur actuelle | `value: "25"` |
-| `MULTIPLY` | Multiplier la valeur actuelle | `value: "2"` |
-| `DIVIDE` | Diviser la valeur actuelle | `value: "2"` |
-| `REMOVE` | Supprimer entierement la cle | - |
+| Action | Description |
+|--------|-------------|
+| `SET` | Remplace la valeur |
+| `ADD` | Ajoute un nombre à la valeur (une valeur absente compte pour 0) |
+| `SUBTRACT` | Soustrait un nombre de la valeur |
+| `REMOVE` | Supprime la variable |
 
-### Expressions mathematiques
+<CalloutContainer type="warning">
 
-Activez les maths avec `math: true` :
+<CalloutTitle>Pas de MULTIPLY ni de DIVIDE</CalloutTitle>
+
+<CalloutDescription>
+Seuls `SET`, `ADD`, `SUBTRACT` et `REMOVE` existent. Pour multiplier ou diviser, utilisez `SET` avec `math: true`, par exemple `value: "%zmenu_player_value_coins%*2"`.
+</CalloutDescription>
+
+</CalloutContainer>
+
+### Nombres et décimales
+
+`ADD` et `SUBTRACT` acceptent les décimales (`1.5`), la virgule comme séparateur décimal (`1,5`) et les espaces autour du nombre. Les résultats sont écrits sans zéros inutiles (`2.50` devient `2.5`, `3.0` devient `3`). Un nombre de plus de 64 chiffres avant ou après la virgule est stocké comme du texte.
+
+Si la valeur n'est pas un nombre (par exemple un placeholder non résolu), zMenu affiche une erreur dans la console, ignore cette action et exécute les suivantes.
+
+Quand deux serveurs ajoutent à la même valeur au même moment, les deux ajouts comptent.
+
+### Expressions mathématiques
+
+Avec `math: true`, la valeur est calculée avant d'être utilisée :
 
 ```yaml
 actions:
@@ -84,27 +114,120 @@ actions:
     math: true
 ```
 
-## Exemples
+### Expiration
 
-### Systeme de pieces/monnaie
+Avec `seconds`, la valeur disparaît après ce délai. Utilisez-le pour les temps de recharge :
 
 ```yaml
-# Afficher les pieces
+actions:
+  - type: data
+    action: SET
+    key: "daily_claimed"
+    value: "true"
+    seconds: 86400
+```
+
+Une valeur expirée est masquée tout de suite, puis supprimée de la base de données plus tard par un nettoyage périodique.
+
+## `datas` sur un bouton
+
+Un bouton peut modifier des variables à chaque clic avec une section `datas`. Ici la clé est `type` (et non `action`) ; les autres clés sont les mêmes que pour l'action `data` :
+
+```yaml
+items:
+  click-counter:
+    slot: 13
+    item:
+      material: STONE_BUTTON
+      name: "<yellow>Clicks: %zmenu_player_value_clicks%"
+    datas:
+      count:
+        type: ADD
+        key: "clicks"
+        value: 1
+      last-click:
+        type: SET
+        key: "last_click"
+        value: "%player%"
+        scope: server
+    actions:
+      - type: refresh
+```
+
+Les `datas` s'exécutent en premier lors d'un clic, avant les messages, le son, les conditions de clic et les actions.
+
+## Valeurs par défaut
+
+`plugins/zMenu/default_values.yml` donne une valeur aux clés qui n'existent pas encore :
+
+```yaml
+values:
+  # %zmenu_player_value_playtime_level% renvoie 0 même si le joueur n'a pas de playtime_level
+  playtime_level: 0
+  coins: 0
+```
+
+Les valeurs par défaut sont seulement affichées par les placeholders : rien n'est écrit dans la base de données.
+
+## Commandes
+
+### Variables des joueurs
+
+| Commande | Permission | Description |
+|----------|------------|-------------|
+| `/zm players set <player> <key> <expire-after> <value>` | `zmenu.players.set` | Définit une valeur. `expire-after` en secondes, `0` pour jamais |
+| `/zm players add <player> <key> <number>` | `zmenu.players.add` | Ajoute un nombre entier |
+| `/zm players subtract <player> <key> <number>` | `zmenu.players.subtract` | Soustrait un nombre entier |
+| `/zm players get <player> <key>` | `zmenu.players.get` | Affiche une valeur |
+| `/zm players remove <player> <key>` | `zmenu.players.remove` | Supprime une valeur |
+| `/zm players keys <player>` | `zmenu.players.keys` | Liste les clés d'un joueur |
+| `/zm players clear <player>` | `zmenu.players.clear.player` | Supprime toutes les valeurs d'un joueur |
+| `/zm players removeall <key>` | `zmenu.players.remove.all` | Supprime une clé pour tous les joueurs |
+| `/zm players clearall` | `zmenu.players.clear.all` | Supprime toutes les valeurs des joueurs |
+| `/zm players convert` | `zmenu.players.convert` | Importe l'ancien fichier `players.json` |
+
+`/zm players` (alias `/zm p`) demande `zmenu.players`. Les commandes fonctionnent aussi sur les joueurs hors ligne.
+
+### Variables de serveur et globales
+
+```
+/zm variables set <server|global> <key> <expire-after> <value>
+/zm variables add <server|global> <key> <number>
+/zm variables subtract <server|global> <key> <number>
+/zm variables get <server|global> <key>
+/zm variables remove <server|global> <key>
+/zm variables keys <server|global>
+```
+
+`/zm variables` (alias `/zm vars`) demande `zmenu.variables`, et chaque action sa propre permission : `zmenu.variables.get`, `zmenu.variables.set`, `zmenu.variables.add`, `zmenu.variables.subtract`, `zmenu.variables.remove`, `zmenu.variables.keys`. Ici, `add` et `subtract` acceptent les décimales.
+
+## Plusieurs serveurs
+
+- Les variables **player** et **global** sont partagées par tous les serveurs qui utilisent la même base de données (MySQL, MariaDB...).
+- Les variables **server** appartiennent à un seul serveur. Donnez à chaque serveur son propre `server-id` dans `config.yml`.
+- Avec `messaging-type` dans `config.yml`, une modification faite sur un serveur arrive sur les autres. Quand un joueur change de serveur, le nouveau serveur attend que l'ancien ait enregistré les modifications du joueur : rien n'est perdu.
+
+Voir [Stockage](./storage) pour les types de stockage, `messaging-type`, `server-id` et les commandes `/zm storage`.
+
+## Exemples
+
+### Pièces
+
+```yaml
 items:
   coin-display:
     slot: 4
     item:
       material: GOLD_NUGGET
-      name: "&6&lVos Pieces"
+      name: "<gold><bold>Your Coins"
       lore:
-        - "&7Solde : &e%zmenu_player_value_coins%"
+        - "<gray>Balance: <yellow>%zmenu_player_value_coins%"
 
-  # Bouton ajouter des pieces
   add-coins:
     slot: 11
     item:
       material: GOLD_INGOT
-      name: "&a&l+100 Pieces"
+      name: "<green><bold>+100 Coins"
     actions:
       - type: data
         action: ADD
@@ -112,30 +235,29 @@ items:
         value: "100"
       - type: message
         messages:
-          - "&a+100 pieces !"
+          - "<green>+100 coins!"
       - type: refresh
 
-  # Depenser des pieces
   spend-coins:
     slot: 15
     item:
       material: DIAMOND
-      name: "&b&lAcheter Diamant"
+      name: "<aqua><bold>Buy Diamond"
       lore:
-        - "&7Cout : &e50 pieces"
+        - "<gray>Cost: <yellow>50 coins"
     click-requirement:
-      achat:
+      purchase:
         clicks:
           - ALL
         requirements:
           - type: placeholder
-            value: "%zmenu_player_value_coins%"
+            placeholder: "%zmenu_player_value_coins%"
             action: SUPERIOR_OR_EQUAL
-            number: 50
+            value: 50
             deny:
               - type: message
                 messages:
-                  - "&cVous avez besoin de 50 pieces !"
+                  - "<red>You need 50 coins!"
         success:
           - type: data
             action: SUBTRACT
@@ -147,286 +269,121 @@ items:
           - type: refresh
 ```
 
-### Parametre a bascule
+Ajoutez `coins: 0` à `default_values.yml` pour que la condition lise `0` pour les nouveaux joueurs.
+
+### Interrupteur
 
 ```yaml
 items:
   toggle-notifications:
     type: SWITCH
     slot: 13
-    placeholder: "%zmenu_player_value_notifications%"
+    key: "%zmenu_player_value_notifications%"
+    item:
+      material: LIME_DYE
+      name: "<green><bold>Notifications: ON"
+      lore:
+        - "<gray>Click to turn off"
+    actions:
+      - type: data
+        action: SET
+        key: "notifications"
+        value: "false"
+      - type: refresh
     buttons:
-      "true":
-        item:
-          material: LIME_DYE
-          name: "&a&lNotifications : ON"
-          lore:
-            - "&7Cliquez pour desactiver"
-        actions:
-          - type: data
-            action: SET
-            key: "notifications"
-            value: "false"
-          - type: refresh
-
       "false":
+        slot: 13
         item:
           material: GRAY_DYE
-          name: "&7&lNotifications : OFF"
+          name: "<gray><bold>Notifications: OFF"
           lore:
-            - "&7Cliquez pour activer"
+            - "<gray>Click to turn on"
         actions:
           - type: data
             action: SET
             key: "notifications"
             value: "true"
           - type: refresh
-
-    default:
-      item:
-        material: LIME_DYE
-        name: "&a&lNotifications : ON"
-      actions:
-        - type: data
-          action: SET
-          key: "notifications"
-          value: "false"
-        - type: refresh
 ```
 
-### Systeme de recompense quotidienne
+L'item principal est affiché quand aucun sous-bouton ne correspond (ici : pas encore de valeur, ou `true`). Voir [Switch](./buttons/types/switch).
+
+### Récompense quotidienne
+
+L'expiration `seconds` fait office de temps de recharge :
 
 ```yaml
 items:
-  # Systeme de recompense quotidienne
   daily-reward:
     slot: 22
     item:
       material: CHEST
-      name: "&e&lRecompense quotidienne"
+      name: "<yellow><bold>Daily Reward"
       lore:
-        - "&7Reclamez votre recompense quotidienne !"
-        - ""
-        - "&7Derniere reclamation : &f%zmenu_player_value_last_daily%"
+        - "<gray>Claim your daily reward!"
+        - "<gray>Streak: <white>%zmenu_player_value_daily_streak%"
     click-requirement:
-      recuperer:
+      claim:
         clicks:
           - ALL
         requirements:
           - type: placeholder
-            value: "%zmenu_math_{zmenu_time_unix_timestamp}-{zmenu_player_value_last_daily}%"
-            action: SUPERIOR_OR_EQUAL
-            number: 86400  # 24 heures en secondes
+            placeholder: "%zmenu_player_key_exist_daily_claimed%"
+            action: EQUALS_STRING
+            value: "false"
             deny:
               - type: message
                 messages:
-                  - "&cVous avez deja reclame la recompense d'aujourd'hui !"
+                  - "<red>Come back in %zmenu_player_expire_format_daily_claimed%!"
         success:
           - type: data
             action: SET
-            key: "last_daily"
-            value: "%zmenu_time_unix_timestamp%"
-          - type: console-command
-            commands:
-              - "give %player% diamond 5"
+            key: "daily_claimed"
+            value: "true"
+            seconds: 86400
           - type: data
             action: ADD
             key: "daily_streak"
             value: "1"
-          - type: message
-            messages:
-              - "&aRecompense quotidienne reclamee !"
-              - "&7Serie : &e%zmenu_player_value_daily_streak%"
-          - type: sound
-            sound: ENTITY_PLAYER_LEVELUP
-```
-
-### Suivi de progression
-
-```yaml
-items:
-  quest-progress:
-    slot: 13
-    type: SWITCH
-    placeholder: "%zmenu_player_value_quest_1_stage%"
-    buttons:
-      "0":
-        item:
-          material: PAPER
-          name: "&7&lQuete : Non commencee"
-          lore:
-            - "&7Cliquez pour commencer"
-        actions:
-          - type: data
-            action: SET
-            key: "quest_1_stage"
-            value: "1"
-          - type: message
-            messages:
-              - "&aQuete commencee !"
-          - type: refresh
-
-      "1":
-        item:
-          material: WRITABLE_BOOK
-          name: "&e&lQuete : En cours"
-          lore:
-            - "&7Etape 1 : Collecter 10 bois"
-
-      "2":
-        item:
-          material: WRITABLE_BOOK
-          name: "&e&lQuete : En cours"
-          lore:
-            - "&7Etape 2 : Fabriquer une epee"
-
-      "complete":
-        item:
-          material: ENCHANTED_BOOK
-          name: "&a&lQuete : Terminee !"
-          lore:
-            - "&7Cliquez pour reclamer la recompense"
-          glow: true
-        actions:
           - type: console-command
             commands:
-              - "give %player% emerald 10"
-          - type: data
-            action: SET
-            key: "quest_1_stage"
-            value: "claimed"
+              - "give %player% diamond 5"
+          - type: sound
+            sound: ENTITY_PLAYER_LEVELUP
           - type: refresh
-
-      "claimed":
-        item:
-          material: BOOK
-          name: "&8&lQuete : Reclamee"
-          lore:
-            - "&7Vous avez termine cette quete"
-
-    default:
-      item:
-        material: PAPER
-        name: "&7&lQuete : Non commencee"
 ```
 
-### Compteur de kills
+### Événement réseau (variable globale)
 
 ```yaml
 items:
-  stats-display:
+  event:
     slot: 4
     item:
-      material: PLAYER_HEAD
-      playerHead: "%player%"
-      name: "&a&lStats de %player%"
-      lore:
-        - "&8&m───────────────"
-        - ""
-        - "&7Kills : &a%zmenu_player_value_kills%"
-        - "&7Morts : &c%zmenu_player_value_deaths%"
-        - "&7Ratio K/D : &e%zmenu_math_{zmenu_player_value_kills}/{zmenu_player_value_deaths}%"
-        - ""
-        - "&8&m───────────────"
-```
-
-## Configuration de la base de donnees
-
-Configurez le stockage dans `config.yml` :
-
-```yaml
-# Type de stockage : SQLITE, MYSQL, MARIADB ou NONE
-storage-type: SQLITE
-
-# Configuration de la base de donnees (pour MySQL/MariaDB)
-database-configuration:
-  table-prefix: "zmenu_"
-  host: "localhost"
-  port: 3306
-  user: "username"
-  password: "password"
-  database: "zmenu"
-  # Duree de vie maximale (secondes) d'une connexion MySQL/MariaDB du pool
-  max-lifetime: 1800
-```
-
-Consultez [config.yml](./config-yml#database-configuration) pour toutes les options de base de donnees.
-
-### Convertir JSON en SQL
-
-Si vous utilisiez precedemment le stockage JSON :
-
-```
-/zm players convert
-```
-
-Cela migre les donnees des fichiers JSON vers la base de donnees configuree.
-
-## Valeurs par defaut
-
-Si une cle n'existe pas, le placeholder retourne une chaine vide. Utilisez des valeurs par defaut :
-
-```yaml
-# Dans les exigences, verifiez l'existence
-- type: placeholder
-  value: "%zmenu_player_value_coins%"
-  action: SUPERIOR_OR_EQUAL
-  number: 0  # Fonctionne meme si la cle n'existe pas
-```
-
-Ou definissez des valeurs par defaut au premier acces :
-
-```yaml
-items:
-  initialize:
-    slot: 0
-    view-requirement:
-      requirements:
-        - type: placeholder
-          value: "%zmenu_player_value_initialized%"
-          action: DIFFERENT
-          target: "true"
-    item:
-      material: AIR
+      material: NETHER_STAR
+      name: "<light_purple>Event running: %zmenu_global_key_exist_event_started%"
     actions:
       - type: data
         action: SET
-        key: "coins"
-        value: "0"
-      - type: data
-        action: SET
-        key: "initialized"
+        scope: global
+        key: "event_started"
         value: "true"
+        seconds: 3600
       - type: refresh
 ```
 
+Tous les serveurs qui partagent la base de données voient la nouvelle valeur.
+
 ## Bonnes pratiques
 
-1. **Utilisez des cles descriptives** : `daily_reward_claimed` et non `drc`
-2. **Initialisez les valeurs par defaut** : Definissez les valeurs initiales pour les nouveaux joueurs
-3. **Utilisez les maths avec precaution** : Assurez-vous que les valeurs sont numeriques pour les operations mathematiques
-4. **Nettoyez les anciennes donnees** : Utilisez `removeall` pour les cles inutilisees
-5. **Sauvegardez votre base de donnees** : Surtout avant les changements majeurs
-6. **Documentez vos cles** : Gardez une trace des donnees que vous stockez
+1. **Utilisez des clés explicites** : `daily_reward_claimed`, pas `drc`.
+2. **Définissez des valeurs par défaut** dans `default_values.yml` pour les clés numériques.
+3. **Utilisez `seconds`** pour les temps de recharge plutôt que de comparer des timestamps.
+4. **Faites le ménage** dans les clés inutilisées avec `/zm players removeall <key>`.
+5. **Sauvegardez votre base de données**, surtout avant `/zm storage migrate`.
 
-## Conventions de nommage des cles
+## Prochaines étapes
 
-```
-# Bons exemples
-player_coins
-quest_tutorial_complete
-settings_notifications
-stats_kills
-daily_last_claim
-
-# Mauvais exemples
-c        # Trop court
-data1    # Pas descriptif
-x        # Sans signification
-```
-
-## Prochaines etapes
-
-- Creez des [Boutons a bascule](./buttons/types/switch) avec les donnees joueur
-- Configurez les [Commandes personnalisees](./custom-commands)
-- Configurez les parametres de base de donnees dans [config.yml](./config-yml)
+- Créer des [boutons Switch](./buttons/types/switch) avec des variables
+- Configurer des [commandes personnalisées](./custom-commands)
+- Configurer le [stockage](./storage) et le [config.yml](./config-yml)

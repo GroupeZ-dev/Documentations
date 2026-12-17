@@ -1,16 +1,20 @@
 ---
 title: Components
-description: Complete reference for item components in zMenu (Minecraft 1.20.5+)
+description: Complete reference for item components in zMenu 1.2.0.0 (Paper 1.21.4+)
 ---
 
 # Item Components
 
-Starting from Minecraft 1.20.5, items use a new component system. zMenu provides full support for this system through the `components` configuration section.
+Items are made of data components. zMenu reads them from the `components` section of an item and applies them with Paper's data component API.
 
 <CalloutContainer type="info">
 
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
 <CalloutDescription>
-Components require Minecraft 1.20.5 or higher. Some components are only available in newer versions, indicated by a badge next to each component name.
+zMenu 1.2.0.0 needs Paper 1.21.4 or newer, so every component on this page works on every supported server unless a badge shows a newer version. A component that needs a newer version than your server is not registered on it. The old code for servers before 1.21.4 (components written with the old item meta) is removed.
+
+Component keys are written in kebab-case (`death-effects`, `fade-colors`, `hide-tooltip`…). The old snake_case keys of a few components (`death_effects`, `fade_colors`, `has_trail`, `has_twinkle`, `show_particles`, `show_icon`, `hide_tooltip`, `hidden_components`, the `kinetic-weapon`, `blocks-attacks` and `tool` keys) are still read, with a warning in the console that names the new key: update your files.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -20,7 +24,7 @@ Components require Minecraft 1.20.5 or higher. Some components are only availabl
 <CalloutTitle>Placeholders in components</CalloutTitle>
 
 <CalloutDescription>
-Component field values may contain placeholders. Any value that contains a `%` is resolved per viewer when the item is built (local placeholders first, then PlaceholderAPI). This works for colors, enums, numbers and strings — for example `dyed-color: "%my_color_placeholder%"`.
+Component field values may contain placeholders. Any value that contains a `%` is resolved for each viewer when the item is built, with the menu values, the `%zmenu_…%` placeholders and PlaceholderAPI. This works for colors, enums, numbers and strings, for example `dyed-color: "%my_color_placeholder%"`. An item with such a value is never kept by the item cache (`enable-cache-item-stack`).
 </CalloutDescription>
 
 </CalloutContainer>
@@ -30,7 +34,7 @@ Component field values may contain placeholders. Any value that contains a `%` i
 <CalloutTitle>Color formats</CalloutTitle>
 
 <CalloutDescription>
-Every color field (`dyed-color`, `map-color`, `firework-explosion` `colors`/`fade_colors`, `custom-model-data` `colors`, `potion-contents` `custom-color`, collar colors, ...) accepts all of these formats:
+Every color field (`dyed-color`, `map-color`, `firework-explosion` `colors`/`fade-colors`, `custom-model-data` `colors`, `potion-contents` `custom-color`, collar colors, ...) accepts all of these formats:
 
 - Hex string — `"#FFAA00"` (RRGGBB) or `"#80FFAA00"` (AARRGGBB)
 - Integer — `16755200` (RGB or ARGB, decimal)
@@ -47,9 +51,9 @@ Every color field (`dyed-color`, `map-color`, `firework-explosion` `colors`/`fad
 item:
   material: DIAMOND_SWORD
   components:
-    custom-name: "&6&lLegendary Sword"
+    custom-name: "<gold><bold>Legendary Sword"
     lore:
-      - "&7A powerful weapon"
+      - "<gray>A powerful weapon"
     enchantments:
       sharpness: 5
 ```
@@ -84,7 +88,7 @@ components:
 
 ---
 
-## attack-animation <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">26.3+</span>
+## attack-animation <span class="badge badge--danger">26.3+</span>
 
 Configures the animation played when attacking with the item. Since Minecraft 26.3, this component replaces [`swing-animation`](#swing-animation).
 
@@ -142,7 +146,7 @@ components:
       slot: feet
 ```
 
-**Available Attributes:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/attribute/Attribute.html), support custom attributes if registered in the registry.
+**Available Attributes:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/attribute/Attribute.html), support custom attributes if registered in the registry.
 
 ---
 
@@ -174,7 +178,7 @@ components:
   base-color: RED
 ```
 
-**Available Colors:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/DyeColor.html).
+**Available Colors:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/DyeColor.html).
 
 ---
 
@@ -205,7 +209,7 @@ Configures shield-like blocking behavior for items.
 | `block-delay-seconds`    | Float  | `0`     | Delay before blocking becomes active      |
 | `disable-cooldown-scale` | Float  | `1`     | Cooldown scale when shield is disabled    |
 | `block-sound`            | String | -       | Sound played when blocking                |
-| `disabled-sound`         | String | -       | Sound played when shield is disabled      |
+| `disable-sound`         | String | -       | Sound played when shield is disabled      |
 | `item-damage.threshold`  | Float  | `0`     | Damage threshold before item takes damage |
 | `item-damage.base`       | Float  | `0`     | Base item damage                          |
 | `item-damage.factor`     | Float  | `1.5`   | Damage multiplier factor                  |
@@ -225,7 +229,7 @@ components:
     block-delay-seconds: 0.25
     disable-cooldown-scale: 1.0
     block-sound: item.shield.block
-    disabled-sound: item.shield.break
+    disable-sound: item.shield.break
     item-damage:
       threshold: 3.0
       base: 0
@@ -272,7 +276,7 @@ components:
 
 ---
 
-## can-break <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">1.20.5+</span>
+## can-break
 
 Restricts which blocks the item is allowed to break in Adventure mode.
 
@@ -292,7 +296,7 @@ components:
 
 ---
 
-## can-place-on <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">1.20.5+</span>
+## can-place-on
 
 Restricts which blocks the item is allowed to be placed on in Adventure mode.
 
@@ -329,7 +333,7 @@ components:
 
 ---
 
-## consumable <span class="badge badge--danger">1.21.2+</span>
+## consumable
 
 Configures how an item is consumed.
 
@@ -422,7 +426,7 @@ components:
     seed: 12345
 ```
 
-**Available Loot Tables:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/loot/LootTables.html).
+**Available Loot Tables:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/loot/LootTables.html).
 
 ---
 
@@ -519,7 +523,7 @@ components:
     types: "minecraft:is_fire"
 ```
 
-**Available Damage Type Tags:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/tag/DamageTypeTags.html).
+**Available Damage Type Tags:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/tag/DamageTypeTags.html).
 
 ---
 
@@ -566,7 +570,20 @@ components:
 
 ---
 
-## enchantable <span class="badge badge--danger">1.21.2+</span>
+## dye <span class="badge badge--danger">26.1+</span>
+
+Sets the dye colour of the item (the `minecraft:dye` component of Minecraft 26.1).
+
+```yaml
+components:
+  dye: PURPLE
+```
+
+**Available Colors:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/DyeColor.html).
+
+---
+
+## enchantable
 
 Sets the enchantability value for the item.
 
@@ -615,7 +632,7 @@ components:
 
 ---
 
-### custom-name <span class="badge badge--danger">Paper only</span>
+## custom-name
 
 Sets the custom name of the item.
 
@@ -623,12 +640,12 @@ Sets the custom name of the item.
 
 ```yaml
 components:
-  custom-name: "&6&lLegendary Sword"
+  custom-name: "<gold><bold>Legendary Sword"
 ```
 
 ---
 
-### intangible-projectile <span class="badge badge--danger">Paper only</span>
+## intangible-projectile
 
 Makes projectiles fired from this item intangible (pass through blocks).
 
@@ -641,7 +658,7 @@ components:
 
 ---
 
-### map-decorations <span class="badge badge--danger">Paper only</span>
+## map-decorations
 
 Adds map decorations to filled maps.
 
@@ -649,7 +666,7 @@ Adds map decorations to filled maps.
 
 | Key        | Type    | Description                                                                                                                   |
 |------------|---------|-------------------------------------------------------------------------------------------------------------------------------|
-| `type`     | String  | Decoration type (e.g., `red_marker`) [full list](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/map/MapCursor.Type.html) |
+| `type`     | String  | Decoration type (e.g., `red_marker`) [full list](https://jd.papermc.io/paper/1.21.11/org/bukkit/map/MapCursor.Type.html) |
 | `x`        | Integer | X coordinate on the map                                                                                                       |
 | `z`        | Integer | Z coordinate on the map                                                                                                       |
 | `rotation` | Integer | Rotation                                                                                                                      |
@@ -669,7 +686,7 @@ components:
 
 ---
 
-### note-block-sound <span class="badge badge--danger">Paper only</span>
+## note-block-sound
 
 Sets the sound played when a note block item is placed.
 
@@ -682,7 +699,7 @@ components:
 
 ---
 
-### pot-decorations <span class="badge badge--danger">Paper only</span>
+## pot-decorations
 
 Adds decorations to decorated pots.
 Requires the item to be a pottery shard or brick. Each decoration is represented by a string ID corresponding to a specific pattern or design.
@@ -700,7 +717,7 @@ components:
 
 ---
 
-## equippable <span class="badge badge--danger">1.21.2+</span>
+## equippable
 
 Configures equipment properties for any item.
 
@@ -748,11 +765,11 @@ Configures a single firework star explosion effect.
 |---------------|------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `shape`       | String     | Shape: `BALL`, `LARGE_BALL`, `BURST`, `CREEPER`, `STAR`                                                                                                                                 |
 | `colors`      | Color/List | Primary color(s). Each entry can be a hex string (e.g., `"#FFAA00"` or `"#80FFAA00"`), an integer (RGB or ARGB), a list of floats (RGB[A], 0.0–1.0), or a list of ints (RGB[A], 0–255). |
-| `fade_colors` | Color/List | Fade color(s). Same formats as `colors`.                                                                                                                                                |
-| `has_trail`   | Boolean    | Has trail effect                                                                                                                                                                        |
-| `has_twinkle` | Boolean    | Has twinkle/flicker effect                                                                                                                                                              |
+| `fade-colors` | Color/List | Fade color(s). Same formats as `colors`.                                                                                                                                                |
+| `has-trail`   | Boolean    | Has trail effect                                                                                                                                                                        |
+| `has-twinkle` | Boolean    | Has twinkle/flicker effect                                                                                                                                                              |
 
-**Accepted Color Formats for `colors` and `fade_colors`:**
+**Accepted Color Formats for `colors` and `fade-colors`:**
 
 | Type          | Description                                     |
 |---------------|-------------------------------------------------|
@@ -773,16 +790,16 @@ components:
     # colors: [1.0, 0.5, 0.0, 0.5] # List of floats (RGBA, 0.0–1.0)
     # colors: [255, 128, 0]     # List of ints (RGB, 0–255)
     # colors: [128, 255, 128, 0]# List of ints (RGBA, 0–255)
-    # Only use one of the following formats for fade_colors:
-    fade_colors: "#FFFF00"         # Hex string (RRGGBB)
-    # fade_colors: "#80FFFF00"       # Hex string (AARRGGBB)
-    # fade_colors: 16776960          # Integer RGB (decimal)
-    # fade_colors: [1.0, 1.0, 0.0]   # List of floats (RGB, 0.0–1.0)
-    # fade_colors: [1.0, 1.0, 0.0, 0.5] # List of floats (RGBA, 0.0–1.0)
-    # fade_colors: [255, 255, 0]     # List of ints (RGB, 0–255)
-    # fade_colors: [128, 255, 255, 0]# List of ints (RGBA, 0–255)
-    has_trail: true
-    has_twinkle: true
+    # Only use one of the following formats for fade-colors:
+    fade-colors: "#FFFF00"         # Hex string (RRGGBB)
+    # fade-colors: "#80FFFF00"       # Hex string (AARRGGBB)
+    # fade-colors: 16776960          # Integer RGB (decimal)
+    # fade-colors: [1.0, 1.0, 0.0]   # List of floats (RGB, 0.0–1.0)
+    # fade-colors: [1.0, 1.0, 0.0, 0.5] # List of floats (RGBA, 0.0–1.0)
+    # fade-colors: [255, 255, 0]     # List of ints (RGB, 0–255)
+    # fade-colors: [128, 255, 255, 0]# List of ints (RGBA, 0–255)
+    has-trail: true
+    has-twinkle: true
 ```
 
 ---
@@ -839,7 +856,7 @@ components:
 
 ---
 
-## glider <span class="badge badge--danger">1.21.2+</span>
+## glider
 
 Makes the item function as an elytra when equipped in the chest slot.
 
@@ -886,7 +903,7 @@ components:
 
 ---
 
-## interact-animation <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">26.3+</span>
+## interact-animation <span class="badge badge--danger">26.3+</span>
 
 Configures the animation played when using (right-clicking) the item. It takes the same keys as [`attack-animation`](#attack-animation).
 
@@ -908,7 +925,7 @@ components:
 
 ---
 
-## item-model <span class="badge badge--danger">1.21.2+</span>
+## item-model
 
 Sets the item model directly.
 
@@ -923,18 +940,18 @@ components:
 
 ## item-name
 
-Sets the item's base name (cannot be changed in anvil, shown in italic).
+Sets the base name of the item. Unlike `custom-name`, it is not shown in italic and is not changed by an anvil.
 
 **Minecraft Wiki:** [item_name](https://minecraft.wiki/w/Data_component_format#item_name)
 
 ```yaml
 components:
-  item-name: "&6Special Item"
+  item-name: "<gold>Special Item"
 ```
 
 ---
 
-## jukebox-playable <span class="badge badge--danger">1.21+</span>
+## jukebox-playable
 
 Makes the item playable in a jukebox.
 
@@ -1000,7 +1017,7 @@ Configures compass lodestone tracking.
 | Key                | Type                | Default | Description                      |
 |--------------------|---------------------|---------|----------------------------------|
 | `tracked`          | Boolean             | `true`  | Whether the lodestone is tracked |
-| `target.post`      | List&lt;Integer&gt; | -       | Target coordinates [x, y, z]     |
+| `target.pos`       | List&lt;Integer&gt; | -       | Target coordinates [x, y, z]     |
 | `target.dimension` | String              | -       | World name                       |
 
 ```yaml
@@ -1008,7 +1025,7 @@ components:
   lodestone-tracker:
     tracked: true
     target:
-      post: [100, 64, -200]
+      pos: [100, 64, -200]
       dimension: world
 ```
 
@@ -1023,17 +1040,17 @@ Sets the item's description lines.
 ```yaml
 components:
   lore:
-    - "&7Line 1"
-    - "&7Line 2"
+    - "<gray>Line 1"
+    - "<gray>Line 2"
     - ""
-    - "&eClick to use!"
+    - "<yellow>Click to use!"
 ```
 
 Or as a single line:
 
 ```yaml
 components:
-  lore: "&7A simple description"
+  lore: "<gray>A simple description"
 ```
 
 ---
@@ -1045,7 +1062,7 @@ Sets the map marker color for filled maps.
 **Minecraft Wiki:** [map_color](https://minecraft.wiki/w/Data_component_format#map_color)
 
 > [!NOTE]
-> The `map-color` field uses the same color parsing method as [`firework-explosion`](#firework-explosion) `colors` and `fade_colors`. All supported formats (hex string, integer, float/int arrays/lists) are accepted.
+> The `map-color` field uses the same color parsing method as [`firework-explosion`](#firework-explosion) `colors` and `fade-colors`. All supported formats (hex string, integer, float/int arrays/lists) are accepted.
 
 ```yaml
 components:
@@ -1109,7 +1126,7 @@ components:
 
 ---
 
-## mob-visibility <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">26.3+</span>
+## mob-visibility <span class="badge badge--danger">26.3+</span>
 
 Changes how visible the holder of the item is to the listed entity types.
 
@@ -1186,7 +1203,7 @@ Configures potion effects and appearance.
 | Key | Type | Description |
 |-----|------|-------------|
 | `potion` | String | Base potion type (e.g., `speed`, `healing`) |
-| `custom-color` | String/Number/List | Custom potion color. **Uses the same color parsing method as [`firework-explosion`](#firework-explosion) `colors` and `fade_colors`.** |
+| `custom-color` | String/Number/List | Custom potion color. **Uses the same color parsing method as [`firework-explosion`](#firework-explosion) `colors` and `fade-colors`.** |
 | `custom-name` | String | Custom potion name |
 | `custom-effects` | List | List of custom potion effects |
 
@@ -1215,7 +1232,7 @@ components:
     # custom-color: [1.0, 0.0, 0.0, 0.5] # List of floats (RGBA, 0.0–1.0)
     # custom-color: [255, 0, 0]     # List of ints (RGB, 0–255)
     # custom-color: [128, 255, 0, 0]# List of ints (RGBA, 0–255)
-    custom-name: "&cSuper Speed Potion"
+    custom-name: "<red>Super Speed Potion"
     custom-effects:
       - type: speed
         amplifier: 1
@@ -1227,40 +1244,6 @@ components:
         amplifier: 2
         duration: 600
 ```
-
----
-
-### hide_tooltip
-
-Hides the tooltip when hovering over the item.
-
-**Minecraft Wiki:** [hide_tooltip](https://minecraft.wiki/w/Data_component_format#hide_tooltip)
-
-| Key | Type | Description |
-|-----|------|-------------|
-| `hide_tooltip` | Boolean | Whether to hide the tooltip |
-
-```yaml
-components:
-  hide_tooltip: true
-```
-
-#### Paper only
-
-One more setting to hide specific tooltip lines:
-| Key | Type | Description |
-|-----|------|-------------|
-| `hidden_components` | List | List of component types to hide from tooltip (e.g., `ATTACK_RANGE`, `ATTRIBUTE_MODIFIERS`) [full list](https://jd.papermc.io/paper/1.21.11/io/papermc/paper/datacomponent/DataComponentTypes.html) |
-
-```yaml
-components:
-  hide_tooltip: true
-  hidden_components:
-    - ATTACK_RANGE
-    - ATTRIBUTE_MODIFIERS
-```
-
-
 
 ---
 
@@ -1277,7 +1260,7 @@ components:
 
 ---
 
-## profile <span class="badge badge--danger">1.21.9+</span>
+## profile
 
 Configures player head appearance.
 
@@ -1361,7 +1344,7 @@ components:
 
 ---
 
-## sign-text-front / sign-text-back <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">26.3+</span>
+## sign-text-front / sign-text-back <span class="badge badge--danger">26.3+</span>
 
 Sets the text written on the front or back side of a sign item.
 
@@ -1445,6 +1428,19 @@ components:
 
 ---
 
+## sulfur-cube-content <span class="badge badge--danger">26.2+</span>
+
+Sets the item held by a sulfur cube bucket. Use the zMenu item syntax here.
+
+```yaml
+components:
+  sulfur-cube-content:
+    material: SULFUR
+    name: "<yellow>Sulfur"
+```
+
+---
+
 ## swing-animation <span class="badge badge--danger">1.21.11+</span>
 
 Configures the swing animation when using the item.
@@ -1524,16 +1520,20 @@ Controls tooltip visibility.
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `hide-tooltip` | Boolean | `false` | Hide the entire tooltip |
+| `hidden-components` | List | `[]` | Components whose tooltip lines are hidden (for example `minecraft:attribute_modifiers`, `minecraft:enchantments`) |
 
 ```yaml
 components:
   tooltip-display:
-    hide-tooltip: true
+    hide-tooltip: false
+    hidden-components:
+      - minecraft:attribute_modifiers
+      - minecraft:enchantments
 ```
 
 ---
 
-## tooltip-style <span class="badge badge--danger">1.21.2+</span>
+## tooltip-style
 
 Sets a custom tooltip style from resource packs.
 
@@ -1583,7 +1583,7 @@ components:
 
 ---
 
-## use-cooldown <span class="badge badge--danger">1.21.2+</span>
+## use-cooldown
 
 Adds a cooldown after using the item.
 
@@ -1625,7 +1625,7 @@ components:
 
 ---
 
-## use-remainder <span class="badge badge--danger">1.21.2+</span>
+## use-remainder
 
 Item left after using (like bowls from stew).
 Use zMenu item syntax here.
@@ -1641,7 +1641,7 @@ components:
 
 ---
 
-### death-protection <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">1.21.2+</span>
+## death-protection
 
 Configures death protection for items (similar to a Totem of Undying).
 
@@ -1649,12 +1649,12 @@ Configures death protection for items (similar to a Totem of Undying).
 
 | Key             | Type | Description                                      |
 |-----------------|------|--------------------------------------------------|
-| `death_effects` | List | List of effects to apply when death is prevented |
+| `death-effects` | List | List of effects to apply when death is prevented |
 
 ```yaml
 components:
   death-protection:
-    death_effects:
+    death-effects:
       - type: APPLY_EFFECTS
         probability: 1.0
         effects:
@@ -1686,7 +1686,7 @@ components:
 
 ---
 
-### repairable <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">1.21.2+</span>
+## repairable
 
 Configures item repair behavior.
 
@@ -1702,7 +1702,7 @@ components:
 
 ---
 
-## villager-food <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">26.3+</span>
+## villager-food <span class="badge badge--danger">26.3+</span>
 
 Makes villagers treat the item as food, with the given nutrition value.
 
@@ -1740,7 +1740,7 @@ components:
 
 ---
 
-### provides-banner-patterns <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">1.21.5+</span>
+## provides-banner-patterns <span class="badge badge--danger">1.21.5+</span>
 
 Configures banner pattern providing behavior for items.
 
@@ -1753,7 +1753,7 @@ components:
 
 ---
 
-### provides-trim-material <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">1.21.5+</span>
+## provides-trim-material <span class="badge badge--danger">1.21.5+</span>
 
 Configures trim material providing behavior for items.
 
@@ -1766,7 +1766,7 @@ components:
 
 ---
 
-### provides-pottery-pattern <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">26.3+</span>
+## provides-pottery-pattern <span class="badge badge--danger">26.3+</span>
 
 Sets the decorated pot pattern provided by the item.
 
@@ -1779,7 +1779,7 @@ components:
 
 ---
 
-## waxed <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">26.3+</span>
+## waxed <span class="badge badge--danger">26.3+</span>
 
 Marks the item as waxed. `false` removes the component from the item.
 
@@ -1841,7 +1841,7 @@ components:
 
 ---
 
-### axolotl/variant
+## axolotl/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures axolotl variant for axolotl.
 
@@ -1850,11 +1850,11 @@ components:
   axolotl/variant: "lucy"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Axolotl.Variant.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Axolotl.Variant.html)
 
 ---
 
-### cat/collar
+## cat/collar <span class="badge badge--danger">1.21.5+</span>
 
 Configures cat collar color for cat.
 
@@ -1865,7 +1865,7 @@ components:
 
 ---
 
-### cat/variant
+## cat/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures cat variant for cat.
 
@@ -1874,11 +1874,22 @@ components:
   cat/variant: "siamese"
 ```
 
-**Available Variants:* can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Cat.Type.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Cat.Type.html)
 
 ---
 
-### chicken/variant <span class="badge badge--danger">1.21.5+</span>
+## cat/sound-variant <span class="badge badge--danger">26.1+</span>
+
+Sets the cat sound variant, as a key of the `cat_sound_variant` registry.
+
+```yaml
+components:
+  cat/sound-variant: "minecraft:royal"
+```
+
+---
+
+## chicken/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures chicken variant for chicken.
 
@@ -1887,11 +1898,22 @@ components:
   chicken/variant: "COLD"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Chicken.Variant.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Chicken.Variant.html)
 
 ---
 
-### cow/variant <span class="badge badge--danger">1.21.5+</span>
+## chicken/sound-variant <span class="badge badge--danger">26.1+</span>
+
+Sets the chicken sound variant, as a key of the `chicken_sound_variant` registry.
+
+```yaml
+components:
+  chicken/sound-variant: "minecraft:picky"
+```
+
+---
+
+## cow/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures cow variant for cow.
 
@@ -1900,11 +1922,22 @@ components:
   cow/variant: "COLD"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Cow.Variant.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Cow.Variant.html)
 
 ---
 
-### cushion/color <span class="badge badge--danger">Paper only</span> <span class="badge badge--danger">26.3+</span>
+## cow/sound-variant <span class="badge badge--danger">26.1+</span>
+
+Sets the cow sound variant, as a key of the `cow_sound_variant` registry.
+
+```yaml
+components:
+  cow/sound-variant: "minecraft:moody"
+```
+
+---
+
+## cushion/color <span class="badge badge--danger">26.3+</span>
 
 Configures the cushion color.
 
@@ -1913,11 +1946,11 @@ components:
   cushion/color: "RED"
 ```
 
-**Available Colors:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/DyeColor.html)
+**Available Colors:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/DyeColor.html)
 
 ---
 
-### fox/variant
+## fox/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures fox variant for fox.
 
@@ -1926,11 +1959,11 @@ components:
   fox/variant: "RED"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Fox.Type.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Fox.Type.html)
 
 ---
 
-### frog/variant
+## frog/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures frog variant for frog.
 
@@ -1939,11 +1972,11 @@ components:
   frog/variant: "TEMPERATE"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Frog.Variant.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Frog.Variant.html)
 
 ---
 
-### horse/variant
+## horse/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures horse variant for horse.
 
@@ -1952,11 +1985,11 @@ components:
   horse/variant: "BLACK"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Horse.Color.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Horse.Color.html)
 
 ---
 
-### llama/variant
+## llama/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures llama variant for llama.
 
@@ -1965,11 +1998,11 @@ components:
   llama/variant: "CREAMY"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Llama.Color.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Llama.Color.html)
 
 ---
 
-### mooshroom/variant
+## mooshroom/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures mooshroom variant for mooshroom.
 
@@ -1977,11 +2010,11 @@ Configures mooshroom variant for mooshroom.
   mooshroom/variant: "BROWN"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/MushroomCow.Variant.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/MushroomCow.Variant.html)
 
 ---
 
-### painting/variant <span class="badge badge--danger">1.20.5+</span>
+## painting/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures painting variant for painting.
 
@@ -1990,11 +2023,11 @@ components:
   painting/variant: "WITHER"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/Art.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/Art.html)
 
 ---
 
-### parrot/variant
+## parrot/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures parrot variant for parrot.
 
@@ -2003,11 +2036,11 @@ components:
   parrot/variant: "BLUE"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Parrot.Variant.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Parrot.Variant.html)
 
 ---
 
-### pig/variant <span class="badge badge--danger">1.21.5+</span>
+## pig/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures pig variant for pig.
 
@@ -2016,11 +2049,22 @@ components:
   pig/variant: "COLD"
 ``` 
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Pig.Variant.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Pig.Variant.html)
 
 ---
 
-### rabbit/variant
+## pig/sound-variant <span class="badge badge--danger">26.1+</span>
+
+Sets the pig sound variant, as a key of the `pig_sound_variant` registry.
+
+```yaml
+components:
+  pig/sound-variant: "minecraft:mini"
+```
+
+---
+
+## rabbit/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures rabbit variant for rabbit.
 
@@ -2029,11 +2073,11 @@ components:
   rabbit/variant: "BLACK"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Rabbit.Type.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Rabbit.Type.html)
 
 ---
 
-### salmon/size <span class="badge badge--danger">1.21.5+</span>
+## salmon/size <span class="badge badge--danger">1.21.5+</span>
 
 Configures salmon size for salmon.
 
@@ -2042,12 +2086,12 @@ components:
   salmon/size: "SMALL"
 ```
 
-**Available Sizes:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Salmon.Variant.html)
+**Available Sizes:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Salmon.Variant.html)
 
 ---
 
 
-### sheep/color
+## sheep/color <span class="badge badge--danger">1.21.5+</span>
 
 Configures sheep color for sheep.
 
@@ -2056,11 +2100,11 @@ components:
   sheep/color: "BLACK"
 ```
 
-**Available Colors:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/DyeColor.html)
+**Available Colors:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/DyeColor.html)
 
 ---
 
-### shulker/color
+## shulker/color <span class="badge badge--danger">1.21.5+</span>
 
 Configures shulker color for shulker.
 
@@ -2069,13 +2113,13 @@ components:
   shulker/color: "PURPLE"
 ```
 
-**Available Colors:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/DyeColor.html)
+**Available Colors:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/DyeColor.html)
 
 ---
 
 ---
 
-### tropical-fish/base-color
+## tropical-fish/base-color <span class="badge badge--danger">1.21.5+</span>
 
 Configures tropical fish base color.
 
@@ -2084,11 +2128,11 @@ components:
   tropical-fish/base-color: "ORANGE"
 ```
 
-**Available Colors:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/DyeColor.html)
+**Available Colors:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/DyeColor.html)
 
 ---
 
-### tropical-fish/pattern-color
+## tropical-fish/pattern-color <span class="badge badge--danger">1.21.5+</span>
 
 Configures tropical fish pattern color.
 
@@ -2097,11 +2141,11 @@ components:
   tropical-fish/pattern-color: "BLUE"
 ```
 
-**Available Colors:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/DyeColor.html)
+**Available Colors:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/DyeColor.html)
 
 ---
 
-### tropical-fish/pattern <span class="badge badge--danger">1.20.5+</span>
+## tropical-fish/pattern <span class="badge badge--danger">1.21.5+</span>
 
 Configures the tropical fish pattern.
 
@@ -2110,11 +2154,11 @@ components:
   tropical-fish/pattern: "SUNSTREAK"
 ```
 
-**Available Patterns:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/TropicalFish.Pattern.html)
+**Available Patterns:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/TropicalFish.Pattern.html)
 
 ---
 
-### villager/variant
+## villager/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures villager variant for villager.
 
@@ -2123,11 +2167,11 @@ components:
   villager/variant: "PLAINS"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Villager.Type.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Villager.Type.html)
 
 ---
 
-### wolf/variant <span class="badge badge--danger">1.20.5+</span>
+## wolf/variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures wolf variant for wolf.
 
@@ -2136,11 +2180,11 @@ components:
   wolf/variant: "RED"
 ```
 
-**Available Variants:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/entity/Wolf.Variant.html)
+**Available Variants:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/entity/Wolf.Variant.html)
 
 ---
 
-### wolf/collar <span class="badge badge--danger">1.20.5+</span>
+## wolf/collar <span class="badge badge--danger">1.21.5+</span>
 
 Configures wolf collar color for wolf.
 
@@ -2149,11 +2193,11 @@ components:
   wolf/collar: "BLUE"
 ```
 
-**Available Colors:** can be found [here](https://hub.spigotmc.org/javadocs/spigot/org/bukkit/DyeColor.html)
+**Available Colors:** can be found [here](https://jd.papermc.io/paper/1.21.11/org/bukkit/DyeColor.html)
 
 ---
 
-### wolf/sound-variant <span class="badge badge--danger">1.20.5+</span>
+## wolf/sound-variant <span class="badge badge--danger">1.21.5+</span>
 
 Configures the wolf sound variant.
 
@@ -2166,6 +2210,17 @@ components:
 
 ---
 
+## zombie-nautilus/variant <span class="badge badge--danger">1.21.11+</span>
+
+Sets the zombie nautilus variant, as a key of the `zombie_nautilus_variant` registry.
+
+```yaml
+components:
+  zombie-nautilus/variant: "minecraft:warm"
+```
+
+---
+
 ## Complete Example
 
 Here's a complete example of a custom legendary sword using components:
@@ -2174,16 +2229,16 @@ Here's a complete example of a custom legendary sword using components:
 item:
   material: DIAMOND_SWORD
   components:
-    item-name: "&6&l✦ Excalibur ✦"
+    item-name: "<gold><bold>✦ Excalibur ✦"
     lore:
-      - "&7The legendary sword of kings"
+      - "<gray>The legendary sword of kings"
       - ""
-      - "&7Damage: &c+15"
-      - "&7Attack Speed: &a+1.6"
+      - "<gray>Damage: <red>+15"
+      - "<gray>Attack Speed: <green>+1.6"
       - ""
-      - "&5&oForged in dragon fire"
+      - "<dark_purple><italic>Forged in dragon fire"
       - ""
-      - "&eRight-click for special ability!"
+      - "<yellow>Right-click for special ability!"
     rarity: EPIC
     enchantments:
       sharpness: 10
@@ -2211,16 +2266,16 @@ item:
 
 ## Version Compatibility
 
-| Component                                                                                                                                                                                                                                                                                                                      | Minimum Version |
-|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------|
-| Most components                                                                                                                                                                                                                                                                                                                | 1.20.5          |
-| `food`, `tool`, `container-loot`, `custom-data`, `damage-resistant`, `ominous-bottle-amplifier`, `painting/variant`, `wolf/variant`, `wolf/collar`                                                                                                                                                                             | 1.20.5          |
-| `jukebox-playable`                                                                                                                                                                                                                                                                                                             | 1.21            |
-| `consumable`, `enchantable`, `equippable`, `glider`, `item-model`, `tooltip-style`, `use-cooldown`, `use-remainder`, `death_protection`, `repairable`                                                                                                                                                                          | 1.21.2          |
-| `blocks-attacks`, `break-sound`, `potion-duration-scale`, `tooltip-display`, `weapon`, `provides_banner_patterns`, `provides_trim_material`, `chicken/variant`, `cow/variant`, `pig/variant`, `salmon/size`                                                                                                                     | 1.21.5          |
-| `profile`                                                                                                                                                                                                                                                                                                                      | 1.21.9          |
-| `attack-range`, `damage-type`, `kinetic-weapon`, `minimum-attack-charge`, `piercing-weapon`, `swing-animation`, `use-effects`                                                                                                                                                                                                  | 1.21.11         |
-| `attack-animation`, `interact-animation`, `mob-visibility`, `provides-pottery-pattern`, `sign-text-front`, `sign-text-back`, `villager-food`, `waxed`, `cushion/color` (Paper only) | 26.3 |
+Every component without a badge works on Paper 1.21.4, the oldest version zMenu 1.2.0.0 supports.
+
+| Components | Minimum Version |
+|---|---|
+| All other components | 1.21.4 |
+| `blocks-attacks`, `break-sound`, `potion-duration-scale`, `tooltip-display`, `weapon`, `provides-banner-patterns`, `provides-trim-material`, every entity variant (`axolotl/variant`, `cat/collar`, `wolf/sound-variant`…) | 1.21.5 |
+| `attack-range`, `damage-type`, `kinetic-weapon`, `minimum-attack-charge`, `piercing-weapon`, `swing-animation`, `use-effects`, `zombie-nautilus/variant` | 1.21.11 |
+| `dye`, `cat/sound-variant`, `chicken/sound-variant`, `cow/sound-variant`, `pig/sound-variant` | 26.1 |
+| `sulfur-cube-content` | 26.2 |
+| `attack-animation`, `interact-animation`, `mob-visibility`, `provides-pottery-pattern`, `sign-text-front`, `sign-text-back`, `villager-food`, `waxed`, `cushion/color` | 26.3 |
 
 ## Next Steps
 

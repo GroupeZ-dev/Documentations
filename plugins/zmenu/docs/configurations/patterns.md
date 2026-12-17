@@ -1,5 +1,6 @@
 ---
 title: Patterns
+description: Reusable buttons, button templates and default actions shared by your inventories
 ---
 
 # Patterns
@@ -25,7 +26,7 @@ plugins/zMenu/
     └── default-actions.yml
 ```
 
-Subfolders are supported - `patterns/borders/simple.yml` works.
+Subfolders are supported: `patterns/borders/simple.yml` works. Inventory patterns and action patterns are named by their `name` key, never by their file or folder. Names are read without case, and `-` and `_` are the same.
 
 ---
 
@@ -39,8 +40,9 @@ An inventory pattern defines a set of buttons (decorations, navigation, etc.) th
 name: "pattern_example"        # Unique name used to reference this pattern
 size: 54                       # Inventory size (must be a multiple of 9)
 # type: INVENTORY              # Optional - INVENTORY is the default
-# enableMultiPage: false       # Set to true to allow pagination buttons to work
+# enable-multi-page: false     # Place the buttons by page, like the inventory's own buttons
 # matrix:                      # Optional slot matrix (same syntax as inventories)
+# settings:                    # Optional settings given to every inventory using the pattern
 
 items:
   example1:
@@ -60,9 +62,10 @@ items:
 | `name` | Yes | Unique identifier. Inventories reference this name. |
 | `size` | No | Defaults to `54`. Must be a multiple of 9. |
 | `type` | No | `INVENTORY` (default) or `BUTTON`. If set to `BUTTON` the file is loaded as a button pattern instead. |
-| `enableMultiPage` | No | When `true`, `NEXT` / `PREVIOUS` buttons inside this pattern will work with the inventory's pagination. Defaults to `false`. |
+| `enable-multi-page` | No | Alias `enableMultiPage`. `false` (default): every button of the pattern is shown on every page of the inventory. `true`: the pattern's buttons are placed by page (`page`, slots beyond the inventory size), like the inventory's own buttons. |
 | `matrix` | No | Optional slot matrix, same format as in inventories. |
-| `items` | Yes | The buttons to place. Same syntax as the `items` section in an inventory file. |
+| `settings` | No | Settings given to every inventory using the pattern (see [settings](#settings)). |
+| `items` | Yes | The buttons to place. Same syntax as the `items` section in an inventory file. A pattern without `items` is not loaded. |
 
 ### Using in an Inventory
 
@@ -79,7 +82,7 @@ items:
   # your inventory-specific buttons ...
 ```
 
-Patterns are applied in order - buttons from later patterns override earlier ones if they occupy the same slot.
+The buttons of the patterns are placed first, in the order of the list, then the inventory's own buttons: on a shared slot, the inventory's button wins. An inventory that uses a pattern not loaded yet waits for it and loads as soon as the pattern is there.
 
 ### Example: Decoration
 
@@ -139,7 +142,39 @@ items:
       name: "&fPrevious Page"
 ```
 
-The key here is `enableMultiPage: true` - without it, `NEXT` and `PREVIOUS` buttons from the pattern will not function.
+With `enable-multi-page: true`, the pattern's buttons follow the pages of the inventory.
+
+### settings
+
+<CalloutContainer type="info">
+
+<CalloutTitle>New in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+An inventory pattern can have a `settings` section, like an [inventory](./inventories/inventory#settings).
+</CalloutDescription>
+
+</CalloutContainer>
+
+Every inventory using the pattern takes its settings; the inventory's own `settings` section wins. Use it to share options between many menus:
+
+```yaml
+name: "no_combat_close"
+size: 54
+settings:
+  close-on-damage: false
+  close-on-move: false
+items:
+  border:
+    is-permanent: true
+    slots:
+      - 0-8
+    item:
+      material: BLACK_STAINED_GLASS_PANE
+      name: " "
+```
+
+The keys are those an inventory can change (`close-on-move`, `cooldown-click-milliseconds`, `all-clicks-type`...); see [Settings](./settings). A wrong value or an unknown key stops the pattern from loading. A pattern using the settings of an addon (`settings.myaddon.max-claims`) waits for the addon, like an inventory. `/zm settings menu <menu>` shows `[pattern <name>]` next to the values that come from a pattern.
 
 ---
 
@@ -215,19 +250,20 @@ pattern:
 
 ### Variable Modifiers
 
-zMenu provides built-in modifiers that transform a variable's value. If a variable is named `key`, these modifiers are available:
+A modifier transforms the value of a variable. Write it after the variable name, with a dot: `%key.upper%`. Modifiers can be chained (`%name.lower.capitalize%`) and some take an argument after a colon (`%price.add:10%`).
 
-| Modifier | Syntax | Example (`key = hello`) | Result |
-|---|---|---|---|
-| Uppercase | `%upper_key%` | `%upper_key%` | `HELLO` |
-| Lowercase | `%lower_key%` | `%lower_key%` | `hello` |
-| Capitalize | `%capitalize_key%` | `%capitalize_key%` | `Hello` |
-| Add one | `%add_one_key%` | `%add_one_key%` (key = `5`) | `6` |
-| Remove one | `%remove_one_key%` | `%remove_one_key%` (key = `5`) | `4` |
+| Modifier | Example (`key = hello`) | Result |
+|---|---|---|
+| `upper` | `%key.upper%` | `HELLO` |
+| `lower` | `%key.lower%` | `hello` |
+| `capitalize` | `%key.capitalize%` | `Hello` |
+| `add_one` | `%key.add_one%` (key = `5`) | `6` |
+| `remove_one` | `%key.remove_one%` (key = `5`) | `4` |
+| `add:<n>` / `sub:<n>` | `%key.add:10%` (key = `5`) | `15` |
 
-`add_one` and `remove_one` parse the value as an integer. If parsing fails, the placeholder is left unchanged.
+Number modifiers give an empty text when the value is not a number. Other modifiers exist too, such as `comma`, `round`, `trim` or `default:<text>`.
 
-These modifiers work on any variable - for example if the inventory passes `level: 3`, then `%remove_one_level%` resolves to `2`.
+The older prefix form still works for `upper_`, `lower_`, `capitalize_`, `add_one_` and `remove_one_`: if the inventory passes `level: 3`, `%remove_one_level%` and `%level.remove_one%` both give `2`.
 
 ### Special Keys
 
@@ -235,7 +271,7 @@ These keys are **not** passed as variables - they control how the pattern is loa
 
 | Key | Aliases | Description |
 |---|---|---|
-| `file-name` | `fileName`, `file` | Name of the pattern file (without `.yml`) |
+| `file-name` | `fileName`, `file` | Path of the pattern file inside the `patterns/` folder, without `.yml` (`my_template`, `shop/item_template`) |
 | `plugin-name` | `pluginName`, `plugin` | Load the pattern from another plugin's `patterns/` folder |
 
 ### default-values
@@ -264,7 +300,7 @@ If the inventory only provides `slot: 5`, the button will use material `STONE` a
 
 ### local-placeholders
 
-Additional placeholders can be defined in the pattern file under `local-placeholders`. These are loaded **after** inventory values and default values, so they have the lowest priority among pattern-defined values:
+Additional values can be defined in the pattern file under `local-placeholders`. They are loaded **last** and replace a value of the same name given by the inventory (see [Variable Resolution Order](#variable-resolution-order)):
 
 ```yaml
 name: "my_template"
@@ -565,7 +601,7 @@ Key points:
 
 ## Action Patterns
 
-Action patterns define default actions that apply to **every button** in an inventory (unless a button defines its own actions).
+Action patterns add default actions to the buttons of an inventory. Their files are in the `plugins/zMenu/actions_patterns/` folder.
 
 ### Structure
 
@@ -583,8 +619,10 @@ deny-actions:
 | Key | Description |
 |---|---|
 | `name` | Unique identifier for this action pattern |
-| `actions` | Actions executed when a button click succeeds |
-| `deny-actions` | Actions executed when a requirement denies a click |
+| `actions` | Added to the `actions` of the buttons and to the `success` actions of their click requirements |
+| `deny-actions` | Added to the `deny` actions of the buttons' click requirements |
+
+An action of the pattern is only added when the button's list has no action of the same `type`, so a button replaces a pattern action by writing its own action of that type. A button whose `actions` list is empty gets no pattern actions, unless it sets `stop-on-empty: false`.
 
 ### Using in an Inventory
 
@@ -622,20 +660,20 @@ deny-actions:
     sound: ENTITY_VILLAGER_NO
 ```
 
-With this pattern applied, every button in the inventory will play `ENTITY_VILLAGER_YES` on a successful click and `ENTITY_VILLAGER_NO` on a denied click, unless the button overrides these actions.
+With this pattern applied, every button with actions plays `ENTITY_VILLAGER_YES` when clicked, and every denied click requirement plays `ENTITY_VILLAGER_NO`, unless the button has its own `sound` action there.
 
 ---
 
 ## Variable Resolution Order
 
-When using button patterns, variables are resolved in this order (highest priority first):
+When using button patterns, the values are collected in this order, each step replacing a value of the same name from the previous ones:
 
-1. **Inventory values** - keys defined under `pattern:` in the inventory file
-2. **default-values** - fallback values defined in the pattern file
-3. **Global placeholders** - plugin-wide placeholders registered via the API
-4. **local-placeholders** - extra placeholders defined in the pattern file
+1. **Inventory values**: the keys under `pattern:` in the inventory file
+2. **default-values**: only for the keys the inventory did not give
+3. **Global placeholders**: the values of [`global-placeholders.yml`](./global-placeholders)
+4. **local-placeholders**: the values of the pattern file
 
-If the same key exists at multiple levels, the highest-priority source wins.
+So, from highest to lowest priority: `local-placeholders`, global placeholders, inventory values, `default-values`. Avoid giving a pattern variable the name of a global placeholder.
 
 ---
 
@@ -679,7 +717,7 @@ this action in the builder.
 /zm reload
 ```
 
-All patterns (inventory, button, and action) are reloaded when the plugin restarts or when you run the reload command.
+All patterns (inventory, button and action) are loaded when the server starts and again with `/zm reload`. A pattern file that cannot be read logs an error. Button patterns are read from their file each time an inventory using them is loaded.
 
 ---
 
@@ -698,7 +736,7 @@ patterns:
   - "my_decoration"
 ```
 
-The `patterns` list uses `getStringList()` internally and only accepts strings. To use a button pattern with variables, place the `pattern:` key inside the `items` section on a specific button - not in the top-level `patterns` list.
+The `patterns` list only accepts strings. To use a button pattern with variables, place the `pattern:` key inside the `items` section on a specific button - not in the top-level `patterns` list.
 
 ### Forgetting `type: BUTTON`
 

@@ -1,25 +1,25 @@
 ---
 title: Dialogues
-description: Creer des popups de dialogue interactives avec des formulaires, des confirmations et des boutons multi-actions
+description: Créer des fenêtres de dialogue interactives avec des formulaires, des confirmations et des boutons multi-actions
 ---
 
 # Dialogues
 
-Les dialogues sont des fenetres popup interactives qui apparaissent a l'ecran, permettant aux joueurs d'interagir avec des formulaires, des confirmations et des boutons d'action. Ils offrent une experience d'interface moderne allant au-dela des menus d'inventaire traditionnels.
+Les dialogues sont des fenêtres affichées par le client Minecraft. Les joueurs peuvent y lire du texte, remplir des formulaires (champs de texte, cases à cocher, listes, curseurs) et cliquer sur des boutons qui exécutent des actions zMenu. Ils sont une alternative moderne aux menus d'inventaire.
 
 <CalloutContainer type="warning">
 
-<CalloutTitle>Prerequis</CalloutTitle>
+<CalloutTitle>Prérequis</CalloutTitle>
 
 <CalloutDescription>
-Les dialogues necessitent **Paper 1.21.7+**.
+Les dialogues nécessitent **Paper 1.21.7+** et `enable-mini-message-format: true` dans `config.yml` (la valeur par défaut). Les joueurs doivent avoir un client **1.21.6+** : les clients plus anciens reçoivent le [`fallback-inventory`](#fallback-inventory) à la place.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ## Emplacement des fichiers
 
-Les dialogues sont stockes dans le dossier `plugins/zMenu/dialogs/`. Chaque fichier YAML represente un dialogue.
+Les dialogues sont stockés dans le dossier `plugins/zMenu/dialogs/`, sous-dossiers compris. Chaque fichier YAML est un dialogue. zMenu génère quelques exemples au premier démarrage (`default-dialog.yml`, `confirmation-dialog.yml`, `multi_action-dialog.yml`, `server_link-dialog.yml`, `dialog_list-dialog.yml`, `dynamic-dialog-example.yml`).
 
 ```
 plugins/zMenu/dialogs/
@@ -29,23 +29,37 @@ plugins/zMenu/dialogs/
 └── feedback-form.yml
 ```
 
+### Noms des dialogues
+
+Un dialogue s'ouvre par son **nom de fichier** sans `.yml` (`welcome`), ou par son `name`. Un dialogue chargé par un autre plugin s'écrit `plugin:nom` (`MyPlugin:welcome`).
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Deux dialogues portant le même nom de fichier dans des sous-dossiers différents sont maintenant tous les deux chargés. Avec [`enable-inventory-paths`](./config-yml#enable-inventory-paths) activé, un nom sans plugin ne trouve qu'un dialogue de zMenu. Un fichier de dialogue illisible au rechargement garde sa version précédente au lieu de disparaître.
+</CalloutDescription>
+
+</CalloutContainer>
+
 ## Types de dialogues
 
-zMenu supporte tous les types de dialogues vanilla :
+zMenu prend en charge tous les types de dialogues vanilla :
 
 | Type | Description |
 |------|-------------|
-| `notice` | Dialogue informatif simple avec un corps et des saisies optionnelles |
+| `notice` | Dialogue d'information avec un corps, des champs facultatifs et un bouton |
 | `confirmation` | Dialogue de confirmation Oui/Non |
-| `multi_action` | Plusieurs boutons d'action disposes en grille |
-| `server_links` | Affiche les liens du serveur sous forme de boutons cliquables |
+| `multi_action` | Plusieurs boutons d'action en grille |
+| `server_links` | Les liens du serveur sous forme de boutons |
 | `dialog_list` | Un hub qui liste d'autres dialogues, un bouton par dialogue |
 
 ## Structure de base
 
 ```yaml
-name: "&6&lDialog Title"
-external_title: "Window Title"
+name: "<gold><bold>Dialog Title"
+external-title: "Window Title"
 type: notice
 
 can-close-with-escape: true
@@ -53,207 +67,317 @@ pause: false
 after-action: CLOSE
 
 body:
-  # Sections du contenu du corps...
+  # Body content sections...
 
 inputs:
-  # Champs de saisie...
+  # Input fields...
 ```
+
+Le texte est en MiniMessage (`<gold>`, `<bold>`…). Les anciens codes couleur `&` sont toujours lus.
 
 ## Options de configuration
 
 ### name
 
-Le nom interne du dialogue, affiche avec la mise en forme des couleurs.
+Le titre affiché en haut du dialogue. Il peut aussi servir à ouvrir le dialogue.
 
 ```yaml
-name: "&6&lWelcome Dialog"
+name: "<gold><bold>Welcome"
 ```
 
-### external_title
+### external-title
 
-Le titre de la fenetre affiche dans l'en-tete du dialogue. `external-title` est aussi accepte. C'est egalement le libelle du bouton qui ouvre ce dialogue depuis une [liste de dialogues](#liste-de-dialogues). S'il est vide, rien n'est envoye et le client utilise le nom du dialogue.
+Le texte du bouton qui ouvre ce dialogue depuis une [liste de dialogues](#liste-de-dialogues). `external_title` est aussi accepté. Quand il est vide, le client utilise le nom du dialogue.
 
 ```yaml
-external_title: "Server Information"
+external-title: "Server Information"
 ```
 
 ### type
 
-Le type de dialogue. Voir [Types de dialogues](#types-de-dialogues) pour plus de details.
-
-```yaml
-type: notice
-```
+Le type de dialogue. Voir [Types de dialogues](#types-de-dialogues).
 
 ### can-close-with-escape
 
-Permet aux joueurs de fermer le dialogue en appuyant sur Echap.
-
-```yaml
-can-close-with-escape: true
-```
+Permet aux joueurs de fermer le dialogue avec Échap. Par défaut `true`.
 
 ### pause
 
-Met le jeu en pause pendant que le dialogue est ouvert (comportement de type solo).
-
-```yaml
-pause: false
-```
+Met le jeu en pause pendant que le dialogue est ouvert (solo uniquement). Par défaut `false`.
 
 ### after-action
 
-Ce qui se passe apres qu'une action est effectuee.
+Ce qui se passe après un clic sur un bouton. Accepte un placeholder, résolu pour chaque joueur à l'ouverture du dialogue.
 
 | Valeur | Description |
-|-------|-------------|
-| `CLOSE` | Ferme le dialogue (par defaut) |
+|--------|-------------|
+| `CLOSE` | Ferme le dialogue (par défaut) |
 | `NONE` | Ne fait rien, le dialogue reste ouvert |
-| `WAIT_FOR_RESPONSE` | Remplace le dialogue par un ecran "en attente de reponse" jusqu'a ce que le serveur ouvre ou ferme un autre ecran |
+| `WAIT_FOR_RESPONSE` | Affiche un écran « en attente de réponse » jusqu'à ce que le serveur ouvre ou ferme un autre écran |
+
+Un dialogue dont le [canvas](./dialog-canvas) a des éléments cliquables utilise `NONE` quand `after-action` n'est pas défini.
+
+### open-requirement
+
+Des [conditions](./requirements) vérifiées avant l'ouverture du dialogue. Un joueur qui ne les remplit pas ne le voit pas.
 
 ```yaml
-after-action: CLOSE
+open-requirement:
+  requirements:
+    - type: permission
+      permission: "server.vip"
+  deny:
+    - type: message
+      messages:
+        - "<red>This dialog is for VIP players."
+```
+
+### open-actions et close-actions
+
+Des [actions](./buttons/actions) exécutées quand le dialogue s'affiche (`open-actions`) et quand il quitte l'écran (`close-actions`).
+
+```yaml
+open-actions:
+  - type: sound
+    sound: UI_BUTTON_CLICK
+close-actions:
+  - type: message
+    messages:
+      - "<gray>See you soon!"
+```
+
+Un dialogue quitte l'écran quand un bouton qui exécute des actions le ferme (`after-action: CLOSE`, Échap compris quand elle appuie sur un tel bouton), quand un autre dialogue ou un menu s'ouvre par-dessus, ou quand le joueur se déconnecte. Afficher à nouveau le dialogue alors qu'il est à l'écran (un rafraîchissement de canvas, un bouton avec `after-action: NONE`) n'exécute aucune des deux listes.
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Quand les close-actions ne s'exécutent pas</CalloutTitle>
+
+<CalloutDescription>
+Le serveur n'est jamais prévenu quand un bouton qui n'a qu'une action statique (`OPEN_URL`, `RUN_COMMAND`…) ferme le dialogue, ni quand Échap ferme un dialogue sans bouton de sortie. Les `close-actions` ne s'exécutent pas dans ces cas.
+</CalloutDescription>
+
+</CalloutContainer>
+
+### settings
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Nouveau en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Les dialogues lisent une section `settings` avec les paramètres qui s'appliquent à eux. Aujourd'hui, il n'y a que `enable-toast` (exécuter les actions `toast` du dialogue). Toute autre clé empêche le dialogue de se charger.
+</CalloutDescription>
+
+</CalloutContainer>
+
+```yaml
+settings:
+  enable-toast: false
+```
+
+Sans cette section, la valeur de `config.yml` est utilisée.
+
+### fallback-inventory
+
+L'inventaire ouvert à la place du dialogue pour les joueurs dont le client est plus ancien que la 1.21.6 et ne peut pas afficher de dialogues. Sans lui, ces joueurs reçoivent un message.
+
+```yaml
+fallback-inventory:
+  name: my_menu   # inventory file name, without .yml
+  plugin: zMenu   # optional, zMenu by default
+  page: 1         # optional, 1 by default
 ```
 
 ---
 
 ## Contenu du corps
 
-La section `body` definit le contenu qui apparait dans le dialogue. Vous pouvez combiner plusieurs types de contenu.
+La section `body` définit ce que le dialogue affiche. Vous pouvez combiner plusieurs sections.
 
-### plain_message
+### dialog_plain_message
 
-Affiche des messages texte.
+Des lignes de texte. `plain_message` est aussi accepté.
 
 ```yaml
 body:
   welcome:
-    type: plain_message
+    type: dialog_plain_message
     messages:
-      - "&6&lWelcome to our server!"
+      - "<gold><bold>Welcome to our server!"
       - ""
-      - "&7Server IP: &fplay.example.com"
-      - "&7Discord: &fdiscord.gg/example"
+      - "<gray>Server IP: <white>play.example.com"
+      - "<gray>Discord: <white>discord.gg/example"
     width: 400
+    localized-messages:
+      fr_fr:
+        - "<gold><bold>Bienvenue sur notre serveur !"
 ```
 
-### item
+| Option | Description |
+|--------|-------------|
+| `messages` | Les lignes |
+| `width` | Largeur en pixels (1-1024) |
+| `localized-messages` | Des lignes pour une langue du client (`fr_fr`, `de_de`…), affichées à la place de `messages` pour ces joueurs |
 
-Affiche un item avec une infobulle optionnelle.
+### dialog_item
+
+Un item avec une description facultative. `item` est aussi accepté.
 
 ```yaml
 body:
   featured-item:
-    type: item
+    type: dialog_item
     item:
       material: DIAMOND_SWORD
-      name: "&b&lLegendary Sword"
+      name: "<aqua><bold>Legendary Sword"
       lore:
-        - "&7A powerful weapon"
+        - "<gray>A powerful weapon"
+    description:
+      messages:
+        - "<gray>Shown next to the item."
+      width: 350
     show-decoration: true
     show-tooltip: true
-    width: 200
-    height: 150
+    width: 16
+    height: 16
 ```
+
+`width`, `height`, `show-decoration` et `show-tooltip` acceptent des placeholders.
+
+### dialog-canvas
+
+Des images et du texte placés au pixel près, avec des boutons et des widgets. Voir [Canvas de dialogue](./dialog-canvas).
 
 ---
 
 ## Champs de saisie
 
-Les dialogues peuvent inclure des champs de saisie interactifs dans la section `inputs`.
+Les champs vont dans la section `inputs`. La valeur donnée par le joueur est disponible dans les actions des boutons sous la forme `%<clé du champ>%` : un champ nommé `feedback` donne `%feedback%`.
 
 ### dialog_text
 
-Un champ de saisie de texte.
+Un champ de texte.
 
 ```yaml
 inputs:
   feedback:
     type: dialog_text
-    label: "&6Share your thoughts:"
+    label: "<gold>Share your thoughts:"
+    label-visible: true
     width: 400
     default-value: "This server is amazing because..."
     max-length: 200
     multiline:
       max-lines: 4
+      height: 80
 ```
 
-**Options :**
-
-| Option | Type | Description |
-|--------|------|-------------|
-| `label` | String | Label affiche au-dessus de la saisie |
-| `width` | Integer | Largeur du champ de saisie |
-| `default-value` | String | Texte pre-rempli dans le champ (vide par defaut) |
-| `max-length` | Integer | Nombre maximum de caracteres |
-| `multiline.max-lines` | Integer | Nombre de lignes pour la saisie multiligne |
+| Option | Par défaut | Description |
+|--------|------------|-------------|
+| `label` | vide | Texte affiché au-dessus du champ |
+| `label-visible` | `true` | Affiche le texte |
+| `width` | `200` | Largeur du champ |
+| `default-value` | vide | Texte de départ du champ |
+| `max-length` | `32` | Nombre maximum de caractères |
+| `multiline.max-lines` | `0` | Nombre de lignes, pour un champ multiligne |
+| `multiline.height` | `20` | Hauteur d'un champ multiligne |
 
 ### dialog_boolean
 
-Un interrupteur Oui/Non.
+Une case à cocher.
 
 ```yaml
 inputs:
   subscribe:
     type: dialog_boolean
-    label: "&eWould you like updates?"
-    text-true: "&a&lYES"
-    text-false: "&c&lNo"
+    label: "<yellow>Would you like updates?"
+    initial-value: true
+    text-true: "yes"
+    text-false: "no"
 ```
+
+`text-true` et `text-false` (par défaut `True` et `False`) sont les valeurs que le champ donne à `%subscribe%`.
 
 ### dialog_single_option
 
-Une selection unique parmi plusieurs options.
+Un choix dans une liste.
 
 ```yaml
 inputs:
   gamemode:
     type: dialog_single_option
-    label: "&6Select your gamemode:"
+    label: "<gold>Select your gamemode:"
+    label-visible: true
+    width: 200
     options:
       survival:
         id: "survival"
-        display: "&2Survival"
+        display: "<dark_green>Survival"
+        initial: true
       creative:
         id: "creative"
-        display: "&bCreative"
-      adventure:
-        id: "adventure"
-        display: "&6Adventure"
+        display: "<aqua>Creative"
 ```
+
+`id` est la valeur donnée à `%gamemode%` (la clé de l'option s'il manque), `display` est ce que voit le joueur.
 
 ### dialog_number_range
 
-Un curseur numerique.
+Un curseur.
 
 ```yaml
 inputs:
   amount:
     type: dialog_number_range
-    label: "&eSelect amount:"
+    label: "<yellow>Select amount:"
+    width: 200
     start: 1
     end: 64
     step: 1
+    initial-value: 16
 ```
+
+| Option | Par défaut | Description |
+|--------|------------|-------------|
+| `start` | `0` | Valeur minimale |
+| `end` | `100` | Valeur maximale |
+| `step` | `1` | Écart entre deux valeurs |
+| `initial-value` | milieu | Valeur de départ |
+| `label-format` | `options.generic_value` | Clé de traduction utilisée pour afficher le texte et la valeur |
+| `width` | `200` | Largeur du curseur |
+
+`width`, `label-visible`, `max-length`, `multiline`, `start`, `end`, `step` et `initial-value` acceptent des placeholders, résolus pour chaque joueur à l'ouverture du dialogue. Un résultat invalide revient à la valeur par défaut.
+
+### Ce que tapent les joueurs
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Les valeurs tapées par les joueurs sont **brutes** : elles sont affichées exactement comme elles ont été tapées. Leurs codes couleur, balises MiniMessage et placeholders ne sont jamais lus, donc un joueur ne peut pas colorer un menu, ajouter un événement de clic ou faire résoudre un placeholder par le serveur. Dans les actions `console-command`, `player-command`, `player-command-as-op` et `chat`, les retours à la ligne d'un champ multiligne deviennent des espaces. Pour lire volontairement les placeholders d'un champ, activez [`enable-placeholders`](#enable-placeholders) sur le bouton.
+</CalloutDescription>
+
+</CalloutContainer>
+
+zMenu vérifie aussi ce que le client envoie. Un clic dont les valeurs n'ont pas pu être envoyées par le dialogue (une option absente de la liste, un nombre hors du curseur ou hors de ses pas, un texte plus long que `max-length` ou avec des retours à la ligne dans un champ d'une ligne, une valeur manquante) est ignoré et journalisé, donc un client modifié ne peut pas choisir ce qui ne lui a pas été proposé.
 
 ---
 
 ## Boutons dynamiques
 
-Les boutons dynamiques generent plusieurs sections de corps ou saisies a partir d'un seul modele, repete sur une plage numerique. Ils sont utiles lorsque le nombre d'elements depend de donnees (un placeholder) ou lorsque vous devriez autrement copier/coller le meme bloc de nombreuses fois.
+Les boutons dynamiques répètent une section du corps ou un champ sur une plage de nombres. Utilisez-les quand le nombre d'éléments dépend d'un placeholder, ou pour éviter de copier le même bloc.
 
-Les deux types dynamiques partagent ces options :
+| Option  | Type    | Description                                     |
+|---------|---------|-------------------------------------------------|
+| `start` | Entier  | Premier index, inclus. Accepte les placeholders. |
+| `end`   | Entier  | Dernier index, inclus. Accepte les placeholders. |
 
-| Option  | Type    | Description                                   |
-|---------|---------|-----------------------------------------------|
-| `start` | Integer | Premier index, inclus. Compatible placeholders. |
-| `end`   | Integer | Dernier index, inclus. Compatible placeholders.  |
-
-A l'interieur du modele repete, le placeholder `%index%` est remplace par le numero de l'iteration en cours.
+Dans le modèle, `%index%` est le nombre en cours.
 
 ### dialog-dynamic-body-button
 
-Place dans la section `body:`. Repete un element `body:` (par ex. `dialog_plain_message`, `dialog_item`).
+Dans la section `body:`. Répète l'élément `body:`.
 
 ```yaml
 body:
@@ -264,228 +388,196 @@ body:
     body:
       type: dialog_plain_message
       messages:
-        - "&eThis is body section #%index%"
+        - "<yellow>This is body section #%index%"
       width: 300
 ```
 
 ### dialog-dynamic-input-button
 
-Place dans la section `inputs:`. Repete un element `input:` (par ex. `dialog_text`, `dialog_boolean`). Chaque saisie generee a pour cle `<button-name>_<index>`, de sorte que sa valeur soumise est disponible via le placeholder `%<button-name>_<index>%`.
+Dans la section `inputs:`. Répète l'élément `input:`. Chaque champ est nommé `<nom du bouton>_<index>`, sa valeur est donc `%<nom du bouton>_<index>%`.
 
 ```yaml
 inputs:
-  # Si le joueur tape "Hello" dans le premier champ, %my_input_1% vaudra "Hello"
+  # If the player types "Hello" in the first field, %my_input_1% is "Hello"
   my_input:
     type: dialog-dynamic-input-button
     start: 1
     end: 3
     input:
       type: dialog_text
-      label: "&6Enter value #%index%:"
+      label: "<gold>Enter value #%index%:"
       width: 300
       max-length: 50
 ```
 
-Consultez le fichier `dialogs/dynamic-dialog-example.yml` fourni pour un exemple complet.
+Voir le fichier fourni `dialogs/dynamic-dialog-example.yml` pour un exemple complet.
 
 ---
 
 ## Dialogue Notice
 
-Un dialogue informatif simple avec des saisies optionnelles.
+Un dialogue d'information avec un bouton, écrit dans la section `notice`. Le bouton exécute les `actions` du fichier.
 
 ```yaml
-name: "&6&lServer Rules"
-external_title: "Rules"
+name: "<gold><bold>Server Rules"
+external-title: "Rules"
 type: notice
-
-can-close-with-escape: true
-after-action: CLOSE
 
 body:
   rules:
-    type: plain_message
+    type: dialog_plain_message
     messages:
-      - "&c&lServer Rules"
+      - "<red><bold>Server Rules"
       - ""
-      - "&71. Be respectful to all players"
-      - "&72. No cheating or exploits"
-      - "&73. Follow staff instructions"
-      - "&74. Have fun!"
+      - "<gray>1. Be respectful to all players"
+      - "<gray>2. No cheating or exploits"
+      - "<gray>3. Have fun!"
     width: 350
 
 inputs:
   accept:
     type: dialog_boolean
-    label: "&eI agree to the rules"
-    text-true: "&a&lAccept"
-    text-false: "&c&lDecline"
+    label: "<yellow>I agree to the rules"
+
+notice:
+  label: "<green>Continue"
+  tooltip: "<gray>Click to continue"
+  width: 200
+
+actions:
+  1:
+    success:
+      - type: message
+        messages:
+          - "<green>Thanks! Accepted: %accept%"
 ```
+
+Le bouton notice est aussi celui sur lequel appuie Échap.
 
 ---
 
 ## Dialogue Confirmation
 
-Un dialogue avec des boutons Oui et Non.
+Un dialogue avec un bouton Oui et un bouton Non, écrits dans `confirmation.yes` et `confirmation.no`.
 
 ```yaml
-name: "&c&lConfirm Purchase"
-external_title: "Confirmation"
+name: "<red><bold>Confirm Purchase"
+external-title: "Confirmation"
 type: confirmation
-
-can-close-with-escape: true
-after-action: CLOSE
 
 body:
   message:
-    type: plain_message
+    type: dialog_plain_message
     messages:
-      - "&7Are you sure you want to purchase"
-      - "&6Diamond Sword &7for &a$500&7?"
+      - "<gray>Are you sure you want to buy"
+      - "<gold>Diamond Sword <gray>for <green>$500<gray>?"
     width: 300
 
 confirmation:
-  yes-text: "&a&lConfirm Purchase"
-  yes-tooltip: "Click to confirm"
-  yes-width: 200
-  no-text: "&c&lCancel"
-  no-tooltip: "Click to cancel"
-  no-width: 200
-
-yes-actions:
-  1:
-    success:
-      - type: console-command
-        commands:
-          - "give %player% diamond_sword 1"
-      - type: currency-withdraw
-        amount: 500
-      - type: message
-        messages:
-          - "&aPurchase successful!"
-
-no-actions:
-  1:
-    success:
-      - type: message
-        messages:
-          - "&7Purchase cancelled."
+  yes:
+    label: "<green><bold>Confirm Purchase"
+    tooltip: "Click to confirm"
+    width: 150
+    actions:
+      1:
+        success:
+          - type: console-command
+            commands:
+              - "give %player% diamond_sword 1"
+          - type: message
+            messages:
+              - "<green>Purchase successful!"
+  no:
+    label: "<red><bold>Cancel"
+    tooltip: "Click to cancel"
+    width: 150
+    actions:
+      1:
+        success:
+          - type: message
+            messages:
+              - "<gray>Purchase cancelled."
 ```
 
-### Options de confirmation
+Le bouton Non est aussi celui sur lequel appuie Échap.
 
-| Option | Description |
-|--------|-------------|
-| `yes-text` | Texte du bouton Oui |
-| `yes-tooltip` | Infobulle au survol du bouton Oui |
-| `yes-width` | Largeur du bouton Oui |
-| `no-text` | Texte du bouton Non |
-| `no-tooltip` | Infobulle au survol du bouton Non |
-| `no-width` | Largeur du bouton Non |
+<CalloutContainer type="info">
+
+<CalloutTitle>Ancienne écriture</CalloutTitle>
+
+<CalloutDescription>
+Les clés à plat fonctionnent toujours : `confirmation.yes-text`, `yes-tooltip`, `yes-width`, `no-text`… ainsi que les sections `yes-actions` / `no-actions` à la racine du fichier.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ---
 
 ## Dialogue Multi-Action
 
-Un dialogue avec plusieurs boutons d'action disposes en grille.
+Plusieurs boutons en grille, écrits dans `multi-actions`.
 
 ```yaml
-name: "&6&lTeleport Menu"
-external_title: "Teleport"
+name: "<gold><bold>Teleport Menu"
+external-title: "Teleport"
 type: multi_action
 
-can-close-with-escape: true
-after-action: CLOSE
 number-of-columns: 2
 
 body:
   header:
-    type: plain_message
+    type: dialog_plain_message
     messages:
-      - "&7Select a destination:"
+      - "<gray>Select a destination:"
     width: 300
 
 multi-actions:
   spawn:
-    text: "&a&lSpawn"
-    tooltip: "&7Teleport to spawn"
+    label: "<green><bold>Spawn"
+    tooltip: "<gray>Teleport to spawn"
     width: 150
     actions:
       1:
         success:
-          - type: close
           - type: player-command
             commands:
               - "spawn"
-          - type: message
-            messages:
-              - "&aTeleporting to spawn..."
-
   shop:
-    text: "&e&lShop"
-    tooltip: "&7Visit the shop"
+    label: "<yellow><bold>Shop"
+    tooltip: "<gray>Visit the shop"
     width: 150
     actions:
       1:
         success:
-          - type: close
           - type: player-command
             commands:
               - "warp shop"
 
-  pvp:
-    text: "&c&lPvP Arena"
-    tooltip: "&7Enter the PvP arena"
-    width: 150
-    actions:
-      1:
-        success:
-          - type: close
-          - type: player-command
-            commands:
-              - "warp pvp"
-
-  home:
-    text: "&b&lHome"
-    tooltip: "&7Teleport home"
-    width: 150
-    actions:
-      1:
-        success:
-          - type: close
-          - type: player-command
-            commands:
-              - "home"
+exit-button:
+  label: "<gray>Close"
+  width: 150
 ```
 
-### Options Multi-Action
-
-| Option | Description |
-|--------|-------------|
-| `number-of-columns` | Nombre de boutons par ligne |
-| `multi-actions` | Map des boutons d'action |
-| `text` | Texte du bouton |
-| `tooltip` | Infobulle du bouton |
-| `width` | Largeur du bouton |
-| `actions` | Actions executees au clic |
+| Option | Par défaut | Description |
+|--------|------------|-------------|
+| `number-of-columns` | `3` | Nombre de boutons par ligne |
+| `multi-actions` | - | Les boutons (au moins un) |
+| `exit-button` | aucun | Bouton facultatif en bas, sur lequel appuie aussi Échap |
 
 ---
 
 ## Dialogue Server Links
 
-Affiche les liens du serveur sous forme de boutons cliquables.
+Affiche les liens du serveur sous forme de boutons cliquables. La section `server-links` définit le bouton de sortie.
 
 ```yaml
-name: "&6&lServer Links"
-external_title: "Links"
+name: "<gold><bold>Server Links"
+external-title: "Links"
 type: server_links
 
-can-close-with-escape: true
-after-action: CLOSE
-
 server-links:
-  text: "&6&lUseful Links"
-  tooltip: "&7Click to open"
+  label: "<gold><bold>Close"
+  tooltip: "<gray>Back to the game"
   width: 300
   number-of-columns: 2
   actions:
@@ -493,107 +585,115 @@ server-links:
       success:
         - type: message
           messages:
-            - "&aLink opened!"
+            - "<green>See you soon!"
 ```
+
+`number-of-columns` (par défaut `1`) définit le nombre de liens par ligne.
 
 ---
 
 ## Liste de dialogues
 
-Un dialogue `dialog_list` est un hub : il affiche un bouton par dialogue liste sous `dialogs:`, chacun avec comme libelle le `external-title` de son dialogue (ou son nom s'il n'en a pas). Cliquer sur un bouton ouvre ce dialogue. Un exemple est genere dans `dialogs/dialog_list-dialog.yml`.
+Un dialogue `dialog_list` est un hub : il affiche un bouton par dialogue listé sous `dialogs:`, chacun avec l'`external-title` de son dialogue (ou son nom s'il n'en a pas). Un clic sur un bouton ouvre ce dialogue. Un exemple est généré dans `dialogs/dialog_list-dialog.yml`.
 
 ```yaml
-name: "&6&lServer Hub"
-external-title: "&6Server hub"
+name: "<gold><bold>Server Hub"
+external-title: "<gold>Server hub"
 type: dialog_list
-
-can-close-with-escape: true
-pause: false
-after-action: CLOSE
 
 number-of-columns: 2
 button-width: 150
 
 dialogs:
-  - "default-dialog"                     # dialogue zMenu, par nom de fichier ou nom
+  - "default-dialog"                       # zMenu dialog, by file name or name
   - "multi_action-dialog"
-  - dialog: "confirmation-dialog"        # idem, ecrit sous forme de map
-  - registry-key: "minecraft:server_links" # dialogue vanilla ou de datapack
+  - dialog: "confirmation-dialog"          # same, written as a map
+  - registry-key: "minecraft:server_links" # vanilla or datapack dialog
 
 back-button:
   enabled: true
-  label: "&7« Back"
-  tooltip: "&7Return to the server hub"
+  label: "<gray>« Back"
+  tooltip: "<gray>Return to the server hub"
   width: 150
 
 exit-button:
-  label: "&cClose"
-  tooltip: "&7Close the server hub"
+  label: "<red>Close"
+  tooltip: "<gray>Close the server hub"
   width: 150
   actions:
     1:
       success:
         - type: message
           messages:
-            - "&7See you soon!"
+            - "<gray>See you soon!"
 
 body:
   welcome:
     type: dialog_plain_message
     messages:
-      - "&7Welcome &f%player_name%&7, pick a section below."
+      - "<gray>Welcome <white>%player_name%<gray>, pick a section below."
     width: 300
 ```
 
 ### Options de la liste de dialogues
 
-| Option | Type | Defaut | Description |
-|--------|------|--------|-------------|
-| `dialogs` | Liste | - | Les dialogues a lister. Chaque entree est un nom de dialogue zMenu (`nom` ou `plugin:nom`, aussi ecrit `dialog: <nom>`), ou un dialogue vanilla/datapack ecrit `registry-key: <namespace:cle>` |
+| Option | Type | Par défaut | Description |
+|--------|------|------------|-------------|
+| `dialogs` | Liste | - | Les dialogues à lister. Chaque entrée est un nom de dialogue zMenu (`nom` ou `plugin:nom`, aussi écrit `dialog: <nom>`), ou un dialogue vanilla/datapack écrit `registry-key: <namespace:clé>` |
 | `number-of-columns` | Entier | `2` | Nombre de boutons par ligne |
 | `button-width` | Entier | `150` | Largeur de chaque bouton (1-1024) |
-| `back-button.enabled` | Booleen | `true` | Ajoute un bouton retour aux dialogues listes |
-| `back-button.label` | Texte | `Back` | Libelle du bouton retour |
+| `back-button.enabled` | Booléen | `true` | Ajoute un bouton retour aux dialogues listés |
+| `back-button.label` | Texte | `Back` | Texte du bouton retour |
 | `back-button.tooltip` | Texte | vide | Infobulle du bouton retour |
 | `back-button.width` | Entier | `150` | Largeur du bouton retour (1-1024) |
-| `exit-button` | Section | aucun | Bouton optionnel en bas de la liste, aussi declenche par la touche Echap. Supporte `label`, `tooltip`, `width` et `actions` |
+| `exit-button` | Section | aucun | Bouton facultatif en bas de la liste, sur lequel appuie aussi Échap. Accepte `label`, `tooltip`, `width` et `actions` |
 
-**Bon a savoir :**
-- **Bouton retour** : le client ne revient pas a la liste quand un dialogue liste est ferme. Le bouton retour est ajoute aux dialogues listes qui n'ont pas leur propre bouton de sortie (`multi_action`, `server_links` et `dialog_list`) pour que les joueurs puissent revenir. Les dialogues `notice` et `confirmation` n'ont pas d'emplacement de sortie et restent inchanges. Pour ecrire votre propre bouton retour, donnez au dialogue un `exit-button` avec l'action [`dialog`](./buttons/actions#dialog).
-- **Prerequis** : les dialogues listes dont le joueur ne remplit pas l'`open-requirement` sont masques. Le prerequis est verifie a l'ouverture de la liste, car le client ouvre les dialogues listes lui-meme, sans demander au serveur.
-- **Imbrication** : une liste peut contenir d'autres listes. La profondeur maximale est definie par [`dialog-list-max-depth`](./config-yml#dialog-list-max-depth) dans `config.yml` (`4` par defaut).
+**Bon à savoir :**
+- **Bouton retour** : le client ne revient pas à la liste quand un dialogue listé est fermé. Le bouton retour est ajouté aux dialogues listés qui n'ont pas leur propre bouton de sortie (`multi_action`, `server_links` et `dialog_list`). Les dialogues `notice` et `confirmation` n'ont pas d'emplacement de sortie et restent inchangés. Pour écrire votre propre bouton retour, donnez au dialogue un `exit-button` avec l'action [`dialog`](./buttons/actions#dialog).
+- **Conditions** : les dialogues listés dont le joueur ne remplit pas l'`open-requirement` sont masqués. La condition est vérifiée à l'ouverture de la liste, car le client ouvre les dialogues listés de lui-même.
+- **Imbrication** : une liste peut contenir d'autres listes. La profondeur est réglée par [`dialog-list-max-depth`](./config-yml#dialog-list-max-depth) dans `config.yml` (par défaut `4`).
 
 ---
 
 ## Options des boutons d'action
 
-Les boutons d'action — les boutons Oui/Non d'une `confirmation`, un bouton de `notice`, chaque entree d'un `multi_action`, et le bouton de sortie de `server_links` — partagent un ensemble commun d'options.
+Chaque bouton (`notice`, `confirmation.yes` / `confirmation.no`, chaque entrée de `multi-actions`, `exit-button`, `server-links`) accepte ces options :
+
+| Option | Par défaut | Description |
+|--------|------------|-------------|
+| `label` | vide | Texte du bouton (`text` est aussi accepté) |
+| `tooltip` | vide | Texte affiché au survol |
+| `width` | `100` | Largeur du bouton |
+| `type` | `custom-click` | Ce que fait un clic, voir ci-dessous |
+| `actions` | - | Les actions exécutées par un bouton `custom-click` |
+
+Les textes et infobulles lisent PlaceholderAPI et les placeholders propres au dialogue (valeurs des champs, `%open_<clé>%`…).
 
 ### type
 
-Le type d'action effectuee lorsque le bouton est clique.
+| Valeur         | Description |
+|----------------|-------------|
+| `custom-click` | *(par défaut)* Exécute les `actions` zMenu du bouton. |
+| `static`       | Exécute une action du client (voir `static-type`), sans passer par le serveur. |
 
-| Valeur          | Description                                                                   |
-|----------------|-------------------------------------------------------------------------------|
-| `custom-click` | *(par defaut)* Execute les `actions:` zMenu definies sur le bouton.           |
-| `static`       | Execute une action native du client (voir `static-type` ci-dessous), sans aller-retour serveur. |
+Les `actions` d'un bouton s'écrivent comme une [condition](./requirements) : des blocs numérotés avec `requirements`, `success` et `deny`. Quand un bouton n'en a pas, zMenu lit `<bouton>-actions` (`yes-actions`), puis la section `actions` à la racine du fichier.
 
 ### static-type
 
-Utilise uniquement lorsque `type: static`. L'action native du client a effectuer.
+Uniquement avec `type: static`.
 
-| `static-type`       | Champ requis | Description                          |
-|---------------------|----------------|--------------------------------------|
-| `OPEN_URL`          | `url`          | Ouvre une URL dans le navigateur du joueur |
-| `OPEN_FILE`         | `file`         | Ouvre un fichier local               |
-| `RUN_COMMAND`       | `command`      | Execute une commande en tant que joueur |
-| `SUGGEST_COMMAND`   | `command`      | Pre-remplit la zone de chat avec une commande |
-| `COPY_TO_CLIPBOARD` | `text`         | Copie du texte dans le presse-papiers |
+| `static-type`       | Champ requis | Description                                |
+|---------------------|--------------|--------------------------------------------|
+| `OPEN_URL`          | `url`        | Ouvre une URL dans le navigateur du joueur |
+| `OPEN_FILE`         | `file`       | Ouvre un fichier local                     |
+| `RUN_COMMAND`       | `command`    | Exécute une commande en tant que joueur    |
+| `SUGGEST_COMMAND`   | `command`    | Pré-remplit le chat avec une commande      |
+| `COPY_TO_CLIPBOARD` | `text`       | Copie un texte dans le presse-papiers      |
 
 ```yaml
 multi-actions:
   website:
-    text: "&bOur Website"
+    label: "<aqua>Our Website"
     type: static
     static-type: OPEN_URL
     url: "https://example.com"
@@ -601,7 +701,7 @@ multi-actions:
 
 ### usage-limit
 
-Nombre maximum de fois que le bouton peut etre active (par defaut : illimite).
+Nombre de clics autorisés sur le bouton (illimité par défaut).
 
 ```yaml
 usage-limit: 1
@@ -609,10 +709,10 @@ usage-limit: 1
 
 ### duration-limit
 
-Un temps de recharge entre les activations. Soit un simple nombre (secondes), soit une section avec une unite de temps :
+Durée pendant laquelle le bouton fonctionne après l'ouverture du dialogue. Un nombre de secondes, ou une section avec une unité. Sans lui, un bouton fonctionne pendant 12 heures.
 
 ```yaml
-duration-limit: 5          # 5 secondes
+duration-limit: 30         # 30 seconds
 ```
 
 ```yaml
@@ -621,27 +721,40 @@ duration-limit:
   type: MINUTES            # SECONDS, MILLISECONDS, MINUTES, HOURS, ...
 ```
 
-### enable-placeholders
+<CalloutContainer type="warning">
 
-Active l'interpretation des placeholders pour le bouton. Accepte un booleen, ou une section pour l'activer par cle.
-
-<CalloutContainer type="info">
-
-<CalloutTitle>Compatibilite ascendante</CalloutTitle>
+<CalloutTitle>Boutons qui donnent quelque chose</CalloutTitle>
 
 <CalloutDescription>
-La forme imbriquee (`<key>.label`, `<key>.tooltip`, `<key>.width`, `<key>.actions`, `<key>.type`) est la nouvelle disposition canonique, mais les anciennes cles plates (`yes-text`, `notice.text`, `multi-actions.<key>.text`, ...) fonctionnent toujours, de sorte que les fichiers de dialogue existants n'ont pas besoin d'etre reecrits.
+Les boutons cessent de fonctionner quand le dialogue est fermé par un bouton, quand un menu ou un autre dialogue s'ouvre, et après `/zm reload`. Un dialogue fermé avec Échap n'est pas vu par le serveur : ses boutons continuent de fonctionner jusqu'à la fin de leur `duration-limit` ou l'ouverture d'un autre dialogue. Donnez aux boutons qui accordent quelque chose un `usage-limit` ou un `duration-limit` court.
 </CalloutDescription>
 
 </CalloutContainer>
+
+### enable-placeholders
+
+Lit les placeholders dans les valeurs tapées par les joueurs. `true` pour tous les champs, ou une section pour choisir champ par champ. Désactivé par défaut : les valeurs sont brutes (voir [Ce que tapent les joueurs](#ce-que-tapent-les-joueurs)).
+
+```yaml
+enable-placeholders:
+  feedback: true
+```
 
 ---
 
 ## Ouvrir des dialogues
 
-### Depuis les actions de bouton
+### Avec une commande
 
-Utilisez le type d'action `dialog` dans les boutons d'inventaire :
+```
+/zm dialog open <dialog> [player] [display-message]
+```
+
+Permission `zmenu.open.dialog`. `/zm dialogs` et `/zm d` fonctionnent aussi. `<dialog>` est un nom de dialogue (`plugin:nom` pour un dialogue d'un autre plugin). Le joueur doit être en ligne. `display-message` (par défaut `true`) envoie le message « dialogue ouvert ». Autres commandes : `/zm dialog reload` (`zmenu.reload.dialog`) et `/zm dialog canvas [player]` (`zmenu.dialog.canvas`, voir [Canvas de dialogue](./dialog-canvas#vérifier-les-canvas)).
+
+### Depuis un bouton
+
+Utilisez l'action [`dialog`](./buttons/actions#dialog) :
 
 ```yaml
 items:
@@ -649,15 +762,35 @@ items:
     slot: 13
     item:
       material: BOOK
-      name: "&6Open Dialog"
+      name: "<gold>Open Dialog"
     actions:
       - type: dialog
         dialog: "welcome"
 ```
 
-### Avec des arguments
+### Valeurs pour une ouverture
 
-Passez des arguments au dialogue :
+<CalloutContainer type="info">
+
+<CalloutTitle>Nouveau en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Les actions `dialog` et `inventory` acceptent `data:`, des valeurs qui n'appartiennent qu'à cette ouverture. Le dialogue les lit sous la forme `%open_<clé>%` dans son canvas, son corps, ses champs et ses boutons.
+</CalloutDescription>
+
+</CalloutContainer>
+
+```yaml
+actions:
+  - type: dialog
+    dialog: "player-profile"
+    data:
+      target: "%player_name%"
+```
+
+Dans le dialogue, `%open_target%` donne le nom. Ces valeurs sont affichées telles quelles : jamais lues comme des couleurs, des balises MiniMessage ou des placeholders, donc un nom de home ou de joueur y est sans risque. Elles restent après les clics et rafraîchissements du canvas, et `back` redonne à un menu les valeurs avec lesquelles il a été ouvert. Hors du dialogue, `%zmenu_open_<clé>%` les lit pour le menu que voit le joueur.
+
+Contrairement à `data`, `arguments` définit des valeurs du joueur pour tous les menus (`%zmenu_argument_<nom>%`) :
 
 ```yaml
 actions:
@@ -668,9 +801,7 @@ actions:
       - "500"
 ```
 
-### Depuis un plugin externe
-
-Ouvrez un dialogue depuis un autre plugin :
+### Depuis un autre plugin
 
 ```yaml
 actions:
@@ -679,138 +810,125 @@ actions:
     plugin: "MyPlugin"
 ```
 
+Les plugins peuvent aussi fournir des dialogues écrits en code et réagir aux clics en Java : voir les [pages développeur](../development/api-dialogs).
+
+### Revenir en arrière
+
+Dans un dialogue, l'action `back` revient au menu depuis lequel il a été ouvert, et `close` ferme le dialogue. `refresh`, `refresh-slot` et `set-item` ne font rien dans un dialogue.
+
 ---
 
 ## Exemples complets
 
-### Formulaire de retour
+### Formulaire d'avis
 
 ```yaml
-name: "&6&lFeedback Form"
-external_title: "Share Your Feedback"
+name: "<gold><bold>Feedback Form"
+external-title: "Share Your Feedback"
 type: notice
-
-can-close-with-escape: true
-after-action: CLOSE
 
 body:
   header:
-    type: plain_message
+    type: dialog_plain_message
     messages:
-      - "&6&lWe Value Your Feedback!"
+      - "<gold><bold>We Value Your Feedback!"
       - ""
-      - "&7Please share your thoughts about the server."
+      - "<gray>Please share your thoughts about the server."
     width: 400
 
 inputs:
   rating:
     type: dialog_single_option
-    label: "&eHow would you rate your experience?"
+    label: "<yellow>How would you rate your experience?"
     options:
       excellent:
         id: "5"
-        display: "&a⭐⭐⭐⭐⭐ Excellent"
+        display: "<green>Excellent"
       good:
         id: "4"
-        display: "&e⭐⭐⭐⭐ Good"
+        display: "<yellow>Good"
       average:
         id: "3"
-        display: "&6⭐⭐⭐ Average"
+        display: "<gold>Average"
       poor:
         id: "2"
-        display: "&c⭐⭐ Poor"
-
+        display: "<red>Poor"
   comments:
     type: dialog_text
-    label: "&7Additional comments:"
+    label: "<gray>Additional comments:"
     width: 400
     max-length: 500
     multiline:
       max-lines: 5
+      height: 100
 
-  subscribe:
-    type: dialog_boolean
-    label: "&eReceive updates about new features?"
-    text-true: "&aYes, keep me updated!"
-    text-false: "&7No thanks"
+notice:
+  label: "<green>Send"
+  width: 200
+
+actions:
+  1:
+    success:
+      - type: console-command
+        commands:
+          - "say %player% rated the server %rating%/5: %comments%"
 ```
 
-### Selection de kit
+### Choix de kit
 
 ```yaml
-name: "&6&lSelect Your Kit"
-external_title: "Kit Selection"
+name: "<gold><bold>Select Your Kit"
+external-title: "Kit Selection"
 type: multi_action
 
 can-close-with-escape: false
-after-action: CLOSE
 number-of-columns: 3
 
 body:
   info:
-    type: plain_message
+    type: dialog_plain_message
     messages:
-      - "&7Choose your starting kit wisely!"
-      - "&7This cannot be changed later."
+      - "<gray>Choose your starting kit wisely!"
     width: 400
 
 multi-actions:
   warrior:
-    text: "&c&lWarrior"
-    tooltip: "&7Iron armor and sword"
+    label: "<red><bold>Warrior"
+    tooltip: "<gray>Iron armor and sword"
     width: 120
+    usage-limit: 1
     actions:
       1:
         success:
           - type: console-command
             commands:
               - "kit warrior %player%"
-          - type: message
-            messages:
-              - "&aYou selected the Warrior kit!"
-
   archer:
-    text: "&a&lArcher"
-    tooltip: "&7Leather armor and bow"
+    label: "<green><bold>Archer"
+    tooltip: "<gray>Leather armor and bow"
     width: 120
+    usage-limit: 1
     actions:
       1:
         success:
           - type: console-command
             commands:
               - "kit archer %player%"
-          - type: message
-            messages:
-              - "&aYou selected the Archer kit!"
-
-  mage:
-    text: "&5&lMage"
-    tooltip: "&7Robes and magic items"
-    width: 120
-    actions:
-      1:
-        success:
-          - type: console-command
-            commands:
-              - "kit mage %player%"
-          - type: message
-            messages:
-              - "&aYou selected the Mage kit!"
 ```
 
 ---
 
 ## Bonnes pratiques
 
-1. **Gardez les dialogues cibles** - Un seul objectif par dialogue
-2. **Utilisez des labels clairs** - Rendez les saisies faciles a comprendre
-3. **Fournissez des infobulles** - Aidez les joueurs a comprendre les actions des boutons
-4. **Testez sur la version cible** - Assurez-vous que Paper 1.21.4+ et PacketEvents sont installes
-5. **Gerez tous les cas** - Definissez des actions pour tous les choix possibles
-6. **Utilisez les types appropries** - Choisissez le bon type de dialogue pour votre cas d'usage
+1. **Un objectif par dialogue**.
+2. **Des textes clairs** pour que les champs soient faciles à comprendre.
+3. **Limitez les boutons qui récompensent** avec `usage-limit` ou `duration-limit`.
+4. **Définissez un `fallback-inventory`** pour les joueurs sur d'anciens clients.
+5. **Prévoyez des actions pour chaque issue**, y compris des `close-actions` si besoin.
 
-## Prochaines etapes
+## Prochaines étapes
 
-- Decouvrez les [Actions](./buttons/actions) pour les comportements des boutons de dialogue
-- Configurez les [Exigences](./buttons/button#requirements) pour l'acces conditionnel aux dialogues
-- Consultez les [Inventaires](./inventories/inventory) pour les alternatives de menu traditionnelles
+- [Canvas de dialogue](./dialog-canvas) : images, boutons et widgets dans un dialogue
+- [Actions](./buttons/actions) pour le comportement des boutons
+- [Conditions](./requirements)
+- [Inventaires](./inventories/inventory) pour les menus classiques

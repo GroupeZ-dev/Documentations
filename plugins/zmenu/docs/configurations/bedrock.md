@@ -12,14 +12,14 @@ Bedrock Forms allow you to display native Bedrock Edition UI forms to players co
 <CalloutTitle>Requirements</CalloutTitle>
 
 <CalloutDescription>
-Bedrock Forms require **Geyser** or **Floodgate** to be installed on your server. zMenu uses the [Floodgate API](https://wiki.geysermc.org/floodgate/) to detect Bedrock players and send forms.
+Bedrock Forms require **Floodgate** on your server (with Geyser on the server or the proxy). zMenu uses the [Floodgate API](https://wiki.geysermc.org/floodgate/) to detect Bedrock players and send forms. With Geyser alone, Bedrock forms are turned off and zMenu logs a warning.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ## File Location
 
-Bedrock forms are stored in the `plugins/zMenu/bedrock/` folder. Each YAML file represents one form.
+Bedrock forms are stored in the `plugins/zMenu/bedrock/` folder, sub folders included. Each YAML file represents one form. Two forms with the same file name in different sub folders both load, and a form file that cannot be read on reload keeps its previous version.
 
 ```
 plugins/zMenu/bedrock/
@@ -89,11 +89,19 @@ buttons:
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `text` | String | Yes | The button label displayed to the player |
-| `image-type` | String | No | Type of image: `URL` (web image) or `PATH` (resource pack texture path) |
-| `image-value` | String | No | The image URL or texture path |
+| `image-type` | String | No | Type of image: `URL` (web image), `PATH` (resource pack texture path) or `NONE` (default). Accepts a placeholder |
+| `image-value` | String | No | The image URL or texture path. Accepts placeholders |
 | `click-requirement` | Section | No | Requirements and actions executed when the button is clicked |
+| `view-requirement` | Section | No | Hides the button from players who do not meet it |
 
 The placeholder `%content%` is available in click actions and contains the form's content text.
+
+`image-type` can come from a placeholder, resolved for each player when the form opens. An invalid result gives `NONE` (no image):
+
+```yaml
+image-type: "%my_plugin_image_type%"   # gives URL, PATH or NONE
+image-value: "https://example.com/%player_name%.png"
+```
 
 ---
 
@@ -141,7 +149,7 @@ buttons:
 <CalloutContainer type="info">
 
 <CalloutDescription>
-A modal form must have exactly 2 buttons. If fewer than 2 are defined, the form will fail to load. If more than 2 are defined, only the first two will be used.
+A modal form must have exactly 2 buttons. If fewer than 2 are defined, the form will fail to load. If more than 2 are defined, only the first two will be used. A button hidden by its `view-requirement` is shown empty and does nothing.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -171,7 +179,7 @@ buttons:
   text:
     type: bedrock_text
     text: "Share your thoughts about our server:"
-    default-value: "This server is amazing because..."
+    placeholder: "This server is amazing because..."
   # Toggle (on/off)
   toggle:
     type: bedrock_toggle
@@ -233,8 +241,21 @@ A text input field where the player can type freely. Also accepts the alias `bed
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `text` | String | Yes | The label/placeholder text |
-| `default-value` | String | No | Pre-filled default text |
+| `text` | String | Yes | The label above the box |
+| `placeholder` | String | No | The grey hint shown while the box is empty |
+| `default-value` | String | No | The text the box starts with. Accepts placeholders |
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`default-value` used to show as the grey hint of an empty box. It now fills the box. For a hint, use the new `placeholder` key.
+</CalloutDescription>
+
+</CalloutContainer>
+
+What a player types is raw: it is shown exactly as typed in messages and menus, and its colour codes, MiniMessage tags and placeholders are never read.
 
 ---
 
@@ -245,7 +266,7 @@ An on/off toggle switch.
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `text` | String | Yes | The toggle label |
-| `initial-value` | Boolean | No | Default state (`true` or `false`, defaults to `true`) |
+| `initial-value` | Boolean | No | Default state (`true` or `false`, defaults to `true`). Accepts a placeholder |
 
 ---
 
@@ -279,6 +300,18 @@ A numeric slider.
 | `end` | Number | No | Maximum value (default: `100`) |
 | `step` | Number | No | Step increment (default: `1`) |
 | `initial-value` | Number | No | Default value (defaults to midpoint between start and end) |
+
+`start`, `end`, `step` and `initial-value` accept placeholders, resolved for each player when the form opens. An invalid result falls back to the default.
+
+```yaml
+slider:
+  type: bedrock_slider
+  text: "How many levels do you spend?"
+  start: 1
+  end: "%player_level%"
+  step: 1
+  initial-value: 1
+```
 
 ### Custom Form Placeholders
 
@@ -434,6 +467,27 @@ close-actions:
 
 ---
 
+### settings
+
+<CalloutContainer type="info">
+
+<CalloutTitle>New in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Forms read a `settings` section with the settings that apply to them. Today that is only `enable-toast` (run the `toast` actions of the form). Any other key makes the form fail to load.
+</CalloutDescription>
+
+</CalloutContainer>
+
+```yaml
+settings:
+  enable-toast: false
+```
+
+Without it, the value of `config.yml` is used.
+
+---
+
 ### target-player-name-placeholder
 
 Define a custom placeholder for the target player name, useful when opening the form for another player.
@@ -494,7 +548,7 @@ inventory-replacement:
 | `/zm bedrock open <name> [player] [display message]` | `zmenu.open.bedrock` | Open a Bedrock form |
 | `/zm bedrock reload` | `zmenu.reload.bedrock` | Reload all Bedrock form files |
 
-The `<name>` argument accepts the format `pluginName:formName` or just `formName`.
+`/zm b` works too. The `<name>` argument accepts the format `pluginName:formName` or just `formName`. The player must be online: otherwise the command says so instead of opening the form for the sender.
 
 **Examples:**
 ```
@@ -547,6 +601,8 @@ actions:
 | `bedrock` | String | Name of the Bedrock form file (without `.yml`) |
 | `plugin` | String | Plugin name if using an external form |
 | `arguments` | List | Arguments to pass |
+
+In a form, the `close` action closes it and `back` returns to the menu it was opened from. `refresh`, `refresh-slot` and `set-item` do nothing there.
 
 ---
 

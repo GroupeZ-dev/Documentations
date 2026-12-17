@@ -14,7 +14,17 @@ hot-reload:
   delay-milliseconds: 500
 ```
 
-Then run `/zm reload config` once (or `/zm reload`) to start watching. From now on, you never need `/zm reload` for your inventories again.
+Then run `/zm reload config` once (or `/zm reload`) to start watching, or turn it on with `/zm settings`, where it starts at once. From now on, you never need `/zm reload` for your inventories again.
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Requires zMenu+</CalloutTitle>
+
+<CalloutDescription>
+The hot reload is a [zMenu+](./zmenu-plus) feature. Without zMenu+ on the server, `hot-reload.enable: true` does nothing and the console logs `zMenuPlus is not active, hot-reload will not be enabled`.
+</CalloutDescription>
+
+</CalloutContainer>
 
 <CalloutContainer type="info">
 
@@ -64,7 +74,7 @@ A file that cannot be loaded (YAML syntax error, unknown button type, invalid si
 | `enable` | `false` | Enables the hot reload |
 | `delay-milliseconds` | `500` | Time to wait after the last change of a file before reloading it |
 
-Enabling or disabling the option takes effect after `/zm reload` or `/zm reload config`, or within two seconds when changed from the in-game configuration dialog.
+Enabling or disabling the option takes effect after `/zm reload` or `/zm reload config`, or at once when you change it with `/zm settings` (in game or with `/zm settings set zmenu hot-reload.enable true`).
 
 <CalloutContainer type="info">
 
@@ -91,7 +101,7 @@ With [`enable-debug`](./configurations/config-yml#enable-debug) set to `true`, e
 ## Troubleshooting
 
 **Nothing happens when I save a file**
-1. Check that the `Inventory hot reload enabled` line appears at startup or after `/zm reload`.
+1. Check that the `Inventory hot reload enabled` line appears at startup or after `/zm reload`. If the console says `zMenuPlus is not active`, install [zMenu+](./zmenu-plus).
 2. Check that the file is in `inventories/` and not loaded through `specify-path-menus`.
 3. Enable `enable-debug` to see whether the change is detected.
 

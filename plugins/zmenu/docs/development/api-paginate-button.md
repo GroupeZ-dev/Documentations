@@ -1,480 +1,360 @@
 ---
-title: Paginate Button
-description: Creating paginated button lists in zMenu
+title: Paginated Buttons
+description: Show a list over several pages of a zMenu 1.2.0.0 menu with PaginateButton, or with a pagination of its own with GenericPaginationButton.
 ---
 
-# Paginate Button
+# Paginated Buttons
 
-Learn how to create buttons that display paginated lists of items using the `PaginateButton` class.
+A paginated button draws a list (players, warps, quests…) in its slots, one page at a time. zMenu offers two ways:
 
-## Overview
+| Class | Pages | Navigation |
+|---|---|---|
+| `PaginateButton` | the pages of the menu: page 2 of the menu shows the second part of the list | `next`, `previous`, `jump` buttons |
+| `GenericPaginationButton<T>` | its own page, kept per player and per context id, while the menu stays on the same page | `pagination_next`, `pagination_previous` buttons |
 
-`PaginateButton` is an abstract class that simplifies the creation of buttons displaying paginated content. It automatically handles:
-- Slot distribution across multiple slots
-- Page calculation based on available slots
-- Navigation between pages with PREVIOUS/NEXT buttons
+Read [Custom Buttons](./api-buttons) first: a paginated button is a `Button` with a `ButtonLoader`, registered in `Registries.BUTTON`.
 
-## Basic Structure
+<CalloutContainer type="info">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`onRender` and `paginate` take a `MenuView` (`fr.maxlego08.menu.api.menu.view`) instead of an `InventoryEngine`, `Pagination` moved to `api.menu.view`, and `PaginationManager#getMenuPage`/`getMenuMaxPage` are replaced by the player's `MenuSession`. See [Migrating to 1.2.0.0](./api-migration).
+</CalloutDescription>
+
+</CalloutContainer>
+
+## `PaginateButton`: the pages of the menu
+
+`fr.maxlego08.menu.api.button.PaginateButton` extends `Button`. It is permanent (`isPermanent()` returns `true`) and has a special render (`hasSpecialRender()` returns `true`), so zMenu calls `onRender` on every page instead of drawing one item. You write two methods:
+
+| Method | What it does |
+|---|---|
+| `getPaginationSize(Player)` | the number of elements in the list for this player |
+| `onRender(Player, MenuView)` | draws the elements of the current page |
+
+In `onRender`, the `paginate` helper of `Button` does the slicing:
 
 ```java
+protected <T> void paginate(List<T> elements, MenuView inventory, BiConsumer<Integer, T> consumer)
+```
+
+It takes the page of the view (`inventory.getPage()`, starting at 1), cuts the list into pages as long as the button has slots, and calls the consumer with each slot of the button and the element to draw there. Draw it with `inventory.addItem(slot, item)`, which returns a `PlacedItem` for the click handlers (`setClick`, `setLeftClick`, `setRightClick`, `setMiddleClick`…). Clicks in the menu are already cancelled.
+
+### How pages and the max page are computed
+
+When the menu opens, zMenu computes its max page:
+
+1. each button gives its page (from its `page` or its slot);
+2. the `PaginateButton` with the largest `getPaginationSize(player)` gives `ceil(size / number of its slots)`;
+3. the max page is the largest of these, at least 1.
+
+With 45 players and 21 slots, the menu has 3 pages: page 1 shows elements 1 to 21, page 2 elements 22 to 42, page 3 elements 43 to 45.
+
+The max page is computed again at each opening, so also when the player changes page (`next`, `previous`, `jump`, `MenuService#openPage`) or when the menu is reopened (`MenuService#reopen`). Read it with `inventory.getMaxPage()`, or `%maxPage%` / `%max-page%` in the menu; the current page is `%page%`. `getPaginationSize` is called at each opening: keep it cheap.
+
+<CalloutContainer type="tip">
+
+<CalloutTitle>Show something when the list is empty</CalloutTitle>
+
+<CalloutDescription>
+An empty list draws nothing. Return `true` from `hasPermission()` and `false` from `checkPermission(...)` when the list is empty: zMenu then draws the `else` button of the section.
+</CalloutDescription>
+
+</CalloutContainer>
+
+### The `Pagination` class
+
+`fr.maxlego08.menu.api.menu.view.Pagination<T>` cuts a list or the values of a map yourself, pages starting at 1: `paginate(list, size, page)` and `paginateReverse(list, size, page)` (the last elements first), with the same two methods for a `Map`. Use it when `paginate` does not fit, for example to show the newest elements first:
+
+```java
+List<Entry> page = new Pagination<Entry>().paginateReverse(entries, this.getSlots().size(), inventory.getPage());
+```
+
+## Complete example: online players
+
+A list of the other online players, as heads. A click teleports to the player.
+
+```java
+package com.example.players;
+
 import fr.maxlego08.menu.api.button.PaginateButton;
-import fr.maxlego08.menu.api.engine.InventoryEngine;
+import fr.maxlego08.menu.api.menu.view.MenuView;
+import fr.maxlego08.menu.api.text.Placeholders;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.Plugin;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
-public class MyPaginatedButton extends PaginateButton {
+import java.util.Comparator;
+import java.util.List;
 
-    private final MyPlugin plugin;
+public class OnlinePlayersButton extends PaginateButton {
 
-    public MyPaginatedButton(Plugin plugin) {
-        this.plugin = (MyPlugin) plugin;
+    private List<Player> players(Player viewer) {
+        return Bukkit.getOnlinePlayers().stream()
+                .map(Player.class::cast)
+                .filter(other -> !other.equals(viewer) && viewer.canSee(other))
+                .sorted(Comparator.comparing(Player::getName))
+                .toList();
     }
 
     @Override
-    public void onRender(Player player, InventoryEngine inventoryEngine) {
-        // Get your list of items
-        List<MyItem> items = getItems(player);
+    public int getPaginationSize(@NotNull Player player) {
+        return this.players(player).size();
+    }
 
-        // Use the paginate helper method
-        paginate(items, inventoryEngine, (slot, item) -> {
-            // Create the ItemStack for display
-            ItemStack itemStack = createDisplayItem(item);
+    @Override
+    public boolean hasPermission() {
+        return true;
+    }
 
-            // Add item to the inventory with click handler
-            inventoryEngine.addItem(slot, itemStack)
-                .setClick(event -> handleClick(player, item, event));
+    @Override
+    public boolean checkPermission(@NotNull Player player, @NotNull MenuView inventory, @NotNull Placeholders placeholders) {
+        return super.checkPermission(player, inventory, placeholders) && this.getPaginationSize(player) > 0;
+    }
+
+    @Override
+    public void onRender(@NotNull Player player, @NotNull MenuView inventory) {
+        this.paginate(this.players(player), inventory, (slot, target) -> {
+            Placeholders placeholders = new Placeholders();
+            placeholders.registerRaw("target_name", target.getName());
+            placeholders.register("target_world", target.getWorld().getName());
+
+            ItemStack item = this.buildAsOwner(player, target, placeholders);
+            inventory.addItem(this.isPlayerInventory(), slot, item).setClick(event -> {
+                if (!target.isOnline()) return;
+                player.closeInventory();
+                player.teleportAsync(target.getLocation());
+            });
         });
     }
-
-    @Override
-    public int getPaginationSize(Player player) {
-        // Return the total number of items to paginate
-        return getItems(player).size();
-    }
-
-    private List<MyItem> getItems(Player player) {
-        return plugin.getItemManager().getItems(player);
-    }
-
-    private ItemStack createDisplayItem(MyItem item) {
-        // Create and return the display ItemStack
-        return item.toItemStack();
-    }
-
-    private void handleClick(Player player, MyItem item, InventoryClickEvent event) {
-        // Handle the click event
-        player.sendMessage("You clicked on: " + item.getName());
-    }
 }
 ```
 
-## Key Methods
+`buildAsOwner` builds the item of the section with the placeholders and sets the head's owner: the section's item must be a `PLAYER_HEAD`. To build it without a head, use `this.getItemStack().build(player, false, placeholders)`. A player name is registered with `registerRaw`, so it is shown as written.
 
-### `onRender(Player, InventoryEngine)`
-
-Called when the inventory is rendered. Use this to populate items.
+The button has no keys of its own, so `NoneLoader` is enough (it uses the no-argument constructor):
 
 ```java
-@Override
-public void onRender(Player player, InventoryEngine inventoryEngine) {
-    List<MyItem> items = getMyItems(player);
-
-    paginate(items, inventoryEngine, (slot, item) -> {
-        ItemStack display = item.toItemStack();
-        inventoryEngine.addItem(slot, display)
-            .setClick(event -> processClick(player, item, event));
-    });
-}
+zMenu.registerAddon(this, context ->
+        context.registry(Registries.BUTTON).register(new NoneLoader(this, OnlinePlayersButton.class, "example_online_players")));
 ```
 
-### `getPaginationSize(Player)`
-
-Returns the total number of items for pagination calculations.
-
-```java
-@Override
-public int getPaginationSize(Player player) {
-    return getMyItems(player).size();
-}
-```
-
-### `paginate(List, InventoryEngine, BiConsumer)`
-
-Helper method that distributes items across available slots for the current page.
-
-```java
-paginate(items, inventoryEngine, (slot, item) -> {
-    // slot: the inventory slot to use
-    // item: the current item from your list
-});
-```
-
-### `getSlots()`
-
-Returns the list of slots configured for this button (from YAML configuration).
-
-```java
-List<Integer> availableSlots = getSlots();
-```
-
-## Registering the Button
-
-Use `NoneLoader` to register a paginate button:
-
-```java
-@Override
-public void onEnable() {
-    MenuPlugin menuPlugin = (MenuPlugin) Bukkit.getPluginManager().getPlugin("zMenu");
-
-    if (menuPlugin != null) {
-        ButtonManager buttonManager = menuPlugin.getButtonManager();
-
-        // Register with NoneLoader for buttons with only a Plugin constructor
-        buttonManager.register(new NoneLoader(this, MyPaginatedButton.class, "MY_PAGINATED_BUTTON"));
-    }
-}
-```
-
-## YAML Configuration
+In a menu file:
 
 ```yaml
-name: "&6My Paginated Menu (%page%/%max-page%)"
 size: 54
-
+name: "<gold>Players <gray>(%page%/%max-page%)"
 items:
-  myItems:
-    type: MY_PAGINATED_BUTTON
+  players:
+    type: example_online_players
     slots:
       - 10-16
       - 19-25
       - 28-34
-      - 37-43
-    # Optional: Display when no items
+    item:
+      material: PLAYER_HEAD
+      name: "<yellow>%target_name%"
+      lore:
+        - "<gray>World: %target_world%"
+        - ""
+        - "<yellow>Click to teleport"
     else:
-      slots:
-        - 22
+      slot: 22
       item:
         material: BARRIER
-        name: "&cNo items found"
-        lore:
-          - "&7There are no items to display."
-
-  # Navigation buttons
+        name: "<red>Nobody else is online"
   previous:
-    type: PREVIOUS
-    is-permanent: true
+    type: previous
     slot: 48
     item:
       material: ARROW
-      name: "&ePrevious Page"
-      lore:
-        - "&7Go to page %page-1%"
-
+      name: "<yellow>Previous page"
   next:
-    type: NEXT
-    is-permanent: true
+    type: next
     slot: 50
     item:
       material: ARROW
-      name: "&eNext Page"
-      lore:
-        - "&7Go to page %page+1%"
+      name: "<yellow>Next page"
 ```
 
-## Complete Example: Shop Items Button
+`next` and `previous` are permanent by default, and are only drawn when there is a page to go to.
 
-### ShopItemsButton.java
+## `GenericPaginationButton`: a pagination of its own
 
-```java
-package com.example.shop.buttons;
+`fr.maxlego08.menu.api.button.GenericPaginationButton<T>` pages a list without changing the page of the menu, so a menu can hold several lists, each with its own page. The page is stored by the `PaginationManager` (`MenuService#getPaginationManager()`) per player and per context id: it is kept when the menu is closed and opened again, until it is reset or the player quits.
 
-import fr.maxlego08.menu.api.button.PaginateButton;
-import fr.maxlego08.menu.api.engine.InventoryEngine;
-import fr.maxlego08.menu.api.utils.Placeholders;
-import com.example.shop.ShopPlugin;
-import com.example.shop.ShopItem;
-import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.plugin.Plugin;
+You write:
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Consumer;
+| Method | What it does |
+|---|---|
+| `getContextId(Player)` | the id of this pagination, shared with its `pagination_next` and `pagination_previous` buttons |
+| `getPaginationManager()` | zMenu's `PaginationManager` |
+| `getElements(Player)` | the list |
+| `getPaginationSize(Player)` | the number of elements |
+| `renderElement(Player, MenuView, int slot, T element, Placeholders)` | draws one element in one slot |
 
-public class ShopItemsButton extends PaginateButton {
+`onRender` is written for you (it is `final`): it reads the page, stores the max page in the `PaginationManager`, and calls `renderElement` for each element of the page with placeholders holding `page` (starting at 1) and `max_page`.
 
-    private final ShopPlugin plugin;
+`GenericPaginateButton`, its parent, also gives `getCurrentPage(Player)` (starting at 0), `getCurrentPageOneIndexed(Player)`, `setCurrentPage`, `nextPage`, `previousPage`, `resetPagination`, `getMaxPage(Player)` (starting at 0), `hasNextPage` and `hasPreviousPage`. The max page is `(size - 1) / number of slots`, starting at 0.
 
-    public ShopItemsButton(Plugin plugin) {
-        this.plugin = (ShopPlugin) plugin;
-    }
+<CalloutContainer type="warning">
 
-    @Override
-    public void onRender(Player player, InventoryEngine inventoryEngine) {
-        List<ShopItem> items = plugin.getShopManager().getAvailableItems(player);
+<CalloutTitle>It is still a PaginateButton</CalloutTitle>
 
-        paginate(items, inventoryEngine, (slot, shopItem) -> {
-            ItemStack display = createShopDisplay(player, shopItem);
-            inventoryEngine.addItem(slot, display)
-                .setClick(createClickHandler(player, inventoryEngine, shopItem));
-        });
-    }
+<CalloutDescription>
+`GenericPaginationButton` extends `PaginateButton`, so its `getPaginationSize` also counts in the max page of the menu. Do not put `next` and `previous` buttons in a menu that only uses its own pagination.
+</CalloutDescription>
 
-    @Override
-    public int getPaginationSize(Player player) {
-        return plugin.getShopManager().getAvailableItems(player).size();
-    }
+</CalloutContainer>
 
-    private ItemStack createShopDisplay(Player player, ShopItem shopItem) {
-        ItemStack item = shopItem.getItem().clone();
-        ItemMeta meta = item.getItemMeta();
-
-        if (meta != null) {
-            // Add price to lore
-            List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
-            lore.add("");
-            lore.add("§7Price: §e" + shopItem.getFormattedPrice());
-            lore.add("");
-            lore.add("§eLeft-click §7to buy x1");
-            lore.add("§eRight-click §7to buy x64");
-            lore.add("§eShift+click §7to sell");
-            meta.setLore(lore);
-            item.setItemMeta(meta);
-        }
-
-        return item;
-    }
-
-    private Consumer<InventoryClickEvent> createClickHandler(
-            Player player,
-            InventoryEngine inventoryEngine,
-            ShopItem shopItem) {
-
-        return event -> {
-            ClickType click = event.getClick();
-
-            if (click == ClickType.LEFT) {
-                // Buy 1
-                plugin.getShopManager().buyItem(player, shopItem, 1);
-            } else if (click == ClickType.RIGHT) {
-                // Buy 64
-                plugin.getShopManager().buyItem(player, shopItem, 64);
-            } else if (click.isShiftClick()) {
-                // Sell
-                plugin.getShopManager().sellItem(player, shopItem);
-            }
-
-            // Refresh inventory to update displays
-            inventoryEngine.updateInventory();
-        };
-    }
-}
-```
-
-## Complete Example: Player List Button
-
-### OnlinePlayersButton.java
+### Example: a block palette
 
 ```java
-package com.example.admin.buttons;
+package com.example.palette;
 
-import fr.maxlego08.menu.api.button.PaginateButton;
-import fr.maxlego08.menu.api.engine.InventoryEngine;
-import org.bukkit.Bukkit;
+import fr.maxlego08.menu.api.MenuPlugin;
+import fr.maxlego08.menu.api.button.GenericPaginationButton;
+import fr.maxlego08.menu.api.menu.pagination.PaginationManager;
+import fr.maxlego08.menu.api.menu.view.MenuView;
+import fr.maxlego08.menu.api.text.Placeholders;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.SkullMeta;
-import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.function.Consumer;
 
-public class OnlinePlayersButton extends PaginateButton {
+public class PaletteButton extends GenericPaginationButton<Material> {
 
-    private final Plugin plugin;
+    private final PaginationManager paginationManager;
+    private final String contextId;
+    private final List<Material> materials;
 
-    public OnlinePlayersButton(Plugin plugin) {
-        this.plugin = plugin;
+    public PaletteButton(MenuPlugin menuPlugin, String contextId, List<Material> materials) {
+        this.paginationManager = menuPlugin.getInventoryManager().getPaginationManager();
+        this.contextId = contextId;
+        this.materials = materials;
     }
 
     @Override
-    public void onRender(Player player, InventoryEngine inventoryEngine) {
-        List<Player> onlinePlayers = new ArrayList<>(Bukkit.getOnlinePlayers());
-
-        // Remove the viewer from the list
-        onlinePlayers.remove(player);
-
-        paginate(onlinePlayers, inventoryEngine, (slot, targetPlayer) -> {
-            ItemStack head = createPlayerHead(targetPlayer);
-            inventoryEngine.addItem(slot, head)
-                .setClick(createClickHandler(player, targetPlayer));
-        });
+    public @NotNull String getContextId(@NotNull Player player) {
+        return this.contextId;
     }
 
     @Override
-    public int getPaginationSize(Player player) {
-        // Subtract 1 because we remove the viewing player
-        return Math.max(0, Bukkit.getOnlinePlayers().size() - 1);
+    public @NotNull PaginationManager getPaginationManager() {
+        return this.paginationManager;
     }
 
-    private ItemStack createPlayerHead(Player targetPlayer) {
-        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
-        SkullMeta meta = (SkullMeta) head.getItemMeta();
-
-        if (meta != null) {
-            meta.setOwningPlayer(targetPlayer);
-            meta.setDisplayName("§e" + targetPlayer.getName());
-            meta.setLore(Arrays.asList(
-                "§7World: §f" + targetPlayer.getWorld().getName(),
-                "§7Health: §c" + (int) targetPlayer.getHealth() + "§7/§c20",
-                "",
-                "§aLeft-click §7to teleport",
-                "§cRight-click §7to kick"
-            ));
-            head.setItemMeta(meta);
-        }
-
-        return head;
+    @Override
+    protected @NotNull List<Material> getElements(@NotNull Player player) {
+        return this.materials;
     }
 
-    private Consumer<InventoryClickEvent> createClickHandler(Player admin, Player target) {
-        return event -> {
-            if (event.isLeftClick()) {
-                admin.closeInventory();
-                admin.teleport(target.getLocation());
-                admin.sendMessage("§aTeleported to " + target.getName());
-            } else if (event.isRightClick()) {
-                if (admin.hasPermission("admin.kick")) {
-                    target.kickPlayer("Kicked by " + admin.getName());
-                    admin.sendMessage("§cKicked " + target.getName());
-                }
-            }
-        };
+    @Override
+    public int getPaginationSize(@NotNull Player player) {
+        return this.materials.size();
+    }
+
+    @Override
+    protected void renderElement(@NotNull Player player, @NotNull MenuView inventory, int slot, @NotNull Material element, @NotNull Placeholders placeholders) {
+        placeholders.register("material", element.name());
+        ItemStack item = this.getCustomItemStack(player, false, placeholders).withType(element);
+        inventory.addItem(slot, item).setClick(event -> player.getInventory().addItem(new ItemStack(element, 64)));
     }
 }
 ```
-
-## Advanced: Real-time Updates
-
-Update pagination items in real-time when data changes:
 
 ```java
-public class LiveItemsButton extends PaginateButton {
+package com.example.palette;
 
-    private final MyPlugin plugin;
+import fr.maxlego08.menu.api.MenuPlugin;
+import fr.maxlego08.menu.api.button.Button;
+import fr.maxlego08.menu.api.button.ButtonLoader;
+import fr.maxlego08.menu.api.button.DefaultButtonValue;
+import org.bukkit.Material;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-    public LiveItemsButton(Plugin plugin) {
-        this.plugin = (MyPlugin) plugin;
+import java.util.List;
+import java.util.Objects;
+
+public class PaletteButtonLoader extends ButtonLoader {
+
+    private final MenuPlugin menuPlugin;
+
+    public PaletteButtonLoader(Plugin plugin, MenuPlugin menuPlugin) {
+        super(plugin, "example_palette");
+        this.menuPlugin = menuPlugin;
     }
 
     @Override
-    public void onRender(Player player, InventoryEngine inventoryEngine) {
-        List<MyItem> items = plugin.getItemManager().getItems(player);
-
-        paginate(items, inventoryEngine, (slot, item) -> {
-            ItemStack display = item.toItemStack();
-            inventoryEngine.addItem(slot, display)
-                .setClick(createClick(player, inventoryEngine, slot, item, display));
-        });
-    }
-
-    @Override
-    public int getPaginationSize(Player player) {
-        return plugin.getItemManager().getItems(player).size();
-    }
-
-    private Consumer<InventoryClickEvent> createClick(
-            Player player,
-            InventoryEngine inventoryEngine,
-            int slot,
-            MyItem item,
-            ItemStack itemStack) {
-
-        return event -> {
-            // Process the click
-            boolean success = processItemClick(player, item, event);
-
-            if (success) {
-                // Update this specific slot
-                updateSlot(player, inventoryEngine, slot, item);
-            }
-        };
-    }
-
-    /**
-     * Update a specific slot in the inventory without full refresh
-     */
-    private void updateSlot(Player player, InventoryEngine inventoryEngine, int slot, MyItem item) {
-        ItemStack newDisplay = item.toItemStack();
-        inventoryEngine.getSpigotInventory().setItem(slot, newDisplay);
-    }
-
-    /**
-     * Called from external events to update all open inventories
-     */
-    public void updateAllInventories(MyItem changedItem, boolean wasAdded) {
-        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-            var holder = onlinePlayer.getOpenInventory().getTopInventory().getHolder();
-
-            if (holder instanceof InventoryEngine inventoryEngine) {
-                var buttons = inventoryEngine.getMenuInventory()
-                    .getButtons(LiveItemsButton.class);
-
-                if (!buttons.isEmpty()) {
-                    // Trigger a refresh
-                    inventoryEngine.updateInventory();
-                }
-            }
-        }
+    public @Nullable Button load(@NotNull YamlConfiguration configuration, @NotNull String path, @NotNull DefaultButtonValue defaultButtonValue) {
+        String contextId = configuration.getString(path + "context-id", "palette");
+        List<Material> materials = configuration.getStringList(path + "materials").stream()
+                .map(Material::matchMaterial)
+                .filter(Objects::nonNull)
+                .toList();
+        return new PaletteButton(this.menuPlugin, contextId, materials);
     }
 }
 ```
 
-## Handling Empty States
-
-Display a fallback item when no items exist:
+The navigation buttons are zMenu's `pagination_previous` and `pagination_next`. They find the paginated button of the menu with the same `context-id`. With `only-refresh-button: true` they redraw only that button; otherwise they reopen the menu.
 
 ```yaml
+size: 54
+name: "<dark_green>Palette"
 items:
-  myItems:
-    type: MY_PAGINATED_BUTTON
+  palette:
+    type: example_palette
+    context-id: palette
     slots:
-      - 10-16
-      - 19-25
-    else:
-      slots:
-        - 13  # Center slot
-      item:
-        material: STRUCTURE_VOID
-        name: "&c&lNo Items"
-        lore:
-          - "&7You don't have any items yet."
-          - ""
-          - "&eClick here to get started!"
-        actions:
-          - type: message
-            messages:
-              - "&aVisit the shop to purchase items!"
+      - 0-44
+    materials:
+      - STONE
+      - GRANITE
+      - DIORITE
+      - ANDESITE
+    item:
+      material: STONE
+      name: "<green>%material%"
+      lore:
+        - "<gray>Page %page%/%max_page%"
+  palette-previous:
+    type: pagination_previous
+    context-id: palette
+    only-refresh-button: true
+    slot: 48
+    item:
+      material: ARROW
+      name: "<yellow>Previous"
+  palette-next:
+    type: pagination_next
+    context-id: palette
+    only-refresh-button: true
+    slot: 50
+    item:
+      material: ARROW
+      name: "<yellow>Next"
 ```
 
-## Best Practices
+To start a pagination again from its first page, call `resetPagination(player)`, or use the `reset-pagination` action in a menu file (`context-id`, or a `context-ids` list; `reset-type: all` resets every pagination of the player):
 
-1. **Return accurate size** - `getPaginationSize()` must return the exact count
-2. **Handle empty lists** - Use the `else` configuration for empty states
-3. **Use click consumers** - Set click handlers via `setClick()` for proper event handling
-4. **Cache expensive calculations** - Don't recalculate lists in every render
-5. **Update efficiently** - Use `updateInventory()` instead of reopening
-6. **Test pagination** - Verify navigation works with various item counts
+```yaml
+actions:
+  - type: reset-pagination
+    context-id: palette
+```
 
-## Next Steps
+The page of a pagination can also be shown anywhere with `%zmenu_pagination_page_one_indexed_<context-id>%` and `%zmenu_pagination_max_page_<context-id>%`.
 
-- Learn about [MenuItemStack](./api-menu-item-stack) for dynamic item creation
-- Create [Custom Actions](./api-actions) for button clicks
-- Work with [Player Data](./api-player-data) for persistent storage
+## Next steps
+
+- [Custom Buttons](./api-buttons)
+- [Inventories](./api-inventory)
+- [Custom actions](./api-actions)

@@ -1,546 +1,423 @@
 ---
-title: MenuItemStack
-description: Creating and manipulating dynamic items with MenuItemStack
+title: Items (MenuItem)
+description: Read, build and create zMenu items from code, and add your own item components, material loaders and item comparisons
 ---
 
-# MenuItemStack
+# Items (MenuItem)
 
-Learn how to use `MenuItemStack` to create dynamic, placeholder-aware items in zMenu.
+An item written in a menu file (`material`, `name`, `lore`, `components`...) is loaded into a `MenuItem`. A `MenuItem` is the description of the item; it builds a Bukkit `ItemStack` for a player, with the placeholders of that player.
 
-## Overview
+This page shows how to read and build a `MenuItem`, how to create one in code, and how to extend items with your own components, material loaders and comparisons.
 
-`MenuItemStack` is an abstraction over Bukkit's `ItemStack` that provides:
-- Placeholder support in names, lores, and other properties
-- Dynamic item building based on player context
-- Easy manipulation of item properties
-- Support for custom model data, enchantments, and more
+<CalloutContainer type="info">
 
-## Getting MenuItemStack
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
 
-### From Button Configuration
+<CalloutDescription>
+`MenuItemStack` is now `fr.maxlego08.menu.api.item.MenuItem`, and it is read-only: its setters are removed, build items with `MenuItemBuilder`. `InventoryManager#loadItemStack` is replaced by `ItemStackService#load`. See [Migration](./api-migration).
+</CalloutDescription>
 
-In custom buttons, retrieve the configured item:
+</CalloutContainer>
+
+## The `ItemStackService`
+
+`ItemStackService` (`fr.maxlego08.menu.api.item.ItemStackService`) reads, converts and compares zMenu items. Get it from the plugin:
 
 ```java
-public class MyButton extends Button {
-
-    @Override
-    public ItemStack getCustomItemStack(Player player) {
-        // Get the MenuItemStack from YAML configuration
-        MenuItemStack menuItemStack = this.getItemStack();
-
-        // Build and return the ItemStack
-        return menuItemStack.build(player);
-    }
-}
+ItemStackService itemStackService = menuPlugin.getItemStackService();
 ```
 
-### From InventoryManager
+| Method | What it does |
+|---|---|
+| `load(YamlConfiguration configuration, String path, File file)` | Loads the item at `path` (ending with a dot); `file` is named in errors |
+| `load(File file, Map<String, Object> map)` | Loads an item from a map of its settings, such as the item of an action |
+| `newItem()` | Starts a `MenuItemBuilder` to create an item in code |
+| `fromItemStack(ItemStack)` | Turns a Bukkit item into a `MenuItem` (see [Converting an ItemStack](#converting-an-itemstack)) |
+| `serialize(ItemStack)` / `deserialize(String)` | Writes an item as base64 and reads it back |
+| `applyPlayerHead(ItemStack, Button, Player, Placeholders)` | Gives a head the skin named by the `player-head` of a button |
+| `getVerification(String name)` | Finds an item comparison (`ItemStackSimilar`) by name |
 
-Load a MenuItemStack from configuration:
+Load an item from your own file:
 
 ```java
-InventoryManager manager = menuPlugin.getInventoryManager();
-MenuItemStack itemStack = manager.loadItemStack(configuration, "path.to.item");
+import fr.maxlego08.menu.api.item.MenuItem;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.io.File;
+
+File file = new File(getDataFolder(), "rewards.yml");
+YamlConfiguration configuration = YamlConfiguration.loadConfiguration(file);
+MenuItem reward = menuPlugin.getItemStackService().load(configuration, "daily-reward.item.", file);
 ```
 
-## Building ItemStacks
+The section uses the same keys as the items of menus, see [Items](../configurations/items/item).
 
-### Basic Build
+## Reading a `MenuItem`
+
+In a button, the item configured in YAML is returned by `Button#getItemStack()` (nullable). Every setting has a getter: `getMaterial()`, `getAmount()`, `isGlowing()`, `getModelID()`, `getFlags()`, `getEnchantments()`, `getItemComponents()`, `getItemRarity()`, `getItemModel()`...
+
+`MenuItem` never changes once it is built. To change an item, make a copy:
+
+| Method | Result |
+|---|---|
+| `toBuilder()` | A `MenuItemBuilder` holding a copy of the item; the item itself does not change |
+| `with(ItemComponent component)` | A copy of the item with the component added |
 
 ```java
-MenuItemStack menuItemStack = getItemStack();
-
-// Simple build with placeholder parsing
-ItemStack item = menuItemStack.build(player);
+MenuItem renamed = item.toBuilder().displayName("<gold>Daily reward").build();
+MenuItem singleStack = item.with(new MaxStackSizeComponent(ResolvableInt.of(1)));
 ```
 
-### Build with Cache Control
+### Name and lore as written
+
+The name and the lore are compiled once into MiniMessageFlow templates. Read the text as written from the template:
 
 ```java
-// Build without caching (always fresh)
-ItemStack item = menuItemStack.build(player, false);
+import fr.maxlego08.menu.api.text.TextService;
+import fr.maxlego08.menu.hooks.minimessageflow.Template;
 
-// Build with caching (reuses cached result when possible)
-ItemStack itemCached = menuItemStack.build(player, true);
+import java.util.List;
+
+Template name = item.getDisplayNameTemplate(null);
+String nameAsWritten = name == null ? null : name.source();
+List<String> loreAsWritten = TextService.sources(item.getLoreTemplate(null));
 ```
 
-### Build with Custom Placeholders
+- `getDisplayNameTemplate(String locale)` returns the name of a locale (`player.getLocale()`), or the default name when the locale has no translation. It returns `null` when the item has no name; pass `null` for the default name.
+- `getLoreTemplate(String locale)` returns a `TemplateList`, empty when the item has no lore.
+- `getDurability()` returns the durability as a `TextTemplate` (nullable); `parseDurability(player)` and `parseAmount(player)` give the values for a player.
+
+To render templates yourself, see [Text and placeholders](./api-text).
+
+### Static items
+
+`isStatic()` is true when the built item is the same for every player and every build: no placeholder, no translation, no target player, and only static components. zMenu builds a static item once and gives a copy of it afterwards (when the item cache is enabled in `config.yml`). `getCacheItemStack()` returns that cached item, or `null`.
+
+## Building an `ItemStack`
+
+| Method | Use |
+|---|---|
+| `build(Player player)` | Builds the item for a player |
+| `build(Player player, boolean useCache)` | `useCache` lets zMenu reuse cached placeholder values and the cached item of a static item |
+| `build(Player player, boolean useCache, Placeholders placeholders)` | Same, with your own placeholders |
+| `build(BuildContext context)` | Builds from a context (player, cache, placeholders, base item) |
+
+Placeholders registered in a `Placeholders` are written `%name%` in the item:
 
 ```java
-import fr.maxlego08.menu.api.utils.Placeholders;
+import fr.maxlego08.menu.api.text.Placeholders;
+import org.bukkit.inventory.ItemStack;
 
-MenuItemStack menuItemStack = getItemStack();
 Placeholders placeholders = new Placeholders();
-
-// Register custom placeholders
 placeholders.register("price", "1000");
-placeholders.register("currency", "coins");
 placeholders.register("stock", "42");
 
-// Build with custom placeholders
-ItemStack item = menuItemStack.build(player, false, placeholders);
+ItemStack itemStack = button.getItemStack().build(player, false, placeholders);
 ```
-
-## Custom Placeholders
-
-### Creating Placeholders
-
-```java
-Placeholders placeholders = new Placeholders();
-
-// String values
-placeholders.register("player_name", player.getName());
-placeholders.register("server_name", "MySever");
-
-// Numeric values (converted to string)
-placeholders.register("balance", String.valueOf(economy.getBalance(player)));
-placeholders.register("level", String.valueOf(player.getLevel()));
-
-// Boolean states
-placeholders.register("is_premium", player.hasPermission("premium") ? "Yes" : "No");
-
-// Formatted values
-placeholders.register("health", String.format("%.1f", player.getHealth()));
-```
-
-### Using in YAML
 
 ```yaml
 item:
   material: DIAMOND
-  name: "&6Purchase for %price% %currency%"
+  name: "<aqua>Diamond"
   lore:
-    - "&7Stock remaining: &e%stock%"
-    - "&7Seller: &b%seller_name%"
-    - ""
-    - "&aClick to buy!"
+    - "<gray>Price: <gold>%price%"
+    - "<gray>Stock: <white>%stock%"
 ```
 
-## Complete Example: Dynamic Shop Item
+For player input (a name typed in chat, a sign...), use `placeholders.registerRaw(key, value)` so the value is shown as written and not read as MiniMessage. More in [Text and placeholders](./api-text).
 
-### SellBuyButton.java
+## Creating an item in code: `MenuItemBuilder`
+
+`ItemStackService#newItem()` returns a `MenuItemBuilder`. It has one method per item setting, named like the setting:
 
 ```java
-package com.example.shop.buttons;
-
-import fr.maxlego08.menu.api.MenuItemStack;
-import fr.maxlego08.menu.api.button.Button;
-import fr.maxlego08.menu.api.engine.InventoryEngine;
-import fr.maxlego08.menu.api.utils.Placeholders;
-import com.example.shop.ShopPlugin;
-import com.example.shop.ShopItem;
-import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.Plugin;
-
-import java.math.BigDecimal;
-
-public class SellBuyButton extends Button {
-
-    private final ShopPlugin plugin;
-
-    public SellBuyButton(Plugin plugin) {
-        this.plugin = (ShopPlugin) plugin;
-    }
-
-    @Override
-    public ItemStack getCustomItemStack(Player player) {
-        // Get the MenuItemStack from configuration
-        MenuItemStack menuItemStack = this.getItemStack();
-
-        // Get data from player cache
-        var cache = plugin.getCacheManager().getCache(player);
-        ShopItem shopItem = cache.get("current_item");
-        BigDecimal price = cache.get("price", BigDecimal.ZERO);
-
-        // Create placeholders
-        Placeholders placeholders = new Placeholders();
-        placeholders.register("price", plugin.getEconomyManager().format(price));
-        placeholders.register("item_name", shopItem.getName());
-        placeholders.register("quantity", String.valueOf(shopItem.getQuantity()));
-
-        // Check affordability and add status
-        boolean canAfford = plugin.getEconomyManager().has(player, price);
-        placeholders.register("status", canAfford ? "&aYou can afford this!" : "&cNot enough money!");
-
-        // Build and return
-        return menuItemStack.build(player, false, placeholders);
-    }
-
-    @Override
-    public void onClick(Player player, InventoryClickEvent event,
-                       InventoryEngine inventory, int slot, Placeholders placeholders) {
-        super.onClick(player, event, inventory, slot, placeholders);
-
-        var cache = plugin.getCacheManager().getCache(player);
-        ShopItem shopItem = cache.get("current_item");
-        BigDecimal price = cache.get("price", BigDecimal.ZERO);
-
-        if (plugin.getEconomyManager().withdraw(player, price)) {
-            shopItem.give(player);
-            player.sendMessage("§aPurchase successful!");
-            player.closeInventory();
-        } else {
-            player.sendMessage("§cYou don't have enough money!");
-        }
-    }
-}
-```
-
-### YAML Configuration
-
-```yaml
-items:
-  buy-button:
-    type: MY_SELL_BUY
-    slot: 22
-    item:
-      material: EMERALD
-      name: "&a&lConfirm Purchase"
-      lore:
-        - "&7Item: &f%item_name%"
-        - "&7Quantity: &e%quantity%"
-        - "&7Price: &6%price%"
-        - ""
-        - "%status%"
-        - ""
-        - "&eClick to purchase!"
-```
-
-## Complete Example: Sort Button with States
-
-### SortButton.java
-
-```java
-package com.example.sort.buttons;
-
-import fr.maxlego08.menu.api.MenuItemStack;
-import fr.maxlego08.menu.api.button.Button;
-import fr.maxlego08.menu.api.engine.InventoryEngine;
-import fr.maxlego08.menu.api.utils.Placeholders;
-import com.example.sort.SortPlugin;
-import com.example.sort.SortType;
-import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.Plugin;
+import fr.maxlego08.menu.api.item.MenuItem;
+import fr.maxlego08.menu.api.item.component.builtin.MaxStackSizeComponent;
+import fr.maxlego08.menu.api.resolvable.lang.ResolvableInt;
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemFlag;
 
 import java.util.List;
 
-public class SortButton extends Button {
-
-    private final SortPlugin plugin;
-    private final String enableText;
-    private final String disableText;
-    private final MenuItemStack loadingItemStack;
-    private final List<SortType> sortTypes;
-
-    public SortButton(Plugin plugin, String enableText, String disableText,
-                     MenuItemStack loadingItemStack, List<SortType> sortTypes) {
-        this.plugin = (SortPlugin) plugin;
-        this.enableText = enableText;
-        this.disableText = disableText;
-        this.loadingItemStack = loadingItemStack;
-        this.sortTypes = sortTypes;
-    }
-
-    @Override
-    public boolean isPermanent() {
-        return true;
-    }
-
-    @Override
-    public ItemStack getCustomItemStack(Player player) {
-        var cache = plugin.getCacheManager().getCache(player);
-        SortType currentSort = cache.get("current_sort", SortType.DATE_DESC);
-
-        MenuItemStack itemStack = this.getItemStack();
-        Placeholders placeholders = new Placeholders();
-
-        // Register state for each sort type
-        for (SortType sortType : sortTypes) {
-            String state = (sortType == currentSort) ? enableText : disableText;
-            String displayName = state.replace("%sorting%", sortType.getDisplayName());
-            placeholders.register(sortType.name(), displayName);
-        }
-
-        return itemStack.build(player, false, placeholders);
-    }
-
-    @Override
-    public void onClick(Player player, InventoryClickEvent event,
-                       InventoryEngine inventory, int slot, Placeholders placeholders) {
-        super.onClick(player, event, inventory, slot, placeholders);
-
-        var cache = plugin.getCacheManager().getCache(player);
-        SortType currentSort = cache.get("current_sort", SortType.DATE_DESC);
-
-        // Show loading state
-        for (Integer buttonSlot : getSlots()) {
-            inventory.getSpigotInventory().setItem(buttonSlot, loadingItemStack.build(player));
-        }
-
-        // Calculate next sort type
-        int currentIndex = sortTypes.indexOf(currentSort);
-        int direction = event.isRightClick() ? -1 : 1;
-        int nextIndex = (currentIndex + direction + sortTypes.size()) % sortTypes.size();
-        SortType nextSort = sortTypes.get(nextIndex);
-
-        // Update cache and refresh
-        cache.set("current_sort", nextSort);
-
-        plugin.getScheduler().runAsync(task -> {
-            // Perform async sorting
-            plugin.getSortManager().sortItems(player, nextSort);
-
-            // Update inventory on main thread
-            plugin.getScheduler().runNextTick(w -> {
-                inventory.updateInventory();
-            });
-        });
-    }
-}
+MenuItem item = menuPlugin.getItemStackService().newItem()
+        .material(Material.DIAMOND)
+        .amount("%stock%")
+        .displayName("<aqua>Shop")
+        .lore(List.of("<gray>Price: <gold>%price%", "<yellow>Click to buy"))
+        .glowing(true)
+        .flags(List.of(ItemFlag.HIDE_ATTRIBUTES))
+        .component(new MaxStackSizeComponent(ResolvableInt.of(64)))
+        .build();
 ```
 
-### YAML Configuration
+Main methods: `material(String)`, `material(Material)`, `amount(String)`, `displayName(String)`, `lore(List<String>)`, `translatedDisplayName(Map<String, String>)`, `translatedLore(Map<String, List<String>>)`, `glowing(boolean)`, `modelId(int)`, `modelId(String)`, `itemModel(String)`, `itemModel(NamespacedKey)`, `tooltipStyle(String)`, `enchantments(Map<Enchantment, Integer>)`, `flags(List<ItemFlag>)`, `attributes(List<AttributeWrapper>)`, `itemRarity(MenuItemRarity)`, `centerName(boolean)`, `centerLore(boolean)`, `loreType(LoreType)`, `url(String)`, `targetPlayer(String)`, `durability(int)`, `component(ItemComponent)`. `material` accepts the same values as a menu file, including `<loader>:<value>` (see [Material loaders](#material-loaders)).
 
-```yaml
-items:
-  sort-button:
-    type: MY_SORT_BUTTON
-    slot: 49
-    is-permanent: true
-    item:
-      material: HOPPER
-      name: "&e&lSort Items"
-      lore:
-        - "&7Current sorting options:"
-        - ""
-        - " %DATE_DESC%"
-        - " %DATE_ASC%"
-        - " %PRICE_DESC%"
-        - " %PRICE_ASC%"
-        - " %NAME_ASC%"
-        - ""
-        - "&eLeft-click &7for next"
-        - "&eRight-click &7for previous"
-```
+<CalloutContainer type="warning">
 
-## Complete Example: Toggle Button
+<CalloutTitle>A builder builds once</CalloutTitle>
 
-### ToggleButton.java
+<CalloutDescription>
+After `build()`, the builder throws an `IllegalStateException` if you use it again. Call `newItem()` or `toBuilder()` for every new item.
+</CalloutDescription>
+
+</CalloutContainer>
+
+## Converting an `ItemStack`
+
+`fromItemStack(ItemStack)` turns a Bukkit item into a `MenuItem`, with one item component for every setting the item changes. It returns a `MenuItemStackConversion` record:
+
+- `menuItemStack()`: the menu item.
+- `unsupportedComponents()`: the components that could not be expressed; then the item is kept whole as `base64:` so that nothing is lost.
+- `isReadable()`: true when no component forced the `base64:` fallback.
+
+Write the result in a file with `MenuItem#serialize(ConfigurationSection)`:
 
 ```java
-package com.example.settings.buttons;
+import fr.maxlego08.menu.api.item.MenuItemStackConversion;
 
-import fr.maxlego08.menu.api.MenuItemStack;
-import fr.maxlego08.menu.api.button.Button;
-import fr.maxlego08.menu.api.engine.InventoryEngine;
-import fr.maxlego08.menu.api.utils.Placeholders;
-import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.Plugin;
-
-public class ToggleButton extends Button {
-
-    private final Plugin plugin;
-    private final String settingKey;
-    private final MenuItemStack enabledItem;
-    private final MenuItemStack disabledItem;
-
-    public ToggleButton(Plugin plugin, String settingKey,
-                       MenuItemStack enabledItem, MenuItemStack disabledItem) {
-        this.plugin = plugin;
-        this.settingKey = settingKey;
-        this.enabledItem = enabledItem;
-        this.disabledItem = disabledItem;
-    }
-
-    @Override
-    public ItemStack getCustomItemStack(Player player) {
-        boolean isEnabled = getSettingValue(player);
-
-        // Use different MenuItemStack based on state
-        MenuItemStack itemStack = isEnabled ? enabledItem : disabledItem;
-
-        Placeholders placeholders = new Placeholders();
-        placeholders.register("status", isEnabled ? "&aEnabled" : "&cDisabled");
-        placeholders.register("action", isEnabled ? "disable" : "enable");
-
-        return itemStack.build(player, false, placeholders);
-    }
-
-    @Override
-    public void onClick(Player player, InventoryClickEvent event,
-                       InventoryEngine inventory, int slot, Placeholders placeholders) {
-        super.onClick(player, event, inventory, slot, placeholders);
-
-        // Toggle the setting
-        boolean currentValue = getSettingValue(player);
-        setSettingValue(player, !currentValue);
-
-        // Refresh inventory
-        inventory.updateInventory();
-
-        // Notify player
-        String newStatus = !currentValue ? "enabled" : "disabled";
-        player.sendMessage("§aSetting " + settingKey + " " + newStatus + "!");
-    }
-
-    private boolean getSettingValue(Player player) {
-        // Implementation depends on your storage system
-        return plugin.getConfig().getBoolean("players." + player.getUniqueId() + "." + settingKey, false);
-    }
-
-    private void setSettingValue(Player player, boolean value) {
-        plugin.getConfig().set("players." + player.getUniqueId() + "." + settingKey, value);
-        plugin.saveConfig();
-    }
+MenuItemStackConversion conversion = menuPlugin.getItemStackService().fromItemStack(player.getInventory().getItemInMainHand());
+if (!conversion.isReadable()) {
+    getLogger().warning("Saved as base64, unsupported: " + conversion.unsupportedComponents());
 }
+conversion.menuItemStack().serialize(configuration.createSection("item"));
+configuration.save(file);
 ```
 
-## Loading MenuItemStack from Configuration
+## Item components
 
-### Custom ButtonLoader
+Item components are the entries of the `components` section of an item (see [Item components](../configurations/items/components)). Each entry is read by an `ItemComponentLoader`, which returns an `ItemComponent`; the component is applied to the `ItemStack` at every build.
 
-```java
-package com.example.loader;
+- `ItemComponent` (`api.item.ItemComponent`): abstract class with `apply(BuildContext, ItemStack, Player)`, `isStatic()`, `serialize()` and `getParentLoader()` (`null` for a component created in code).
+- `ItemComponentLoader` (`api.item.component.ItemComponentLoader`): reads a component from YAML; `fromItemStack(ItemStack)` reads it back from an item for `ItemStackService#fromItemStack`.
+- Built-in components are in `fr.maxlego08.menu.api.item.component.builtin` (`MaxStackSizeComponent`, `ItemNameComponent`, `LoreComponent`, `EnchantmentGlintOverrideComponent`, `ToolComponent`...), with mob variants in `builtin.variant.*`. You can create them in code and add them with `MenuItemBuilder#component` or `MenuItem#with`.
+- Loaders are registered in `Registries.ITEM_COMPONENT`. `menuPlugin.getComponentsManager()` returns the `ItemComponentService`: `getLoader(String name)` and `getLoaders()`.
 
-import fr.maxlego08.menu.api.MenuItemStack;
-import fr.maxlego08.menu.api.InventoryManager;
-import fr.maxlego08.menu.api.button.Button;
-import fr.maxlego08.menu.api.loader.ButtonLoader;
-import com.example.buttons.ToggleButton;
-import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.plugin.Plugin;
+### Example: a custom component
 
-public class ToggleButtonLoader implements ButtonLoader {
-
-    private final Plugin plugin;
-    private final InventoryManager inventoryManager;
-
-    public ToggleButtonLoader(Plugin plugin, InventoryManager inventoryManager) {
-        this.plugin = plugin;
-        this.inventoryManager = inventoryManager;
-    }
-
-    @Override
-    public String getName() {
-        return "MY_TOGGLE";
-    }
-
-    @Override
-    public Button load(YamlConfiguration config, String path, Plugin plugin) {
-        // Load basic properties
-        String settingKey = config.getString(path + ".setting-key", "default");
-
-        // Load MenuItemStack for enabled state
-        MenuItemStack enabledItem = inventoryManager.loadItemStack(config, path + ".enabled-item");
-
-        // Load MenuItemStack for disabled state
-        MenuItemStack disabledItem = inventoryManager.loadItemStack(config, path + ".disabled-item");
-
-        return new ToggleButton(this.plugin, settingKey, enabledItem, disabledItem);
-    }
-}
-```
-
-### YAML Configuration
-
-```yaml
-items:
-  notifications-toggle:
-    type: MY_TOGGLE
-    slot: 11
-    setting-key: "notifications"
-    enabled-item:
-      material: LIME_DYE
-      name: "&a&lNotifications: %status%"
-      lore:
-        - "&7You will receive notifications"
-        - ""
-        - "&eClick to %action%"
-    disabled-item:
-      material: GRAY_DYE
-      name: "&c&lNotifications: %status%"
-      lore:
-        - "&7Notifications are turned off"
-        - ""
-        - "&eClick to %action%"
-```
-
-## MenuItemStack Properties
-
-Properties available in YAML configuration:
+This component writes a shop id and a price in the persistent data of the item. Its YAML:
 
 ```yaml
 item:
-  # Material
-  material: DIAMOND_SWORD
-
-  # Display name
-  name: "&6&lLegendary Sword"
-
-  # Lore lines
-  lore:
-    - "&7A powerful weapon"
-    - "&7Damage: &c+50"
-
-  # Amount
-  amount: 1
-
-  # Custom model data (1.14+)
-  modelId: 12345
-
-  # Durability/damage
-  durability: 0
-
-  # Enchantments
-  enchants:
-    - SHARPNESS,5
-    - UNBREAKING,3
-
-  # Item flags
-  flags:
-    - HIDE_ENCHANTS
-    - HIDE_ATTRIBUTES
-
-  # Glow effect (without enchant text)
-  glow: true
-
-  # Player head
-  playerHead: "%player%"
-  # Or custom URL
-  url: "eyJ0ZXh0dXJlcyI6..."
-
-  # Potion
-  potion: SPEED
-  potionExtended: true
-  potionUpgraded: false
-
-  # Leather armor color
-  color: "#FF5555"
-
-  # Banner patterns
-  banner:
-    - RED,STRIPE_TOP
-    - BLUE,CROSS
+  material: EMERALD
+  components:
+    "myaddon:shop-tag":
+      id: "%shop_id%"
+      price: 250
 ```
 
-## Best Practices
+The component holds resolvables, so `%shop_id%` is resolved for each player:
 
-1. **Use placeholders** - Leverage the placeholder system for dynamic content
-2. **Cache when possible** - Use `build(player, true)` for static items
-3. **Create reusable placeholders** - Build a helper class for common placeholders
-4. **Handle null values** - Always provide defaults for placeholder values
-5. **Keep lore concise** - Long lores can cause display issues
-6. **Test with PlaceholderAPI** - Ensure PAPI placeholders work correctly
+```java
+package com.example.myaddon.component;
 
-## Next Steps
+import fr.maxlego08.menu.api.item.BuildContext;
+import fr.maxlego08.menu.api.item.ItemComponent;
+import fr.maxlego08.menu.api.resolvable.Resolvable;
+import fr.maxlego08.menu.api.resolvable.lang.ResolvableInt;
+import fr.maxlego08.menu.api.resolvable.lang.ResolvableString;
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-- Create [Custom Buttons](./api-buttons) using MenuItemStack
-- Create [Paginated Buttons](./api-paginate-button) with dynamic items
-- Work with [Player Data](./api-player-data) for persistent values
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public class ShopTagComponent extends ItemComponent {
+
+    private final NamespacedKey idKey;
+    private final NamespacedKey priceKey;
+    private final ResolvableString id;
+    private final ResolvableInt price;
+
+    public ShopTagComponent(Plugin plugin, ResolvableString id, ResolvableInt price) {
+        this.idKey = new NamespacedKey(plugin, "shop_id");
+        this.priceKey = new NamespacedKey(plugin, "shop_price");
+        this.id = id;
+        this.price = price;
+    }
+
+    @Override
+    public void apply(@NotNull BuildContext context, @NotNull ItemStack itemStack, @Nullable Player player) {
+        String shopId = Resolvable.resolveOrDefault(context, this.id, "default");
+        int shopPrice = Resolvable.resolveOrDefault(context, this.price, 0);
+        itemStack.editMeta(meta -> {
+            meta.getPersistentDataContainer().set(this.idKey, PersistentDataType.STRING, shopId);
+            meta.getPersistentDataContainer().set(this.priceKey, PersistentDataType.INTEGER, shopPrice);
+        });
+    }
+
+    @Override
+    public boolean isStatic() {
+        return this.id.isStatic() && this.price.isStatic();
+    }
+
+    @Override
+    public @Nullable Object serialize() {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("id", this.id.serialize());
+        map.put("price", this.price.serialize());
+        return map;
+    }
+}
+```
+
+The loader is owned by your plugin, so its name in YAML is `<your plugin name in lower case>:shop-tag`:
+
+```java
+package com.example.myaddon.component;
+
+import fr.maxlego08.menu.api.item.ItemComponent;
+import fr.maxlego08.menu.api.item.MenuItemStackContext;
+import fr.maxlego08.menu.api.item.component.ItemComponentLoader;
+import fr.maxlego08.menu.api.resolvable.lang.ResolvableString;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.io.File;
+
+public class ShopTagComponentLoader extends ItemComponentLoader {
+
+    private final Plugin plugin;
+
+    public ShopTagComponentLoader(@NotNull Plugin plugin) {
+        super("shop-tag", plugin);
+        this.plugin = plugin;
+    }
+
+    @Override
+    public @Nullable ItemComponent load(@NotNull MenuItemStackContext context, @NotNull File file, @NotNull YamlConfiguration configuration,
+                                        @NotNull String path, @Nullable ConfigurationSection componentSection) {
+        if (componentSection == null) return null;
+        String id = componentSection.getString("id");
+        if (id == null) return null;
+        return new ShopTagComponent(this.plugin, ResolvableString.auto(id), this.asResolvableInt(componentSection, "price", 0));
+    }
+}
+```
+
+Register the loader from your plugin's `onLoad`:
+
+```java
+import fr.maxlego08.menu.api.MenuPlugin;
+import fr.maxlego08.menu.api.registry.Registries;
+
+@Override
+public void onLoad() {
+    MenuPlugin zMenu = (MenuPlugin) getServer().getPluginManager().getPlugin("zMenu");
+    zMenu.registerAddon(this, context -> context.registry(Registries.ITEM_COMPONENT).register(new ShopTagComponentLoader(this)));
+}
+```
+
+<CalloutContainer type="tip">
+
+<CalloutTitle>Static or dynamic</CalloutTitle>
+
+<CalloutDescription>
+A component of another plugin is dynamic by default: the item is then built again at every render. Override `isStatic()` when the component gives the same result for every player, so the item can be cached.
+</CalloutDescription>
+
+</CalloutContainer>
+
+A loader constructed with `super(name)` only (no plugin) is a Minecraft component: it is known as `name` and `minecraft:name`. Loaders can also be registered with `@AutoComponentLoader`, see [Extensions](./api-extensions) and [Services and registries](./api-services).
+
+## Material loaders
+
+A material written `<prefix>:<value>` (`itemsadder:ruby`, `hdb:1234`, `base64:...`) is built by the `MaterialLoader` registered under that prefix in `Registries.MATERIAL_LOADER`. `load(...)` receives the part after the prefix:
+
+```java
+import fr.maxlego08.menu.api.item.MaterialLoader;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+public class GemMaterialLoader extends MaterialLoader {
+
+    private final GemRegistry gems;
+
+    public GemMaterialLoader(GemRegistry gems) {
+        super("gems");
+        this.gems = gems;
+    }
+
+    @Override
+    public @Nullable ItemStack load(@NotNull Player player, @Nullable YamlConfiguration configuration, @NotNull String path, @NotNull String materialString) {
+        return this.gems.createItem(materialString);
+    }
+
+    @Override
+    public boolean isCacheable() {
+        return true;
+    }
+}
+```
+
+`GemRegistry` stands for your own plugin's code. With this loader, `material: "gems:ruby"` works in every menu. Return `true` from `isCacheable()` only when `load` ignores the player and always gives the same item for the same value; return `null` when the item does not exist (yet). Register it with `context.registry(Registries.MATERIAL_LOADER).register(...)` or `@AutoMaterialLoader`.
+
+## Item comparisons
+
+An `ItemStackSimilar` (`api.item.ItemStackSimilar`) compares two items. They are registered in `Registries.ITEM_VERIFICATION` by name: `full`, `material`, `name`, `lore`, `modelId`, `itemModel`. A file names a comparison, for example the `verification` of the `check-inventory` requirement. Find one with `ItemStackService#getVerification(name)`.
+
+```java
+import fr.maxlego08.menu.api.item.ItemStackSimilar;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
+
+public class MaterialAndAmountSimilar implements ItemStackSimilar {
+
+    @Override
+    public @NotNull String getName() {
+        return "material-amount";
+    }
+
+    @Override
+    public boolean isSimilar(@NotNull ItemStack itemStackA, @NotNull ItemStack itemStackB) {
+        return itemStackA.getType() == itemStackB.getType() && itemStackA.getAmount() == itemStackB.getAmount();
+    }
+}
+```
+
+Register it with `context.registry(Registries.ITEM_VERIFICATION).register(...)` or `@AutoItemStackSimilar`.
+
+The `ItemVerification` enum (`MODELID`, `SIMILAR`, `MATERIAL`) is a different setting: the `verification` of the `take-item` action and of the `item` requirement.
+
+## Custom items and mechanics
+
+zMenu custom items (see [Custom items](../configurations/items/custom-items) and [Mechanics](../configurations/items/mechanics)) are reached with `menuPlugin.getItemManager()`, a `CustomItemService` (`api.item.custom`): `isCustomItem(ItemStack)`, `getItemId(ItemStack)`, `getItemIds()`, `giveItem(Player, String)`, `getMechanicFactory(String)`.
+
+A mechanic is a `MechanicFactory<T extends Mechanic<?>>` (`api.item.custom.mechanic`) registered in `Registries.MECHANIC` under its id. Its `parse(MenuPlugin, String itemId, ConfigurationSection mechanicSection, YamlConfiguration, File, String path)` returns the `Mechanic` of one item, which you keep with `addToImplemented(mechanic)`. Bukkit listeners of the mechanic extend `MechanicListener` and are registered with `CustomItemService#registerListeners(plugin, mechanicId, listener)`.
+
+## Resolvables
+
+Values of components and requirements that can hold placeholders are resolvables (`fr.maxlego08.menu.api.resolvable`): `ResolvableInt`, `ResolvableString`, `ResolvableBoolean`, `ResolvableDouble`... (in `resolvable.lang`) and Bukkit types in `resolvable.bukkit`.
+
+```java
+import fr.maxlego08.menu.api.resolvable.Resolvable;
+import fr.maxlego08.menu.api.resolvable.lang.ResolvableInt;
+
+ResolvableInt fixed = ResolvableInt.of(5);
+ResolvableInt fromPlaceholder = ResolvableInt.of("%player_level%");
+ResolvableInt fromConfig = ResolvableInt.auto(configuration.getString("amount", "1"));
+
+int amount = Resolvable.resolveOrDefault(buildContext, fromPlaceholder, 1);
+```
+
+- `resolve(BuildContext)` returns the value for the context, or `null` when it cannot be read.
+- `Resolvable.resolveOrDefault(context, resolvable, default)` returns the default for a `null` resolvable or value.
+- `isDynamic()` is true when the resolvable holds an expression; otherwise `getResolvedValue()` returns the fixed value without a context.
+- `isStatic()` is true for a fixed value or an expression without placeholders.
+- `serialize()` returns the value as written, to save it.
+
+For example, `ItemPermissible#getAmount()` (the `item` requirement) returns a `ResolvableInt`.
+
+## Javadoc
+
+All the types of this page: [zmenu-api 1.2.0.0 Javadoc](https://repo.groupez.dev/javadoc/releases/fr/maxlego08/menu/zmenu-api/1.2.0.0).

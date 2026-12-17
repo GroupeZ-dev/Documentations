@@ -6,11 +6,11 @@ description: Complete reference for inventory configuration options
 
 # Inventory Configuration
 
-This page documents all available configuration options for creating inventories in zMenu.
+This page documents every key of an inventory file in zMenu.
 
 ## File Location
 
-Inventories are stored in the `plugins/zMenu/inventories/` folder. Each YAML file represents one inventory. You can organize inventories in subfolders.
+Inventories are stored in the `plugins/zMenu/inventories/` folder. Each YAML file is one inventory. You can organize inventories in subfolders.
 
 ```
 plugins/zMenu/inventories/
@@ -23,23 +23,32 @@ plugins/zMenu/inventories/
     └── admin_menu.yml
 ```
 
+By default, an inventory is named after its file, without `.yml` and without its folder: `inventories/warps/spawn.yml` is opened with `/zm open spawn`. See [Inventory paths](#inventory-paths) to name inventories by their path instead.
+
 ## Basic Structure
 
 ```yaml
-# Inventory name displayed in the title bar
-name: "&6My Inventory"
+# Inventory title
+name: "<gold>My Inventory"
 
-# Inventory size (9, 18, 27, 36, 45, or 54)
+# Inventory size (9, 18, 27, 36, 45 or 54)
 size: 54
-
-# Enable or disable this inventory
-enable: true
 
 # Button definitions
 items:
   button-name:
     # Button configuration...
 ```
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Text format</CalloutTitle>
+
+<CalloutDescription>
+Titles, item names and lore are written in MiniMessage (`<gold>`, `<#FF5500>`, `<bold>`...). Legacy `&` colour codes (`&6`, `&#FF5500`) are still read.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ## Configuration Options
 
@@ -50,129 +59,94 @@ The title displayed at the top of the inventory.
 <Tabs items={["Name","Name with List","Title"]}>
     <Tab value="Name">
         ```yaml
-        name: "&6&lMy Server Menu"
+        name: "<gold><bold>My Server Menu"
         ```
     </Tab>
     <Tab value="Name with List">
-        Each line was joined together to create a single title.
+        Each line is joined to the previous one to make a single title.
 
         ```yaml
         name:
-          - "&6&lMy Server Menu"
-          - "&7Welcome, &f%player%&7!"
+          - "<gold><bold>My Server Menu "
+          - "<gray>Welcome, <white>%player%<gray>!"
         ```
     </Tab>
     <Tab value="Title">
         ```yaml
-        title: "&6&lMy Server Menu"
+        title: "<gold><bold>My Server Menu"
         ```
     </Tab>
 </Tabs>
 
-**Aliases:** `name` and `title` are interchangeable. You can use either one to define the inventory title.
+**Aliases:** `name` and `title` are interchangeable.
 
-**Per-language translations:**
+**Per-language titles:**
 
-Use `translated-name` (or `translatedName`) to supply a different title for each client locale. Falls back to `name` when no matching locale is found.
+Use `translated-name` (or `translatedName`) to give a different title for each client locale. `name` is used when no locale matches.
 
 ```yaml
-name: "&6My Inventory"
+name: "<gold>My Inventory"
 translated-name:
   - locale: fr-fr
-    name: "&6Mon Inventaire"
-  - locale: it-it
-    name: "&6Il Mio Inventario"
+    name: "<gold>Mon Inventaire"
   - locale: de-de
-    name: "&6Mein Inventar"
+    name: "<gold>Mein Inventar"
 ```
 
-**Features:**
-- Supports color codes (`&6`, `&#FF5500`)
-- Supports MiniMessage (if enabled)
-- Supports placeholders (`%player%`, `%page%`)
+The title supports placeholders, including the page placeholders:
 
-**Pagination placeholders:**
 ```yaml
-name: "&6Shop &7(Page %page%/%max-page%)"
+name: "<gold>Shop <gray>(Page %page%/%max-page%)"
 ```
+
+| Placeholder | Description |
+|---|---|
+| `%page%` | The current page |
+| `%max-page%` (or `%maxPage%`) | The number of pages |
 
 ---
 
 ### size
 
-The number of slots in the inventory. Must be a multiple of 9 (for CHEST type).
+The number of slots of a `CHEST` inventory: a multiple of 9 between 9 and 54. Default: `54`. Any other value stops the inventory from loading, with an error that gives the closest valid size.
 
-| Size | Rows | Description              |
-|------|------|--------------------------|
-| 9    | 1    | Single row               |
-| 18   | 2    | Two rows                 |
-| 27   | 3    | Three rows (small chest) |
-| 36   | 4    | Four rows                |
-| 45   | 5    | Five rows                |
-| 54   | 6    | Six rows (double chest)  |
+| Size | Rows |
+|------|------|
+| 9    | 1    |
+| 18   | 2    |
+| 27   | 3    |
+| 36   | 4    |
+| 45   | 5    |
+| 54   | 6    |
 
 ```yaml
 size: 54
 ```
 
+When the inventory has a [`matrix`](#matrix), its size comes from the number of matrix lines.
+
 ---
 
 ### type
 
-The inventory type. Defines the visual layout of the inventory.
+The inventory type (the window shown to the player). Default: `CHEST`.
 
 ```yaml
-type: CHEST
+type: HOPPER
 ```
 
-**Available types:**
-
-| Type            | Size | Description                        |
-|-----------------|------|------------------------------------|
-| `CHEST`         | 9-54 | Standard chest inventory (default) |
-| `DISPENSER`     | 9    | 3x3 dispenser layout               |
-| `DROPPER`       | 9    | 3x3 dropper layout                 |
-| `FURNACE`       | 3    | Furnace layout                     |
-| `WORKBENCH`     | 10   | Crafting table layout              |
-| `ENCHANTING`    | 2    | Enchanting table layout            |
-| `BREWING`       | 5    | Brewing stand layout               |
-| `ANVIL`         | 3    | Anvil layout                       |
-| `BEACON`        | 1    | Beacon layout                      |
-| `HOPPER`        | 5    | Hopper layout (5 slots)            |
-| `SHULKER_BOX`   | 27   | Shulker box layout                 |
-| `BARREL`        | 27   | Barrel layout                      |
-| `BLAST_FURNACE` | 3    | Blast furnace layout               |
-| `LECTERN`       | 1    | Lectern layout                     |
-| `SMOKER`        | 3    | Smoker layout                      |
-| `LOOM`          | 4    | Loom layout                        |
-| `CARTOGRAPHY`   | 3    | Cartography table layout           |
-| `GRINDSTONE`    | 3    | Grindstone layout                  |
-| `STONECUTTER`   | 2    | Stonecutter layout                 |
-| `SMITHING`      | 4    | Smithing table layout              |
+You can use any Bukkit inventory type, for example `CHEST`, `DISPENSER`, `DROPPER`, `FURNACE`, `WORKBENCH`, `ENCHANTING`, `BREWING`, `ANVIL`, `BEACON`, `HOPPER`, `SHULKER_BOX`, `BARREL`, `BLAST_FURNACE`, `LECTERN`, `SMOKER`, `LOOM`, `CARTOGRAPHY`, `GRINDSTONE`, `STONECUTTER` or `SMITHING`. `CRAFTING` and `PLAYER` cannot be used: an inventory with one of them is not loaded.
 
 <CalloutContainer type="info">
 
 <CalloutDescription>
-When using a type other than `CHEST`, the `size` option is ignored as each type has a fixed size.
+For any type other than `CHEST`, `size` is ignored: the type has its own size (5 for a hopper, 3 for an anvil...).
 </CalloutDescription>
 
 </CalloutContainer>
 
-<CalloutContainer type="warning">
-
-<CalloutTitle>Version requirements</CalloutTitle>
-
-<CalloutDescription>
-- `CHEST` (the default) works on every version supported by zMenu (Minecraft **1.20.6+**).
-- `ANVIL` requires Minecraft **1.21+**. On older versions, zMenu logs an error when the inventory is loaded, the menu opens as a chest and the [`rename-requirements`](#rename-requirements-anvil) do not run.
-- `CRAFTING` and `PLAYER` are not supported: an inventory using one of these types is not loaded.
-</CalloutDescription>
-
-</CalloutContainer>
-
-**Example with hopper:**
 ```yaml
-name: "&8Quick Select"
+name: "<dark_gray>Quick Select"
 type: HOPPER
 
 items:
@@ -180,39 +154,47 @@ items:
     slot: 0
     item:
       material: DIAMOND
-      name: "&bOption 1"
+      name: "<aqua>Option 1"
 ```
 
 ---
 
-### rename-requirements (Anvil)
+### menu-type
 
-When you use `type: ANVIL`, the inventory becomes a **text input**: the player can type text in the anvil rename field. Each time the text changes, zMenu runs the requirements defined under `rename-requirements`, giving you live validation of what the player is typing.
-
-The anvil has 3 slots: the two input slots (`0` and `1`) and the output/result slot (`2`).
-
-<CalloutContainer type="warning">
-
-<CalloutDescription>
-The `ANVIL` type requires Minecraft **1.21+**. On older versions the menu opens as a chest and `rename-requirements` are never run (an error is logged when the inventory is loaded).
-</CalloutDescription>
-
-</CalloutContainer>
+The kind of menu zMenu builds. You only need it for menu types added by an addon: without it, zMenu uses the menu type of the inventory [`type`](#type) (`zmenu:chest`, `zmenu:anvil`...).
 
 ```yaml
-name: "&8Type something"
+type: CHEST
+menu-type: "myaddon:my_menu"
+```
+
+The menu type must be shown in the same inventory type as `type`, otherwise the inventory is not loaded and an error names both. A name without a namespace belongs to zMenu (`chest` is `zmenu:chest`).
+
+---
+
+### Anvil menus
+
+With `type: ANVIL`, the inventory becomes a **text input**: the player types in the anvil's rename field. Each time the text changes, zMenu runs the requirements of `rename-requirements`, so you can check what the player types while they type it.
+
+The anvil has 3 slots: the two inputs (`0` and `1`) and the result (`2`).
+
+`rename-requirements` is a section of named requirement blocks, each written like a [click requirement](../requirements) (`requirements`, `success`, `deny`):
+
+```yaml
+name: "<dark_gray>Type something"
 type: ANVIL
 
 rename-requirements:
-  requirements:
-    - type: placeholder
-      placeholder: "%new_text%"
-      action: CONTAINS_STRING
-      value: "admin"
-      deny:
-        - type: message
-          messages:
-            - "&cYou cannot use that word!"
+  no-admin:
+    requirements:
+      - type: placeholder
+        placeholder: "%new_text%"
+        action: CONTAINS_STRING
+        value: "admin"
+    deny:
+      - type: message
+        messages:
+          - "<red>You cannot use that word!"
 
 items:
   input:
@@ -224,22 +206,24 @@ items:
     slot: 2
     item:
       material: NETHER_STAR
-      name: "&aYou typed: &f%new_text%"
+      name: "<green>You typed: <white>%new_text%"
 ```
 
-**Placeholders available inside `rename-requirements`:**
+**Placeholders available in `rename-requirements`:**
 
-| Placeholder  | Description                                                              |
-|--------------|--------------------------------------------------------------------------|
+| Placeholder  | Description |
+|--------------|-------------|
 | `%type%`     | The kind of change: `ADDED`, `REMOVED`, `CLEARED`, `REPLACED` or `EQUAL` |
-| `%old_text%` | The text before the change                                               |
-| `%new_text%` | The current text in the rename field                                     |
-| `%char%`     | The character that was added or removed (only for `ADDED` / `REMOVED`)   |
+| `%old_text%` | The text before the change |
+| `%new_text%` | The text now in the rename field |
+| `%char%`     | The character added or removed (only for `ADDED` and `REMOVED`) |
+
+The text follows the checks of the vanilla anvil: a name longer than 50 characters is ignored, and colour codes and control characters are removed. `%old_text%`, `%new_text%` and `%char%` are shown exactly as the player typed them: their colour codes, MiniMessage tags and placeholders are never read.
 
 <CalloutContainer type="info">
 
 <CalloutDescription>
-The result item placed in slot `2` is sent directly to the player and is updated on every keystroke, which lets you build a live preview of what the player is typing.
+The result item in slot `2` is sent to the player and updated on every key press, so you can show a live preview of what the player is typing.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -248,30 +232,69 @@ The result item placed in slot `2` is sent directly to the player and is updated
 
 ### enable
 
-Enable or disable this inventory. Disabled inventories cannot be opened.
+Turn the inventory off without deleting its file. Default: `true`. A disabled inventory is not loaded.
 
 ```yaml
-enable: true
+enable: false
 ```
-
-This is useful for temporarily disabling an inventory without deleting the file.
 
 ---
 
 ### update-interval
 
-The interval, in milliseconds, at which the buttons of this inventory that have [`update: true`](../buttons/button#update) are refreshed. Default: `1000`.
+The interval, in milliseconds, at which the buttons of this inventory that have [`update: true`](../buttons/button#update) are refreshed. Default: `1000`. Alias: `updateInterval`.
 
 ```yaml
-update-interval: 1000  # Refresh every second (1000ms)
+update-interval: 1000
 ```
 
 <CalloutContainer type="info">
 
 <CalloutDescription>
-1000ms = 1 second. Use this for inventories with dynamic placeholders that need frequent updates. Buttons using [`refresh-requirements`](../buttons/button#refresh-requirements) use their own `update-interval` instead.
+Buttons using [`refresh-requirements`](../buttons/button#refresh-requirements) use their own `update-interval`. Refresh tasks run on the player's scheduler (safe on Folia) and stop as soon as the player closes the inventory.
+</CalloutDescription>
 
-Refresh tasks run on the viewing player's scheduler (so they are safe on Folia), and every refresh task of the inventory is cancelled as soon as the player closes it.
+</CalloutContainer>
+
+---
+
+### settings
+
+<CalloutContainer type="info">
+
+<CalloutTitle>New in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+An inventory can change some options of `config.yml` for itself only.
+</CalloutDescription>
+
+</CalloutContainer>
+
+The `settings` section uses the same keys as `config.yml`. A setting the inventory does not change keeps the value of `config.yml`.
+
+```yaml
+settings:
+  close-on-move: false
+  close-on-damage: false
+  enable-cooldown-click: true
+  cooldown-click-milliseconds: 500
+  all-clicks-type:
+    - LEFT
+    - RIGHT
+```
+
+The settings an inventory can change are `close-on-move`, `max-move-distance`, `close-on-damage`, `enable-cooldown-click`, `cooldown-click-milliseconds`, `disable-double-click-event`, `enforce-click-types`, `skip-close-actions-on-inventory-switch`, `enable-toast`, `enable-packet-event-click-limiter`, `packet-event-click-limiter-milliseconds` and `all-clicks-type`. `all-clicks-type` decides which clicks run the buttons of this inventory and what `ALL` means in its click requirements.
+
+A wrong value, or a key that is not one of these settings, stops the inventory from loading with an error. Addons add their own settings under the name of their plugin (`settings.myaddon.max-claims`); an inventory using them waits for the addon. A [pattern](../patterns#settings) can also have a `settings` section: the inventory takes it, and its own section wins.
+
+`/zm settings menu [menu]` (permission `zmenu.settings.get`) shows every setting of an inventory, its value and where the value comes from. See [Settings](../settings) for every setting.
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`click-limiter-enabled` is replaced by `settings.enable-packet-event-click-limiter`. The old key still works, with a warning in the console.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -280,25 +303,25 @@ Refresh tasks run on the viewing player's scheduler (so they are safe on Folia),
 
 ### title-animation
 
-Animate the inventory title with multiple frames. This creates a dynamic title that cycles through different text values.
+Animate the inventory title with several frames.
 
 <CalloutContainer type="warning">
 
 <CalloutTitle>Requirements</CalloutTitle>
 
 <CalloutDescription>
-This feature **requires** [PacketEvents](https://github.com/retrooper/packetevents) to be installed on your server. Without PacketEvents, title animations will not work.
+This feature **requires** [PacketEvents](https://github.com/retrooper/packetevents). Without it, the `title-animation` section is ignored and a warning is logged when the inventory is loaded.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ```yaml
 title-animation:
-  plugin: packet-events   # Optional: the title animation provider to use
+  plugin: packet-events
   titles:
-    - "&bWelcome to &aMenu!"
-    - "&eEnjoy &four &9Features!"
-    - "&cRotating &6Animated &2Title!"
+    - "<aqua>Welcome to <green>Menu!"
+    - "<yellow>Enjoy <white>our <blue>Features!"
+    - "<red>Rotating <gold>Animated <dark_green>Title!"
   cycles: 5
   initial-delay: 1
   interval: 2
@@ -307,47 +330,29 @@ title-animation:
   item-update-interval: 1
 ```
 
-**Configuration options:**
-
-| Option                       | Type    | Default | Description                                         |
-|------------------------------|---------|---------|-----------------------------------------------------|
-| `plugin`                     | String  | -       | Title animation provider to use (case-insensitive). When omitted, the first registered provider is used |
-| `titles`                     | List    | -       | List of title frames to cycle through               |
-| `cycles`                     | Integer | -1      | Number of animation cycles (-1 for infinite)        |
-| `initial-delay`              | Integer | 0       | Delay before animation starts                       |
-| `interval`                   | Integer | 1       | Time between each frame                             |
-| `time-unit`                  | String  | SECONDS | Time unit for delays (SECONDS, MILLISECONDS, TICKS) |
-| `show-items-after-animation` | Boolean | true    | Show items after animation completes                |
-| `item-update-interval`       | Integer | 1       | How often to update items during animation          |
-
-<CalloutContainer type="info">
-
-<CalloutDescription>
-zMenu registers the `packet-events` provider when PacketEvents is installed. If no provider matches (for example because PacketEvents is missing), the `title-animation` section is ignored and a warning is logged when the inventory is loaded.
-</CalloutDescription>
-
-</CalloutContainer>
-
-**Time units:**
-- `NANOSECONDS`
-- `MICROSECONDS`
-- `MILLISECONDS`
-- `SECONDS`
-- `MINUTES`
-- `HOURS`
-- `DAYS`
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `plugin` | String | - | The title animation provider. zMenu registers `packet-events` when PacketEvents is installed. When omitted, the first registered provider is used |
+| `titles` | List | - | The title frames, in order |
+| `cycles` | Integer | `-1` | Number of animation cycles (`-1` or `0`: endless) |
+| `initial-delay` | Integer | `20` | Delay before the first frame, in `time-unit` |
+| `interval` | Integer | `20` | Time between two frames, in `time-unit` |
+| `time-unit` | String | `SECONDS` | `NANOSECONDS`, `MICROSECONDS`, `MILLISECONDS`, `SECONDS`, `MINUTES`, `HOURS` or `DAYS` |
+| `show-items-after-animation` | Boolean | `false` | Show the items only once the last cycle ends (needs a number of `cycles`) |
+| `item-update-interval` | Integer | `1` | Send the items again every this many frames, while `show-items-after-animation` is `false` |
 
 **Complete example:**
+
 ```yaml
-name: "&6Loading"
+name: "<gold>Loading"
 size: 27
 
 title-animation:
   titles:
-    - "&6&l⏳ Loading."
-    - "&6&l⏳ Loading.."
-    - "&6&l⏳ Loading..."
-    - "&a&l✓ Welcome!"
+    - "<gold><bold>⏳ Loading."
+    - "<gold><bold>⏳ Loading.."
+    - "<gold><bold>⏳ Loading..."
+    - "<green><bold>✓ Welcome!"
   cycles: 1
   initial-delay: 0
   interval: 500
@@ -359,7 +364,7 @@ items:
     slot: 13
     item:
       material: NETHER_STAR
-      name: "&eMenu Content"
+      name: "<yellow>Menu Content"
 ```
 
 **Example**
@@ -371,70 +376,78 @@ items:
 
 ### clear-inventory
 
-Clear the player's inventory while the menu is open and restore it when closed.
+Show the player an empty inventory while the menu is open, and give everything back when it closes.
 
 ```yaml
 clear-inventory: true
+clear-inventory-type: nms
 ```
 
-**Use cases:**
-- Custom texture packs that overlay the entire screen
-- Preventing item interaction while in menu
+Alias: `clearInventory`. Default: `false`.
 
----
+**Use cases:**
+- Resource packs whose menu texture covers the whole screen
+- Showing buttons in the player inventory without the player's own items around them
+- Preventing any use of the player's items while the menu is open
 
 ### clear-inventory-type
 
-Choice what type of inventory clear is used to clear the player's inventory.
+How the inventory is emptied. Default: `default`. The value is read without case (`PACKET_EVENT` and `packet_event` are the same).
 
-```yaml
-clear-inventory-type: DEFAULT
-```
+| Type | What happens |
+|---|---|
+| `nms` | **Recommended.** The items never leave the player inventory: the player is only shown an empty one. Nothing has to be given back. No other plugin is needed, it works on every supported server (Paper 1.21.4 to 26.x, Folia). On a server where it cannot work, a warning is shown at startup and menus using it work like `default`. |
+| `default` | The items are taken out of the inventory while the menu is open, and given back when it closes. |
+| `packet_event` | Like `nms`, through [PacketEvents](https://github.com/retrooper/packetevents) (needs the PacketEvents plugin). |
 
-**Options:**
-- `DEFAULT` - Clears the inventory using the default method (clears the player's inventory and saves the contents to restore later)
-- `PACKET_EVENT` - Clears the inventory using PacketEvents (sends packets to the player to clear their inventory without actually modifying it, so items remain in their inventory but are not visible)
+An unknown type falls back to `default` (with an error when `enable-debug` is on).
+
+<CalloutContainer type="info">
+
+<CalloutTitle>New in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`nms` is new. The example menu `inventories/examples/hidden_inventory.yml` uses it: open it with `/zm open hidden_inventory`.
+</CalloutDescription>
+
+</CalloutContainer>
+
+#### What happens to the player's items
+
+With `default`, the emptied inventory is kept **in the player's own data**, saved by the server with the inventory itself. zMenu gives it back in the same slots when the player closes the menu, switches to another menu, quits, dies or when the server stops. After a crash, the copy is given back when the player joins. Items the player received while the menu was open are kept. This works with `storage-type: NONE` too.
+
+- Items that do not fit are never dropped: they wait in the player data and come back as soon as there is room (when the player joins or a menu closes). The player can claim them with `/zm inventory claim`.
+- An item that can no longer be read (server downgrade, removed item plugin) is kept aside, never deleted.
+- If the server already gave the inventory back by itself, the copy is not given twice: it is kept aside as a suspected duplicate, and logged.
+
+Staff can check and fix this with `/zm inventory`:
+
+| Command | Permission | Description |
+|---|---|---|
+| `/zm inventory inspect <player>` | `zmenu.inventory.inspect` | Shows the emptied inventory, the items waiting for room, the items that could not be read and the copies kept aside |
+| `/zm inventory restore <player> <aside\|quarantine\|pending>` | `zmenu.inventory.restore` | `aside` gives back the copies kept aside (run it twice to confirm), `quarantine` tries the unreadable items again, `pending` the items waiting for room |
+| `/zm inventory claim` | `zmenu.inventory.claim` | Gives the sender their own items waiting for room |
+
+With `nms` and `packet_event`, nothing is taken out, so nothing has to be given back.
 
 ---
-
 
 ### cancel-item-pickup
 
-Prevent players from picking up items while the inventory is open.
+Prevent players from picking up items while the inventory is open. Alias: `cancelItemPickup`. Default: `false`.
 
 ```yaml
 cancel-item-pickup: true
-```
-
-**Use cases:**
-- Preventing accidental item pickup during menu interaction
-- Clean GUI experience without interference
-
----
-
-### click-limiter-enabled
-
-Enable a click limiter to prevent players from clicking too fast.
-
-```yaml
-click-limiter-enabled: true
 ```
 
 ---
 
 ### target-player-name-placeholder
 
-Define a custom placeholder for the target player's name. Useful when opening inventories for other players.
+The placeholder giving the name of the target player, used for the player heads and texts of the buttons when the inventory is opened for another player. Alias: `target_player_name_placeholder`. Default: `%player_name%`.
 
 ```yaml
-target-player-name-placeholder: "%target%"
-```
-
-**Default:** `%player_name%`
-
-**Example usage:**
-```yaml
-name: "&6Profile of %target%"
+name: "<gold>Profile of %target%"
 target-player-name-placeholder: "%target%"
 
 items:
@@ -442,70 +455,39 @@ items:
     slot: 13
     item:
       material: PLAYER_HEAD
-      name: "&e%target%"
-      lore:
-        - "&7Viewing player profile"
+      name: "<yellow>%target%"
 ```
-
-Useful for profile menus or any inventory opened for a specific player.
-
----
-
-### action-patterns
-
-Apply action patterns to all buttons in this inventory. Action patterns are reusable sets of actions defined in the `plugins/zMenu/action_patterns/` folder.
-
-```yaml
-action-patterns:
-  - "default-actions"
-  - "click-sound"
-```
-
-**Action pattern file example** (`plugins/zMenu/action_patterns/default-actions.yml`):
-```yaml
-name: default-actions
-actions:
-  - type: sound
-    sound: ENTITY_VILLAGER_YES
-deny-actions:
-  - type: sound
-    sound: ENTITY_VILLAGER_NO
-```
-
-When applied, all buttons in the inventory will inherit these actions. Button-specific actions are executed after pattern actions.
 
 ---
 
 ### fill-item
 
-Define an item to fill all empty slots.
+An item placed in every slot no button uses.
 
 <Tabs items={["fill-item","fillItem"]}>
     <Tab value="fill-item">
         ```yaml
         fill-item:
           material: BLACK_STAINED_GLASS_PANE
-          name: "&8"
+          name: " "
         ```
     </Tab>
     <Tab value="fillItem">
         ```yaml
         fillItem:
           material: BLACK_STAINED_GLASS_PANE
-          name: "&8"
+          name: " "
         ```
     </Tab>
 </Tabs>
 
-**Aliases:** `fill-item` and `fillItem` are interchangeable.
-
-This automatically fills any slot not occupied by a button.
+**Aliases:** `fill-item` and `fillItem` are interchangeable. Add `use-cache: false` in the section when the item changes from player to player (default: `true`).
 
 ---
 
 ### patterns
 
-Apply reusable patterns to this inventory.
+Add the buttons of one or more [patterns](../patterns) to this inventory. The list only takes pattern names (the `name` key of the pattern file).
 
 ```yaml
 patterns:
@@ -513,13 +495,24 @@ patterns:
   - "border_pattern"
 ```
 
-Patterns must be defined in the `plugins/zMenu/patterns/` folder. See [Patterns](../patterns) for details.
+An inventory using a pattern that is not loaded yet waits for it. The `settings` of a pattern apply to the inventory too.
+
+---
+
+### action-patterns
+
+Add the actions of one or more [action patterns](../patterns#action-patterns) to the buttons of this inventory. Action patterns are files of the `plugins/zMenu/actions_patterns/` folder.
+
+```yaml
+action-patterns:
+  - "default-actions"
+```
 
 ---
 
 ### matrix
 
-Define the inventory layout visually using characters.
+Draw the inventory layout with characters. Each line is a row of 9 characters, each character is a button of `items`, and spaces are empty slots. The inventory size is the number of lines × 9.
 
 ```yaml
 matrix:
@@ -533,20 +526,18 @@ items:
   A:
     item:
       material: BLACK_STAINED_GLASS_PANE
-      name: "&8"
+      name: " "
   B:
     item:
       material: DIAMOND
-      name: "&bCenter Item"
+      name: "<aqua>Center Item"
 ```
-
-Each character represents an item. Spaces are empty slots.
 
 ---
 
 ### items
 
-The buttons in your inventory. This is where you define all clickable elements.
+The buttons of the inventory.
 
 ```yaml
 items:
@@ -554,45 +545,20 @@ items:
     slot: 0
     item:
       material: DIAMOND
-      name: "&bDiamond"
+      name: "<aqua>Diamond"
     actions:
       - type: message
         messages:
-          - "&aYou clicked the diamond!"
-
-  another-button:
-    slot: 8
-    item:
-      material: EMERALD
-      name: "&aEmerald"
+          - "<green>You clicked the diamond!"
 ```
 
-See [Button Configuration](../buttons/button) for complete button documentation.
-
----
-
-### view-requirement
-
-Requirements that must be met to open this inventory.
-
-```yaml
-view-requirement:
-  requirements:
-    - type: permission
-      permission: "myserver.vip"
-      deny:
-        - type: message
-          messages:
-            - "&cYou need VIP to access this menu!"
-```
-
-If requirements aren't met, the inventory won't open and deny actions will execute.
+See [Button Configuration](../buttons/button) for every button option.
 
 ---
 
 ### open-requirement
 
-Requirements that must be met to open this inventory. Similar to `view-requirement`, but checked before opening the inventory, allowing you to prevent the inventory from opening at all if conditions aren't met.
+Requirements checked before the inventory opens. When they are not met, the inventory does not open and the `deny` actions run.
 
 <Tabs items={["open-requirement","open_requirement"]}>
     <Tab value="open-requirement">
@@ -601,6 +567,10 @@ Requirements that must be met to open this inventory. Similar to `view-requireme
           requirements:
             - type: permission
               permission: "myserver.premium"
+          deny:
+            - type: message
+              messages:
+                - "<red>You need the premium rank to open this menu!"
         ```
     </Tab>
     <Tab value="open_requirement">
@@ -613,20 +583,56 @@ Requirements that must be met to open this inventory. Similar to `view-requireme
     </Tab>
 </Tabs>
 
-**Aliases:** `open_requirement` and `open-requirement` are interchangeable.
+**Aliases:** `open_requirement` and `open-requirement` are interchangeable. See [Requirements](../requirements).
+
+<CalloutContainer type="warning">
+
+<CalloutDescription>
+An inventory has no `view-requirement`: that key only exists on buttons. Use `open-requirement` to restrict who can open an inventory.
+</CalloutDescription>
+
+</CalloutContainer>
+
+---
+
+### open-actions
+
+Actions run when the inventory opens.
+
+```yaml
+open-actions:
+  - type: sound
+    sound: ENTITY_EXPERIENCE_ORB_PICKUP
+  - type: message
+    messages:
+      - "<green>Welcome to the menu!"
+```
+
+### close-actions
+
+Actions run when the inventory closes.
+
+```yaml
+close-actions:
+  - type: message
+    messages:
+      - "<gray>Thanks for visiting!"
+```
+
+When the player goes from one zMenu inventory to another, the close actions whose type is listed in `skip-close-actions-on-inventory-switch` (in `config.yml` or in the inventory's [`settings`](#settings)) are not run. See [Actions](../buttons/actions) for every action.
 
 ---
 
 ### inventory-replacement
 
-Automatically redirect Bedrock players to a native Bedrock form (or to another inventory) when they try to open this inventory. Java players will see the regular inventory as usual.
+Send Bedrock players to a Bedrock form (or to another inventory) when they open this inventory. Java players see the inventory as usual.
 
 <CalloutContainer type="warning">
 
 <CalloutTitle>Requirements</CalloutTitle>
 
 <CalloutDescription>
-This feature requires **Geyser** or **Floodgate** installed on your server.
+This feature requires **Geyser** or **Floodgate**.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -641,18 +647,18 @@ inventory-replacement:
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `name` | String | - | The Bedrock form file name (without `.yml`) |
-| `plugin` | String | `zMenu` | The plugin owning the Bedrock form |
-| `pages` | List | empty | Only redirect on these pages (empty = all pages) |
-| `mode` | String | `CUMULUS` | `CUMULUS`: open a Bedrock form. `CHEST`: open another zMenu inventory named `name` instead |
+| `name` | String | - | The Bedrock form (or inventory) to open |
+| `plugin` | String | `zMenu` | The plugin owning the form |
+| `pages` | List | empty | Only redirect on these pages (empty: every page) |
+| `mode` | String | `CUMULUS` | `CUMULUS`: open a Bedrock form. `CHEST`: open the zMenu inventory named `name` instead |
 
-See [Bedrock Forms](../bedrock) for complete documentation on creating Bedrock forms.
+See [Bedrock Forms](../bedrock).
 
 ---
 
 ### open-with-item
 
-Define an item that opens this inventory when held and clicked.
+An item that opens this inventory when the player uses it.
 
 <Tabs items={["open-with-item","openWithItem"]}>
     <Tab value="open-with-item">
@@ -660,12 +666,13 @@ Define an item that opens this inventory when held and clicked.
         open-with-item:
           item:
             material: COMPASS
-            name: "&6&lMenu"
+            name: "<gold><bold>Menu"
             lore:
-              - "&7Right-click to open"
+              - "<gray>Right-click to open"
           actions:
-            - RIGHT_CLICK
-          type: full # full, contains, or starts_with
+            - RIGHT_CLICK_AIR
+            - RIGHT_CLICK_BLOCK
+          type: full
         ```
     </Tab>
     <Tab value="openWithItem">
@@ -673,70 +680,30 @@ Define an item that opens this inventory when held and clicked.
         openWithItem:
           item:
             material: COMPASS
-            name: "&6&lMenu"
-            lore:
-              - "&7Right-click to open"
+            name: "<gold><bold>Menu"
           actions:
-            - RIGHT_CLICK
-          type: full # full, contains, or starts_with
+            - RIGHT_CLICK_AIR
+          type: full
         ```
     </Tab>
 </Tabs>
 
-
 **Aliases:** `open-with-item` and `openWithItem` are interchangeable.
 
-**Actions types:**
-- `RIGHT_CLICK` - Right click in air + on blocks
-- `LEFT_CLICK` - Left click in air + on blocks
-- `RIGHT_CLICK_AIR` - Right click in air only
-- `LEFT_CLICK_AIR` - Left click in air only
-- `RIGHT_CLICK_BLOCK` - Right click on a block only
-- `LEFT_CLICK_BLOCK` - Left click on a block only
+**`actions`:** the clicks that open the inventory: `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR`, `LEFT_CLICK_BLOCK` or `PHYSICAL`. An invalid value is logged with the list of valid ones.
 
-**Type options:**
-- `full` - Item must match exactly
-- `contains` - Item name must contain the specified name
-- `starts_with` - Item name must start with the specified name
+**`type`:** how the held item is compared with `item`. Default: `full` (the whole item must match). Other comparisons are `material`, `name`, `lore`, `modelId` and `itemModel`.
 
-Give players the item with:
+Give the item to a player with:
 ```
 /zm giveopenitem <inventory> <player>
 ```
 
 ---
 
-### open-actions
-
-Actions to execute when the inventory opens.
-
-```yaml
-open-actions:
-  - type: sound
-    sound: ENTITY_EXPERIENCE_ORB_PICKUP
-  - type: message
-    messages:
-      - "&aWelcome to the menu!"
-```
-
----
-
-### close-actions
-
-Actions to execute when the inventory closes.
-
-```yaml
-close-actions:
-  - type: message
-    messages:
-      - "&7Thanks for visiting!"
-```
-
----
-
 ### local-placeholders
 
-Define inventory-specific placeholders.
+Values written once and used anywhere in the file as `%key%`. They are replaced when the file is loaded, and only apply to this file.
 
 ```yaml
 local-placeholders:
@@ -745,37 +712,115 @@ local-placeholders:
 
 items:
   info:
+    slot: 4
     item:
+      material: BOOK
       lore:
-        - "&7IP: &f%server-ip%"
-        - "&7Discord: &f%discord%"
+        - "<gray>IP: <white>%server-ip%"
+        - "<gray>Discord: <white>%discord%"
 ```
+
+For values shared by every file, use [global placeholders](../global-placeholders).
+
+---
+
+## Slot animations
+
+Inventories can reveal their items one by one when they open (`open-animation`), take them away when they close (`close-animation`) and animate buttons while the menu stays open (`idle-animation`). zMenu ships the animation engine and the `plugins/zMenu/animations/` folder (`fancy_open`, `glint`, `heartbeat`, `pulse`, `sparkle`, `wave_in`), but these keys are read in menu files by [zMenu+](../../zmenu-plus) only.
+
+`/zm resetanimation <player> [menu]` (permission `zmenu.animation.reset`) lets an animation that plays once, or has a cooldown, play again.
+
+---
+
+## Inventory paths
+
+<CalloutContainer type="info">
+
+<CalloutTitle>New in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`enable-inventory-paths` in `config.yml` (default `false`, nothing changes while it is off).
+</CalloutDescription>
+
+</CalloutContainer>
+
+With `enable-inventory-paths: true`, an inventory is named by its path inside the `inventories` folder, without `.yml`:
+
+| File | Name |
+|---|---|
+| `inventories/shop.yml` | `shop` |
+| `inventories/admin/shop.yml` | `admin/shop` |
+
+This name is used everywhere: `/zm open admin/shop`, `/zm giveopenitem`, `/zm reload inventory`, the `inventory` action and button, commands. Several files with the same name in different folders are then all loaded.
+
+- The file name alone no longer opens an inventory of a subfolder.
+- A name without a plugin only names an inventory of zMenu. An inventory of another plugin is written `plugin:name` (`zEssentials:baltop`).
+- The `zMenu:` prefix takes a path too: `zMenu:admin/shop`.
+
+The option applies when the inventories are loaded: `/zm reload` and `/zm reload config` load them again when it changed. Patterns and action patterns are named by their `name` key, so their folders never matter.
+
+---
+
+## Values for one opening
+
+<CalloutContainer type="info">
+
+<CalloutTitle>New in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+The `inventory` action takes a `data` section.
+</CalloutDescription>
+
+</CalloutContainer>
+
+The `inventory` action can give values to the inventory it opens. The inventory reads them as `%open_<key>%` in its title, items and actions:
+
+```yaml
+actions:
+  - type: inventory
+    inventory: "player_profile"
+    data:
+      target: "%player_name%"
+      reason: "report"
+```
+
+```yaml
+# player_profile.yml
+name: "<gold>Profile of %open_target%"
+```
+
+- The values are shown exactly as written, never read as colours, MiniMessage tags or placeholders, so a player name or a home name is safe there. Placeholders in the `data` values themselves are resolved when the action runs.
+- They stay through pages and refreshes, and the `back` and `home` actions give an inventory back the values it was opened with.
+- `%zmenu_open_<key>%` reads them for the menu the player has open from anywhere else (a scoreboard, another plugin).
+- Unlike `arguments`, which set values of the player for every menu, they only belong to that opening.
 
 ---
 
 ## Complete Example
 
 ```yaml
-name: "&6&lServer Menu &7(&f%page%&7/&f%maxPage%&7)"
+name: "<gold><bold>Server Menu <gray>(<white>%page%<gray>/<white>%max-page%<gray>)"
 size: 54
-enable: true
-update-interval: 2000  # 2 seconds
+update-interval: 2000
+
+settings:
+  close-on-damage: false
 
 fill-item:
   material: GRAY_STAINED_GLASS_PANE
-  name: "&8"
+  name: " "
 
 patterns:
   - "navigation"
 
-view-requirement:
+open-requirement:
   requirements:
     - type: permission
       permission: "server.menu.use"
-      deny:
-        - type: message
-          messages:
-            - "&cYou don't have permission to use this menu!"
+  deny:
+    - type: message
+      messages:
+        - "<red>You don't have permission to use this menu!"
 
 open-actions:
   - type: sound
@@ -794,21 +839,17 @@ items:
     slot: 4
     item:
       material: NETHER_STAR
-      name: "&6&lServer Menu"
+      name: "<gold><bold>Server Menu"
       lore:
-        - "&8Version %menu-version%"
+        - "<dark_gray>Version %menu-version%"
         - ""
-        - "&7Welcome, &f%player%&7!"
-        - ""
-        - "&7Select an option below."
+        - "<gray>Welcome, <white>%player%<gray>!"
 
   teleports:
     slot: 20
     item:
       material: ENDER_PEARL
-      name: "&b&lTeleports"
-      lore:
-        - "&7Access teleportation options"
+      name: "<aqua><bold>Teleports"
     actions:
       - type: inventory
         inventory: "teleports_menu"
@@ -817,38 +858,23 @@ items:
     slot: 22
     item:
       material: GOLD_INGOT
-      name: "&e&lShop"
-      lore:
-        - "&7Buy and sell items"
+      name: "<yellow><bold>Shop"
     actions:
       - type: inventory
         inventory: "shop_menu"
-
-  settings:
-    slot: 24
-    item:
-      material: COMPARATOR
-      name: "&c&lSettings"
-      lore:
-        - "&7Configure your preferences"
-    actions:
-      - type: inventory
-        inventory: "settings_menu"
 
   close:
     slot: 49
     item:
       material: BARRIER
-      name: "&c&lClose"
-      lore:
-        - "&7Close this menu"
+      name: "<red><bold>Close"
     actions:
       - type: close
 ```
 
 ## Multi-Page Inventories
 
-zMenu automatically creates pagination when buttons have multiple slots or pages defined:
+zMenu creates pages when buttons use `page` or when a button has more elements than slots:
 
 ```yaml
 items:
@@ -858,19 +884,19 @@ items:
       - 19-25
       - 28-34
     item:
-      # This will create multiple pages if there are more items than slots
+      material: DIAMOND
 ```
 
-Use `NEXT` and `PREVIOUS` button types for navigation. See [Button Types](../buttons/types/next) for details.
+Use the `NEXT` and `PREVIOUS` button types to move between pages. See [Button Types](../buttons/types/next).
 
 ## Best Practices
 
 1. **Organize your inventories** in subfolders by category
 2. **Use patterns** for repeated elements like borders
-3. **Use local placeholders** for values used multiple times
-4. **Test with `/zm reload inventory <name>`** for quick iteration
-5. **Use meaningful button names** for easier maintenance
-6. **Keep inventory sizes appropriate** - don't use 54 slots if you only need 27
+3. **Use local placeholders** for values used several times in a file
+4. **Use `clear-inventory-type: nms`** when you hide the player inventory
+5. **Test with `/zm reload inventory <name>`** for quick iteration
+6. **Keep inventory sizes appropriate**: don't use 54 slots if you only need 27
 
 ## Next Steps
 

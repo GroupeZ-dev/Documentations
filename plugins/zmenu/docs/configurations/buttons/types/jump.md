@@ -5,7 +5,7 @@ description: Button that jumps to a specific page
 
 # JUMP Button Type
 
-The `JUMP` button type navigates directly to a specific page number in a paginated inventory.
+The `JUMP` button type opens a given page of the current inventory.
 
 ## Usage
 
@@ -17,14 +17,30 @@ items:
     to-page: 5
     item:
       material: PAPER
-      name: "&e&lGo to Page 5"
+      name: "<yellow><bold>Go to Page 5"
 ```
+
+## How It Works
+
+- A click opens the page `to-page`, once, and keeps the player's history (a [BACK](./back) button still works after it).
+- On its own page, the button is hidden. If it has an `else`, the `else` is shown instead: use it to highlight the current page.
+- Unlike `NEXT` and `PREVIOUS`, a `JUMP` button is not permanent by default. Add `is-permanent: true` to show it on every page.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`JUMP` opened the next page and then its own page (two openings for one click) and dropped the history. It now opens its page once and keeps the history, like `NEXT` and `PREVIOUS`.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ## Properties
 
 ### to-page
 
-**Required.** The page number to jump to.
+**Required.** The page number to open. Alias: `toPage`.
 
 ```yaml
 items:
@@ -36,9 +52,7 @@ items:
 
 ## Examples
 
-### Page Index
-
-Create a page index for quick navigation:
+### Page Index with Current Page
 
 ```yaml
 items:
@@ -46,82 +60,36 @@ items:
     type: JUMP
     slot: 45
     to-page: 1
+    is-permanent: true
     item:
       material: PAPER
       amount: 1
-      name: "&7Page 1"
-    sound: UI_BUTTON_CLICK
+      name: "<gray>Page 1"
+    else:
+      item:
+        material: ENCHANTED_BOOK
+        amount: 1
+        name: "<yellow><bold>Page 1 <gray>(Current)"
 
   page_2:
     type: JUMP
     slot: 46
     to-page: 2
+    is-permanent: true
     item:
       material: PAPER
       amount: 2
-      name: "&7Page 2"
-    sound: UI_BUTTON_CLICK
-
-  page_3:
-    type: JUMP
-    slot: 47
-    to-page: 3
-    item:
-      material: PAPER
-      amount: 3
-      name: "&7Page 3"
-    sound: UI_BUTTON_CLICK
-
-  page_4:
-    type: JUMP
-    slot: 48
-    to-page: 4
-    item:
-      material: PAPER
-      amount: 4
-      name: "&7Page 4"
-    sound: UI_BUTTON_CLICK
-
-  page_5:
-    type: JUMP
-    slot: 49
-    to-page: 5
-    item:
-      material: PAPER
-      amount: 5
-      name: "&7Page 5"
-    sound: UI_BUTTON_CLICK
-```
-
-### Highlight Current Page
-
-```yaml
-items:
-  page_1:
-    type: JUMP
-    slot: 45
-    to-page: 1
-    view-requirement:
-      requirements:
-        - type: placeholder
-          placeholder: "%page%"
-          action: DIFFERENT
-          value: 1
-    item:
-      material: PAPER
-      amount: 1
-      name: "&7Page 1"
+      name: "<gray>Page 2"
     else:
       item:
         material: ENCHANTED_BOOK
-        amount: 1
-        name: "&e&lPage 1 &7(Current)"
-        glow: true
+        amount: 2
+        name: "<yellow><bold>Page 2 <gray>(Current)"
 ```
 
 ### Category Navigation
 
-Jump to different sections of a large inventory:
+Jump to the sections of a large inventory:
 
 ```yaml
 items:
@@ -129,104 +97,31 @@ items:
     type: JUMP
     slot: 0
     to-page: 1
+    is-permanent: true
     item:
       material: DIAMOND_SWORD
-      name: "&b&lWeapons"
-      lore:
-        - "&7Jump to weapons section"
+      name: "<aqua><bold>Weapons"
 
   armor:
     type: JUMP
     slot: 1
     to-page: 3
+    is-permanent: true
     item:
       material: DIAMOND_CHESTPLATE
-      name: "&9&lArmor"
-      lore:
-        - "&7Jump to armor section"
+      name: "<blue><bold>Armor"
 
   tools:
     type: JUMP
     slot: 2
     to-page: 5
+    is-permanent: true
     item:
       material: DIAMOND_PICKAXE
-      name: "&a&lTools"
-      lore:
-        - "&7Jump to tools section"
-
-  food:
-    type: JUMP
-    slot: 3
-    to-page: 7
-    item:
-      material: GOLDEN_APPLE
-      name: "&6&lFood"
-      lore:
-        - "&7Jump to food section"
+      name: "<green><bold>Tools"
 ```
 
-### First/Last Page Shortcuts
-
-```yaml
-items:
-  first-to-page:
-    type: JUMP
-    slot: 45
-    to-page: 1
-    is-permanent: true
-    item:
-      material: PLAYER_HEAD
-      url: "first_arrow_texture"
-      name: "&7&l<< First"
-    sound: UI_BUTTON_CLICK
-
-  previous:
-    type: PREVIOUS
-    slot: 47
-    is-permanent: true
-    item:
-      material: ARROW
-      name: "&c&l< Previous"
-
-  page-info:
-    slot: 49
-    is-permanent: true
-    item:
-      material: BOOK
-      name: "&e&lPage %page%/%max-page%"
-
-  next:
-    type: NEXT
-    slot: 51
-    is-permanent: true
-    item:
-      material: ARROW
-      name: "&a&lNext >"
-
-  # Note: For dynamic last page, you'd need a custom solution
-  # since JUMP requires a static page number
-```
-
-### Dynamic Amount Display
-
-Show the page number as the item amount:
-
-```yaml
-items:
-  page-selector:
-    type: JUMP
-    slot: 13
-    to-page: 1
-    item:
-      material: PAPER
-      amount: 1  # Shows "1" in the corner
-      name: "&7Page 1"
-```
-
-## Combining with View Requirements
-
-Hide page buttons that don't exist:
+### Hide Pages That Do Not Exist
 
 ```yaml
 items:
@@ -234,6 +129,7 @@ items:
     type: JUMP
     slot: 47
     to-page: 3
+    is-permanent: true
     view-requirement:
       requirements:
         - type: placeholder
@@ -243,37 +139,20 @@ items:
     item:
       material: PAPER
       amount: 3
-      name: "&7Page 3"
+      name: "<gray>Page 3"
 ```
-
-## Use Cases
-
-1. **Large catalogs** - Quick access to specific sections
-2. **Organized shops** - Category-based navigation
-3. **Page selectors** - Visual page number display
-4. **Bookmarks** - Jump to favorite/important pages
 
 ## Limitations
 
-- Page number must be static (defined in config)
-- For dynamic page jumping, use custom actions or plugins
-
-## Best Practices
-
-1. **Indicate current page** - Use `view-requirement` + `else`
-2. **Use visual amounts** - Set `amount` to match page number
-3. **Group by category** - Organize jump buttons logically
-4. **Add tooltips** - Use lore to explain what's on each page
-5. **Combine with arrows** - Include PREVIOUS/NEXT for sequential navigation
+- The page number is fixed in the configuration.
 
 ## Related Button Types
 
-- [NEXT](./next) - Go to next page
-- [PREVIOUS](./previous) - Go to previous page
-- [INVENTORY](./inventory) - Open different inventory
+- [NEXT](./next) - Go to the next page
+- [PREVIOUS](./previous) - Go to the previous page
+- [INVENTORY](./inventory) - Open another inventory (`to-page` too)
 
 ## Next Steps
 
-- See [NEXT](./next) and [PREVIOUS](./previous) for sequential navigation
-- Learn about [MAIN_MENU](./mainmenu) buttons
+- See [NEXT](./next) and [PREVIOUS](./previous) for page-by-page navigation
 - View all [Button Types](./none)

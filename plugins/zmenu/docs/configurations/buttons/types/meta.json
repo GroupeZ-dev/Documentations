@@ -11,8 +11,10 @@
     "jump",
     "mainmenu",
     "switch",
+    "item-drag",
     "pagination",
     "dynamic-pagination",
+    "pagination-next-previous",
     "input"
   ]
 }
