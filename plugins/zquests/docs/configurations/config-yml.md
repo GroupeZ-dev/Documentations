@@ -26,6 +26,7 @@ enable-debug-time: false
 # SQLITE - Simple file-based storage (testing/small servers only)
 # MYSQL - Direct MySQL connection
 # HIKARICP - MySQL with connection pooling (recommended for production)
+# POSTGRESQL - PostgreSQL (default port: 5432)
 storage-type: SQLITE
 
 # Database configuration (for MYSQL and HIKARICP)

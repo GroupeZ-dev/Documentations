@@ -247,7 +247,7 @@ Ces boutons ouvrent d'autres inventaires.
 | [`ZAUCTIONHOUSE_HISTORY_INVENTORY`](#zauctionhouse_history_inventory) | Ouvre l'inventaire de l'historique des ventes | [Enchères](./auction) |
 | [`ZAUCTIONHOUSE_CATEGORY`](#zauctionhouse_category) | Ouvre les enchères filtrées par catégorie | [Catégories](./categories) |
 | [`ZAUCTIONHOUSE_CATEGORY_SWITCHER`](#zauctionhouse_category_switcher) | Parcourt les catégories avec clic gauche/droit | [Enchères](./auction) |
-| [`ZAUCTIONHOUSE_SEARCH`](#zauctionhouse_search) | Ouvre la saisie de recherche (chat ou dialog) | [Enchères](./auction) |
+| [`ZAUCTIONHOUSE_SEARCH`](#zauctionhouse_search) | Ouvre le dialog de recherche (ou la saisie par chat) | [Enchères](./auction) |
 | [`ZAUCTIONHOUSE_CLEAR_SEARCH`](#zauctionhouse_clear_search) | Efface le filtre de recherche actif | [Enchères](./auction) |
 
 ---
@@ -513,14 +513,14 @@ Utilisez `"main"` comme identifiant de catégorie pour représenter "Tous les ob
 
 | Type | Description | Utilisé dans |
 |------|-------------|--------------|
-| [`ZAUCTIONHOUSE_SEARCH`](#zauctionhouse_search) | Ouvre la saisie de recherche (chat ou dialog) | [Enchères](./auction) |
+| [`ZAUCTIONHOUSE_SEARCH`](#zauctionhouse_search) | Ouvre le dialog de recherche (ou la saisie par chat) | [Enchères](./auction) |
 | [`ZAUCTIONHOUSE_CLEAR_SEARCH`](#zauctionhouse_clear_search) | Efface le filtre de recherche actif | [Enchères](./auction) |
 
 ---
 
 ### ZAUCTIONHOUSE_SEARCH
 
-Ouvre une saisie de recherche par chat. Lorsque le joueur clique, son inventaire se ferme et il peut taper une requête de recherche dans le chat. Supporte des opérateurs de filtre avancés pour des recherches ciblées.
+Ouvre le dialog de recherche, dans lequel le joueur saisit un texte et choisit le champ à rechercher et le mode de correspondance. Avec `dialog.enabled: false` (ou si le dialog n'est pas disponible), l'inventaire du joueur se ferme et il tape sa recherche dans le chat. Les deux saisies supportent des opérateurs de filtre avancés pour des recherches ciblées.
 
 **Configuration :**
 
@@ -530,11 +530,12 @@ Ouvre une saisie de recherche par chat. Lorsque le joueur clique, son inventaire
 | `none-value` | Texte | Texte affiché dans `%search_query%` quand aucune recherche n'est active. Par défaut `None` ; traduit selon la langue (FR `Aucune`, ES `Ninguna`, IT `Nessuna`, TH `ไม่มี`). |
 | `active-value` | Texte | Texte affiché dans `%search_active%` quand une recherche **est** active. Par défaut `true`. |
 | `inactive-value` | Texte | Texte affiché dans `%search_active%` quand aucune recherche n'est active. Par défaut `false`. |
-| `dialog.enabled` | Booléen | Ouvre un dialog de recherche au lieu de la saisie par chat (par défaut : `false`). Voir [Dialog de recherche](#dialog-de-recherche) |
+| `dialog.enabled` | Booléen | Ouvre le dialog de recherche au lieu de la saisie par chat (par défaut : `true`). Avec `false`, un clic gauche demande la recherche dans le chat et un clic droit la réinitialise. Voir [Dialog de recherche](#dialog-de-recherche) |
 | `item` | Item | Apparence du bouton |
 
 **Placeholders :**
-- `%search_query%` - Requête de recherche actuelle (ou la valeur `none-value` configurable, par défaut `None` / traduite, quand aucune recherche n'est active)
+- `%search_query%` - Recherche actuelle sous une forme lisible, par exemple `Tout contient : diamond` ou `Nom exact : Sandaly` (ou la valeur `none-value` configurable, par défaut `None` / traduite, quand aucune recherche n'est active). Le texte est construit à partir des messages `search-display-format`, `search-field-*` et `search-mode-*`, voir [Messages](../configuration/messages#search-messages)
+- `%search_query_raw%` - Requête de recherche telle que saisie (par exemple `name == Sandaly`), ou la valeur `none-value` quand aucune recherche n'est active
 - `%search_active%` - Indique si une recherche est active (les valeurs `active-value` / `inactive-value` configurables, par défaut `true` / `false`)
 
 **Opérateurs de recherche :**
@@ -546,7 +547,7 @@ Ouvre une saisie de recherche par chat. Lorsque le joueur clique, son inventaire
 | `~=` | Contient (insensible à la casse) |
 | `==` | Correspondance exacte (insensible à la casse) |
 
-**Champs recherchables :** `name`, `material`, `lore`, `seller`
+**Champs recherchables :** `all` (nom, lore, matériau et vendeur à la fois), `name`, `material`, `lore`, `seller`
 
 **Exemple :**
 
@@ -561,6 +562,11 @@ search:
   active-value: "true"
   # Valeur affichée dans %search_active% lorsqu'aucune recherche n'est active.
   inactive-value: "false"
+  # Ouvre le dialog de recherche au clic sur le bouton.
+  # Mettre false pour utiliser la saisie par chat et la réinitialisation par clic droit.
+  # Le dialog bascule sur la saisie par chat sous Paper < 1.21.6.
+  dialog:
+    enabled: true
   item:
     material: COMPASS
     name: "#2CCED2<bold>sᴇᴀʀᴄʜ"
@@ -568,32 +574,32 @@ search:
       - ""
       - "#92ffffCurrent search#8c8c8c: #2CCED2%search_query%"
       - ""
-      - "#92ffffFilters#8c8c8c:"
-      - "#8c8c8c  name #76CDCD~ #8c8c8cvalue    #555555(contains)"
-      - "#8c8c8c  name #76CDCD= #8c8c8cvalue    #555555(exact)"
-      - "#8c8c8c  name #76CDCD~= #8c8c8cvalue   #555555(contains, ignore case)"
-      - "#8c8c8c  name #76CDCD== #8c8c8cvalue   #555555(exact, ignore case)"
+      - "#92ffffDialog options#8c8c8c: #76CDCDall#8c8c8c, #76CDCDname#8c8c8c, #76CDCDlore#8c8c8c, #76CDCDmaterial#8c8c8c, #76CDCDseller"
+      - "#92ffffMatch modes#8c8c8c: #76CDCDcontains#8c8c8c, #76CDCDexact"
       - ""
-      - "#92ffffFields#8c8c8c: #76CDCDname#8c8c8c, #76CDCDmaterial#8c8c8c, #76CDCDlore#8c8c8c, #76CDCDseller"
-      - ""
-      - "#92ffffExamples#8c8c8c:"
-      - "#8c8c8c  seller #76CDCD= #8c8c8cNotch"
-      - "#8c8c8c  name #76CDCD~ #8c8c8cDiamond"
-      - ""
-      - "#8c8c8c• #2CCED2Click #92ffffto search"
+      - "#8c8c8c• #2CCED2Click #92ffffto open the search dialog"
 ```
 
 <CalloutContainer type="info">
 
 <CalloutDescription>
-Sans opérateur, la recherche effectue une correspondance de sous-chaîne insensible à la casse sur le nom de l'objet, le matériau, le lore et le nom du vendeur simultanément.
+Sans opérateur, la recherche effectue une correspondance de sous-chaîne insensible à la casse sur le nom de l'objet, le matériau, le lore et le nom du vendeur simultanément. Les recherches insensibles à la casse (sans opérateur, `~=` et `==`) trouvent aussi le texte écrit en petites capitales : `ᴅɪᴀᴍᴏɴᴅ` est trouvé par `diamond`. `~` et `=` restent sensibles à la casse.
 </CalloutDescription>
 
 </CalloutContainer>
 
 #### Dialog de recherche
 
-Avec `dialog.enabled: true`, un clic sur le bouton ouvre un dialog natif de Paper (fourni par zMenu) au lieu de demander la recherche dans le chat. Le champ texte est pré-rempli avec la recherche actuelle (256 caractères maximum) et le dialog propose trois boutons : **Rechercher**, **Effacer** (supprime la recherche active) et **Annuler** (retour à l'hôtel des ventes). Si le dialog ne peut pas être chargé, la saisie par chat est utilisée.
+Avec `dialog.enabled: true` (la valeur par défaut), un clic sur le bouton ouvre un dialog natif de Paper (fourni par zMenu) au lieu de demander la recherche dans le chat. Le dialog contient :
+
+- un champ texte, pré-rempli avec le texte de la recherche actuelle (256 caractères maximum)
+- un sélecteur **Champ** : `all` (tout), `name`, `lore`, `material` ou `seller`
+- un sélecteur **Correspondance** : `contains` (contient) ou `exact`
+- trois boutons : **Rechercher**, **Effacer** (supprime la recherche active) et **Annuler** (retour à l'hôtel des ventes)
+
+Les sélecteurs sont pré-sélectionnés à partir de la recherche actuelle. Quand le joueur clique sur **Rechercher**, le texte est combiné avec le champ et le mode choisis : `contains` utilise `~=` et `exact` utilise `==` (tous deux insensibles à la casse), ainsi `diamond` avec **Nom** / **Exact** devient `name == diamond`. Si le texte utilise déjà la syntaxe avancée (par exemple `seller = Notch`), il est utilisé tel quel et les sélecteurs sont ignorés. Un texte vide efface la recherche.
+
+Si le dialog ne peut pas être chargé, la saisie par chat est utilisée. Le dialog nécessite Paper 1.21.6 ou plus récent : sur une version antérieure, il est désactivé automatiquement et la saisie par chat est utilisée. Avec le dialog, chaque clic sur le bouton l'ouvre : utilisez son bouton **Effacer** pour réinitialiser la recherche.
 
 ```yaml
 search:
@@ -602,7 +608,7 @@ search:
     enabled: true
 ```
 
-Le dialog se configure dans `dialogs/search.yml`, fourni dans chaque langue :
+Le dialog se configure dans `dialogs/search.yml`, fourni dans chaque langue. Les clés `field-label`, `mode-label`, `fields` et `modes` contiennent les libellés des deux sélecteurs ; si elles sont absentes (fichier créé par une version précédente), elles sont ajoutées au démarrage et au rechargement, sans toucher aux valeurs existantes :
 
 ```yaml
 name: Recherche
@@ -615,9 +621,21 @@ body:
   description:
     type: plain_message
     messages:
-    - <gray>Saisissez un nom ou un filtre, par exemple seller = Notch.
+    - <gray>Saisissez votre recherche, puis choisissez le champ et le mode de correspondance.
+    - <gray>La syntaxe avancée reste acceptée, par exemple seller = Notch.
     width: 350
 query-label: Recherche
+field-label: Champ
+mode-label: Correspondance
+fields:
+  all: Tout
+  name: Nom
+  lore: Description
+  material: Matériau
+  seller: Vendeur
+modes:
+  contains: Contient
+  exact: Exact
 search-label: <aqua>Rechercher
 clear-label: <yellow>Effacer
 cancel-label: <red>Annuler
@@ -644,7 +662,8 @@ Efface le filtre de recherche actif. Ce bouton n'est visible que lorsque le joue
 | `item` | Item | Apparence du bouton |
 
 **Placeholders :**
-- `%search_query%` - Requête de recherche actuelle
+- `%search_query%` - Recherche actuelle sous une forme lisible (par exemple `Tout contient : diamond`)
+- `%search_query_raw%` - Requête de recherche telle que saisie
 
 **Exemple :**
 

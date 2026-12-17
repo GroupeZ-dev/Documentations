@@ -166,6 +166,11 @@ items:
     active-value: "true"
     # Valeur affichée dans %search_active% lorsqu'aucune recherche n'est active.
     inactive-value: "false"
+    # Ouvre le dialog de recherche au clic sur le bouton.
+    # Mettre false pour utiliser la saisie par chat et la réinitialisation par clic droit.
+    # Le dialog bascule sur la saisie par chat sous Paper < 1.21.6.
+    dialog:
+      enabled: true
     item:
       material: COMPASS
       name: "#2CCED2<bold>sᴇᴀʀᴄʜ"
@@ -173,19 +178,10 @@ items:
         - ""
         - "#92ffffCurrent search#8c8c8c: #2CCED2%search_query%"
         - ""
-        - "#92ffffFilters#8c8c8c:"
-        - "#8c8c8c  name #76CDCD~ #8c8c8cvalue    #555555(contains)"
-        - "#8c8c8c  name #76CDCD= #8c8c8cvalue    #555555(exact)"
-        - "#8c8c8c  name #76CDCD~= #8c8c8cvalue   #555555(contains, ignore case)"
-        - "#8c8c8c  name #76CDCD== #8c8c8cvalue   #555555(exact, ignore case)"
+        - "#92ffffDialog options#8c8c8c: #76CDCDall#8c8c8c, #76CDCDname#8c8c8c, #76CDCDlore#8c8c8c, #76CDCDmaterial#8c8c8c, #76CDCDseller"
+        - "#92ffffMatch modes#8c8c8c: #76CDCDcontains#8c8c8c, #76CDCDexact"
         - ""
-        - "#92ffffFields#8c8c8c: #76CDCDname#8c8c8c, #76CDCDmaterial#8c8c8c, #76CDCDlore#8c8c8c, #76CDCDseller"
-        - ""
-        - "#92ffffExamples#8c8c8c:"
-        - "#8c8c8c  seller #76CDCD= #8c8c8cNotch"
-        - "#8c8c8c  name #76CDCD~ #8c8c8cDiamond"
-        - ""
-        - "#8c8c8c• #2CCED2Click #92ffffto search"
+        - "#8c8c8c• #2CCED2Click #92ffffto open the search dialog"
 
   clear-search:
     type: ZAUCTIONHOUSE_CLEAR_SEARCH
@@ -289,5 +285,6 @@ Pour ces joueurs, le `Q` / clic molette est vérifié **avant** l'[aperçu du co
 | `%purchased-items%` | Nombre d'objets achetés du joueur |
 | `%selling-items%` | Nombre d'objets en vente du joueur |
 | `%s%` | Suffixe de pluralisation |
-| `%search_query%` | Requête de recherche actuelle |
+| `%search_query%` | Recherche actuelle sous une forme lisible (par exemple `Tout contient : diamond`) |
+| `%search_query_raw%` | Requête de recherche telle que saisie |
 | `%search_active%` | Indique si une recherche est active |

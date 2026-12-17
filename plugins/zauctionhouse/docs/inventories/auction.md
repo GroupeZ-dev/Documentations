@@ -166,6 +166,11 @@ items:
     active-value: "true"
     # Value shown in %search_active% when no search is active.
     inactive-value: "false"
+    # Opens the search dialog when the button is clicked.
+    # Set to false to use the chat input and right-click reset instead.
+    # The dialog falls back to the chat input on Paper < 1.21.6.
+    dialog:
+      enabled: true
     item:
       material: COMPASS
       name: "#2CCED2<bold>sᴇᴀʀᴄʜ"
@@ -173,19 +178,10 @@ items:
         - ""
         - "#92ffffCurrent search#8c8c8c: #2CCED2%search_query%"
         - ""
-        - "#92ffffFilters#8c8c8c:"
-        - "#8c8c8c  name #76CDCD~ #8c8c8cvalue    #555555(contains)"
-        - "#8c8c8c  name #76CDCD= #8c8c8cvalue    #555555(exact)"
-        - "#8c8c8c  name #76CDCD~= #8c8c8cvalue   #555555(contains, ignore case)"
-        - "#8c8c8c  name #76CDCD== #8c8c8cvalue   #555555(exact, ignore case)"
+        - "#92ffffDialog options#8c8c8c: #76CDCDall#8c8c8c, #76CDCDname#8c8c8c, #76CDCDlore#8c8c8c, #76CDCDmaterial#8c8c8c, #76CDCDseller"
+        - "#92ffffMatch modes#8c8c8c: #76CDCDcontains#8c8c8c, #76CDCDexact"
         - ""
-        - "#92ffffFields#8c8c8c: #76CDCDname#8c8c8c, #76CDCDmaterial#8c8c8c, #76CDCDlore#8c8c8c, #76CDCDseller"
-        - ""
-        - "#92ffffExamples#8c8c8c:"
-        - "#8c8c8c  seller #76CDCD= #8c8c8cNotch"
-        - "#8c8c8c  name #76CDCD~ #8c8c8cDiamond"
-        - ""
-        - "#8c8c8c• #2CCED2Click #92ffffto search"
+        - "#8c8c8c• #2CCED2Click #92ffffto open the search dialog"
 
   clear-search:
     type: ZAUCTIONHOUSE_CLEAR_SEARCH
@@ -289,5 +285,6 @@ For these players, the `Q` / middle click is checked **before** the [container p
 | `%purchased-items%` | Player's purchased item count |
 | `%selling-items%` | Player's selling item count |
 | `%s%` | Pluralization suffix |
-| `%search_query%` | Current search query |
+| `%search_query%` | Current search in a readable form (for example `Everything contains: diamond`) |
+| `%search_query_raw%` | Current search query as typed |
 | `%search_active%` | Whether a search is active |

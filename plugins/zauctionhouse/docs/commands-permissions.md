@@ -35,7 +35,7 @@ You can customize aliases in `config.yml` under `commands.main-command.aliases`.
 | `/ah expired` | View your expired items | `zauctionhouse.expired` |
 | `/ah purchased` | View items you've bought | `zauctionhouse.purchased` |
 | `/ah history` | View your sales history | `zauctionhouse.history` |
-| `/ah search <query>` | Search items in the auction house | `zauctionhouse.use` |
+| `/ah search [query]` | Search items in the auction house (opens the search dialog without argument) | `zauctionhouse.use` |
 | `/ah option` | Open the options GUI | `zauctionhouse.option` |
 | `/ah option <option> [value]` | Toggle or set a player option | `zauctionhouse.option` |
 
@@ -65,10 +65,12 @@ You can customize aliases in `config.yml` under `commands.main-command.aliases`.
 ### Search Command Details
 
 ```bash
-/ah search <query>
+/ah search [query]
 ```
 
-Search for items in the auction house. Without operators, the query performs a case-insensitive substring match on item name, material, lore, and seller.
+Search for items in the auction house. Without an argument, the command opens the [search dialog](./inventories/buttons#search-dialog) (or the chat input when the dialog is not available, for example on Paper older than 1.21.6). With an argument, the search is applied directly.
+
+Without operators, the query performs a case-insensitive substring match on item name, material, lore, and seller. Case-insensitive searches (no operator, `~=` and `==`) also match text written in small caps: `ᴅɪᴀᴍᴏɴᴅ` is found by `diamond`.
 
 **Advanced Filters:**
 
@@ -83,6 +85,7 @@ Use the format `field operator value` for targeted searches. Spaces around the o
 
 | Field | Description |
 |-------|-------------|
+| `all` | Name, lore, material and seller at once |
 | `name` | Item display name |
 | `material` | Item material type |
 | `lore` | Item lore text |
@@ -101,7 +104,21 @@ Use the format `field operator value` for targeted searches. Spaces around the o
 
 # Find swords (case-insensitive)
 /ah search material ~= sword
+
+# Search every field (same as a simple search)
+/ah search all ~= diamond
+
+# Open the search dialog
+/ah search
 ```
+
+<CalloutContainer type="info">
+
+<CalloutDescription>
+The `query` argument is always optional, even if a `config.yml` created by an older version still says `required: true`. Advanced queries may contain spaces: `/ah search name == Diamond Sword`.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ### Sell Inventory Mode
 

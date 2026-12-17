@@ -263,6 +263,29 @@ admin-item-not-available: "<error>L'item <white>%items%<error> n'est plus dispon
 admin-listing-removed: "<error>Votre annonce <white>%items%<error> a été retirée par un administrateur."
 ```
 
+## Messages de recherche {#search-messages}
+
+Valeurs par défaut du fichier `messages.yml` français :
+
+```yaml
+search-start: "<#8a8a8a>Veuillez taper votre recherche dans le chat."
+search-cleared: "<#8a8a8a>Recherche effacée."
+search-no-results: "<#8a8a8a>Aucun objet trouvé pour <#ffffff>%query%<#8a8a8a>."
+search-searching: "<#8a8a8a>Recherche de <#ffffff>%query%<#8a8a8a>..."
+# Affichage de la recherche active dans la lore des boutons (%search_query%). Texte brut, sans couleurs.
+# Placeholders : %field%, %mode%, %value%
+search-display-format: "%field% %mode% : %value%"
+search-field-all: "Tout"
+search-field-name: "Nom"
+search-field-lore: "Description"
+search-field-material: "Matériau"
+search-field-seller: "Vendeur"
+search-mode-contains: "contient"
+search-mode-exact: "exact"
+```
+
+Avec ces valeurs, `%search_query%` affiche `Tout contient : diamond` pour une recherche simple `diamond` et `Nom exact : Sandaly` pour `name == Sandaly`. Une recherche sans champ utilise `search-field-all` ; `~` et `~=` utilisent `search-mode-contains`, `=` et `==` utilisent `search-mode-exact`. Gardez ces messages en texte brut : ils sont insérés dans la lore des objets.
+
 ## Exemples MiniMessage
 
 Utilisation du formatage MiniMessage (Paper uniquement) :
