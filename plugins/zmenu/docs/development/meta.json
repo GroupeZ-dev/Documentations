@@ -3,12 +3,20 @@
   "defaultOpen": true,
   "pages": [
     "api-introduction",
+    "api-migration",
     "api-inventory",
     "api-buttons",
     "api-paginate-button",
     "api-menu-item-stack",
     "api-actions",
+    "api-requirements",
     "api-player-data",
-    "api-events"
+    "api-settings",
+    "api-text",
+    "api-dialogs",
+    "api-commands",
+    "api-events",
+    "api-extensions",
+    "api-services"
   ]
 }

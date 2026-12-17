@@ -14,8 +14,11 @@
     "patterns",
     "player-data",
     "dialogues",
+    "dialog-canvas",
     "bedrock",
     "custom-commands",
-    "config-yml"
+    "config-yml",
+    "settings",
+    "storage"
   ]
 }

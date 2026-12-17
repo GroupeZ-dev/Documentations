@@ -61,7 +61,7 @@ displayItems:
 | Any click on another player's listing | Opens the purchase confirmation (if the player has enough money) |
 | Any click on your own listing | Removes the listing (through a confirmation with `remove-listed-item.open-confirm-inventory`) |
 
-See [Container Preview](../configuration/config#container-preview) to change or disable the preview click.
+See [Container Preview](../configuration/config#container-preview) to change or disable the preview click. Listings that contain a container tell players about it with the `%container-preview%` lore line (see [Lore hint](../configuration/config#lore-hint)).
 
 ---
 
@@ -247,7 +247,7 @@ These buttons open other inventories.
 | [`ZAUCTIONHOUSE_HISTORY_INVENTORY`](#zauctionhouse_history_inventory) | Opens sales history inventory | [Auction](./auction) |
 | [`ZAUCTIONHOUSE_CATEGORY`](#zauctionhouse_category) | Opens auction filtered by category | [Categories](./categories) |
 | [`ZAUCTIONHOUSE_CATEGORY_SWITCHER`](#zauctionhouse_category_switcher) | Cycles through categories with left/right click | [Auction](./auction) |
-| [`ZAUCTIONHOUSE_SEARCH`](#zauctionhouse_search) | Opens search input (chat or dialog) | [Auction](./auction) |
+| [`ZAUCTIONHOUSE_SEARCH`](#zauctionhouse_search) | Opens the search dialog (or the chat input) | [Auction](./auction) |
 | [`ZAUCTIONHOUSE_CLEAR_SEARCH`](#zauctionhouse_clear_search) | Clears active search filter | [Auction](./auction) |
 
 ---
@@ -513,14 +513,14 @@ Use `"main"` as a category ID to represent "All Items" (no filtering).
 
 | Type | Description | Used In |
 |------|-------------|---------|
-| [`ZAUCTIONHOUSE_SEARCH`](#zauctionhouse_search) | Opens search input (chat or dialog) | [Auction](./auction) |
+| [`ZAUCTIONHOUSE_SEARCH`](#zauctionhouse_search) | Opens the search dialog (or the chat input) | [Auction](./auction) |
 | [`ZAUCTIONHOUSE_CLEAR_SEARCH`](#zauctionhouse_clear_search) | Clears active search filter | [Auction](./auction) |
 
 ---
 
 ### ZAUCTIONHOUSE_SEARCH
 
-Opens a chat-based search input. When clicked, the player's inventory closes and they can type a search query in chat. Supports advanced filter operators for targeted searches.
+Opens the search dialog, where the player types a text and chooses the field to search in and the match mode. With `dialog.enabled: false` (or when the dialog is not available), the player's inventory closes and they type the search query in chat instead. Both inputs support advanced filter operators for targeted searches.
 
 **Configuration:**
 
@@ -530,11 +530,12 @@ Opens a chat-based search input. When clicked, the player's inventory closes and
 | `none-value` | String | Text shown in `%search_query%` when no search is active. Defaults to `None`; ships localized per language (FR `Aucune`, ES `Ninguna`, IT `Nessuna`, TH `ไม่มี`). |
 | `active-value` | String | Text shown in `%search_active%` when a search **is** active. Defaults to `true`. |
 | `inactive-value` | String | Text shown in `%search_active%` when no search is active. Defaults to `false`. |
-| `dialog.enabled` | Boolean | Open a search dialog instead of the chat input (default: `false`). See [Search dialog](#search-dialog) |
+| `dialog.enabled` | Boolean | Open the search dialog instead of the chat input (default: `true`). With `false`, a left click asks in chat and a right click resets the search. See [Search dialog](#search-dialog) |
 | `item` | Item | Button appearance |
 
 **Placeholders:**
-- `%search_query%` - Current search query (or the configurable `none-value`, default `None` / localized, when no search is active)
+- `%search_query%` - Current search in a readable form, such as `Everything contains: diamond` or `Name exact: Sandaly` (or the configurable `none-value`, default `None` / localized, when no search is active). The text is built from the `search-display-format`, `search-field-*` and `search-mode-*` messages, see [Messages](../configuration/messages#search-messages)
+- `%search_query_raw%` - Current search query as typed (for example `name == Sandaly`), or the `none-value` when no search is active
 - `%search_active%` - Whether a search is active (the configurable `active-value` / `inactive-value`, default `true` / `false`)
 
 **Search Operators:**
@@ -546,7 +547,7 @@ Opens a chat-based search input. When clicked, the player's inventory closes and
 | `~=` | Contains (ignore case) |
 | `==` | Exact match (ignore case) |
 
-**Searchable Fields:** `name`, `material`, `lore`, `seller`
+**Searchable Fields:** `all` (name, lore, material and seller at once), `name`, `material`, `lore`, `seller`
 
 **Example:**
 
@@ -561,6 +562,11 @@ search:
   active-value: "true"
   # Value shown in %search_active% when no search is active.
   inactive-value: "false"
+  # Opens the search dialog when the button is clicked.
+  # Set to false to use the chat input and right-click reset instead.
+  # The dialog falls back to the chat input on Paper < 1.21.6.
+  dialog:
+    enabled: true
   item:
     material: COMPASS
     name: "#2CCED2<bold>sᴇᴀʀᴄʜ"
@@ -568,32 +574,32 @@ search:
       - ""
       - "#92ffffCurrent search#8c8c8c: #2CCED2%search_query%"
       - ""
-      - "#92ffffFilters#8c8c8c:"
-      - "#8c8c8c  name #76CDCD~ #8c8c8cvalue    #555555(contains)"
-      - "#8c8c8c  name #76CDCD= #8c8c8cvalue    #555555(exact)"
-      - "#8c8c8c  name #76CDCD~= #8c8c8cvalue   #555555(contains, ignore case)"
-      - "#8c8c8c  name #76CDCD== #8c8c8cvalue   #555555(exact, ignore case)"
+      - "#92ffffDialog options#8c8c8c: #76CDCDall#8c8c8c, #76CDCDname#8c8c8c, #76CDCDlore#8c8c8c, #76CDCDmaterial#8c8c8c, #76CDCDseller"
+      - "#92ffffMatch modes#8c8c8c: #76CDCDcontains#8c8c8c, #76CDCDexact"
       - ""
-      - "#92ffffFields#8c8c8c: #76CDCDname#8c8c8c, #76CDCDmaterial#8c8c8c, #76CDCDlore#8c8c8c, #76CDCDseller"
-      - ""
-      - "#92ffffExamples#8c8c8c:"
-      - "#8c8c8c  seller #76CDCD= #8c8c8cNotch"
-      - "#8c8c8c  name #76CDCD~ #8c8c8cDiamond"
-      - ""
-      - "#8c8c8c• #2CCED2Click #92ffffto search"
+      - "#8c8c8c• #2CCED2Click #92ffffto open the search dialog"
 ```
 
 <CalloutContainer type="info">
 
 <CalloutDescription>
-Without an operator, the search performs a case-insensitive substring match on item name, material, lore, and seller name simultaneously.
+Without an operator, the search performs a case-insensitive substring match on item name, material, lore, and seller name simultaneously. Case-insensitive searches (no operator, `~=` and `==`) also match text written in small caps: `ᴅɪᴀᴍᴏɴᴅ` is found by `diamond`. `~` and `=` stay case-sensitive.
 </CalloutDescription>
 
 </CalloutContainer>
 
 #### Search dialog
 
-With `dialog.enabled: true`, clicking the button opens a native Paper dialog (provided by zMenu) instead of asking in chat. The text field is pre-filled with the current search (256 characters max) and the dialog has three buttons: **Search**, **Clear** (removes the active search) and **Cancel** (returns to the auction house). If the dialog cannot be loaded, the chat input is used instead.
+With `dialog.enabled: true` (the default), clicking the button opens a native Paper dialog (provided by zMenu) instead of asking in chat. The dialog contains:
+
+- a text field, pre-filled with the text of the current search (256 characters max)
+- a **Field** selector: `all` (everything), `name`, `lore`, `material` or `seller`
+- a **Match** selector: `contains` or `exact`
+- three buttons: **Search**, **Clear** (removes the active search) and **Cancel** (returns to the auction house)
+
+The selectors are pre-selected from the current search. When the player clicks **Search**, the text is combined with the selected field and mode: `contains` uses `~=` and `exact` uses `==` (both ignore case), so `diamond` with **Name** / **Exact** becomes `name == diamond`. If the text already uses the advanced syntax (for example `seller = Notch`), it is used as is and the selectors are ignored. An empty text clears the search.
+
+If the dialog cannot be loaded, the chat input is used instead. The dialog requires Paper 1.21.6 or newer: on older versions it is disabled automatically and the chat input is used. With the dialog, every click on the button opens it: use its **Clear** button to reset the search.
 
 ```yaml
 search:
@@ -602,7 +608,7 @@ search:
     enabled: true
 ```
 
-The dialog is configured in `dialogs/search.yml`, shipped in every language:
+The dialog is configured in `dialogs/search.yml`, shipped in every language. The `field-label`, `mode-label`, `fields` and `modes` keys hold the labels of the two selectors; when they are missing (a file created by an older version), they are added on startup and reload, existing values are kept:
 
 ```yaml
 name: Auction Search
@@ -615,9 +621,21 @@ body:
   description:
     type: plain_message
     messages:
-    - <gray>Enter an item name or a filter, such as seller = Notch.
+    - <gray>Enter a search, then choose the field to search in and the match mode.
+    - <gray>Advanced syntax such as seller = Notch is still accepted in the text field.
     width: 350
 query-label: Search query
+field-label: Field
+mode-label: Match
+fields:
+  all: Everything
+  name: Name
+  lore: Lore
+  material: Material
+  seller: Seller
+modes:
+  contains: Contains
+  exact: Exact
 search-label: <aqua>Search
 clear-label: <yellow>Clear
 cancel-label: <red>Cancel
@@ -644,7 +662,8 @@ Clears the active search filter. This button is only visible when the player has
 | `item` | Item | Button appearance |
 
 **Placeholders:**
-- `%search_query%` - Current search query
+- `%search_query%` - Current search in a readable form (for example `Everything contains: diamond`)
+- `%search_query_raw%` - Current search query as typed
 
 **Example:**
 

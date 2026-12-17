@@ -15,7 +15,9 @@ This button type requires [zMenu+](../../../zmenu-plus) to work.
 
 </CalloutContainer>
 
-The `INPUT` button type allows you to capture text input from players. When clicked, it closes the inventory and prompts the player to type in chat. The input can then be used in actions or stored for later use.
+The `INPUT` button type asks the player to type a value in the chat. After a click, the next chat message of the player is not sent to the chat: it is checked, then the `success-actions` or the `error-actions` run with the value in `%input%`.
+
+The button does not close the menu by itself: add `close-inventory: true` so the player can type.
 
 ## Usage
 
@@ -24,73 +26,74 @@ items:
   input-button:
     type: INPUT
     slot: 13
+    close-inventory: true
     inputType: TEXT
     conditions:
       regex: "^[a-zA-Z0-9]*$"
+    messages:
+      - "<yellow>Type your text in the chat."
     success-actions:
       - type: message
-        messages: ["&aValid input: %input%"]
+        messages:
+          - "<green>Valid input: %input%"
     error-actions:
       - type: message
-        messages: ["&cInvalid input! Only alphanumeric characters allowed."]
+        messages:
+          - "<red>Invalid input! Only letters and numbers are allowed."
     item:
       material: NAME_TAG
-      name: "&a&lEnter Text"
+      name: "<green><bold>Enter Text"
 ```
 
 ## Configuration
 
-| Property | Description | Required |
-|----------|-------------|----------|
-| `type` | Must be `INPUT` | Yes |
-| `inputType` | Type of input (`TEXT`, `NUMBER`, `LONG`, `DECIMAL`) | No (Default: `TEXT`) |
-| `conditions.regex` | Regex to validate input | No |
-| `conditions.min` | Minimum value/length | No (Default: 0) |
-| `conditions.max` | Maximum value/length | No (Default: 0) |
-| `success-actions` | Actions to execute on valid input | No |
-| `error-actions` | Actions to execute on invalid input | No |
-| `item` | Visual appearance | Yes |
+| Property | Description | Default |
+|----------|-------------|---------|
+| `inputType` | `TEXT`, `NUMBER` or `ONLINE_PLAYER` | `TEXT` |
+| `conditions.regex` | `TEXT`: the text must match this regular expression | — |
+| `conditions.min` | `NUMBER`: the lowest accepted number | `0` |
+| `conditions.max` | `NUMBER`: the highest accepted number. When `max` is not above `min`, any number is accepted | `0` |
+| `success-actions` | Actions run with a valid value. Alias: `success_actions` | — |
+| `error-actions` | Actions run with an invalid value. Alias: `error_actions` | — |
 
-## Example
+- `TEXT`: any text, checked against `regex` when set.
+- `NUMBER`: a number (`,` or `.` for decimals), checked against `min` and `max`.
+- `ONLINE_PLAYER`: the name of a player who is online.
+
+`min`, `max` and `regex` can hold placeholders.
+
+## Examples
 
 ### Nickname Changer
 
 ```yaml
 size: 27
-name: "&8Change Nickname"
+name: "<dark_gray>Change Nickname"
 
 items:
   change-nick:
     type: INPUT
     slot: 13
+    close-inventory: true
     inputType: TEXT
     conditions:
-      min: 3
-      max: 16
-      regex: "^[a-zA-Z0-9_]*$"
+      regex: "^[a-zA-Z0-9_]{3,16}$"
+    messages:
+      - "<yellow>Type your new nickname in the chat."
     success-actions:
       - type: console-command
         commands:
           - "nick %player% %input%"
       - type: message
         messages:
-          - "&aYour nickname has been changed to &e%input%"
+          - "<green>Your nickname has been changed to <yellow>%input%"
     error-actions:
       - type: message
         messages:
-          - "&cInvalid nickname! Must be 3-16 alphanumeric characters."
+          - "<red>Invalid nickname! Use 3 to 16 letters, numbers or _."
     item:
       material: NAME_TAG
-      name: "&a&lChange Nickname"
-      lore:
-        - "&7Click to change your display name"
-
-  back:
-    type: BACK
-    slot: 22
-    item:
-      material: ARROW
-      name: "&c&lBack"
+      name: "<green><bold>Change Nickname"
 ```
 
 ### Amount Input
@@ -100,41 +103,38 @@ items:
   set-amount:
     type: INPUT
     slot: 13
+    close-inventory: true
     inputType: NUMBER
     conditions:
       min: 1
       max: 64
     success-actions:
       - type: data
+        action: SET
         key: "amount"
         value: "%input%"
       - type: message
-        messages: ["&aAmount set to %input%"]
-      - type: refresh
+        messages:
+          - "<green>Amount set to %input%"
     error-actions:
       - type: message
-        messages: ["&cPlease enter a number between 1 and 64"]
+        messages:
+          - "<red>Please enter a number between 1 and 64"
     item:
       material: HOPPER
-      name: "&6&lSet Amount"
+      name: "<gold><bold>Set Amount"
       lore:
-        - "&7Current: &e%amount%"
-        - "&7Click to change"
+        - "<gray>Current: <yellow>%zmenu_player_value_amount%"
 ```
 
 ## Placeholders
 
 | Placeholder | Description |
 |-------------|-------------|
-| `%input%` | The text entered by the player |
-
-## Notes
-
-- The inventory will close when the player needs to type
-- Validate input using `conditions` with regex, min, or max values
-- Use `%input%` in your actions to access the player's text
+| `%input%` | The value the player typed, in `success-actions` and `error-actions` |
+| `%zmenu_input%` | The last valid value the player typed (until they leave the server) |
 
 ## Next Steps
 
-- Learn about [Actions](../actions) to handle input
+- Learn about [Actions](../actions) to handle the value
 - See [NONE](./none) for standard buttons

@@ -13,6 +13,8 @@ The container content inventory displays the contents of container items being s
 - Right-click a listing that contains a container in the auction house. The player's balance is not checked and the listing is not reserved. Configurable with [`action.container-preview`](../configuration/config#container-preview)
 - Click the "View Content" button ([`ZAUCTIONHOUSE_SHULKER_OPEN`](./buttons#zauctionhouse_shulker_open)) in a purchase or removal confirmation
 
+In the auction house, listings that contain a container show a "Right click to view the contents" line in their lore, through the `%container-preview%` placeholder. See [Lore hint](../configuration/config#lore-hint) to change the text or its position.
+
 <div style={{ display: 'flex', justifyContent: 'center' }}>
   <img src="https://img.groupez.dev/zauctionhouse/v4/shulker-preview.png" alt="Description" style={{ width: '600px', height: 'auto' }} />
 </div>

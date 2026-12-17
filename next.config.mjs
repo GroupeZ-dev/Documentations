@@ -6,6 +6,9 @@ const siteUrl = (process.env.SITE_URL || "https://docs.groupez.dev").replace(
   "",
 );
 export default withMDX({
+  experimental: {
+    agentUpgrade: "security",
+  },
   reactStrictMode: true,
   pageExtensions: ["ts", "tsx"],
   images: { unoptimized: true },

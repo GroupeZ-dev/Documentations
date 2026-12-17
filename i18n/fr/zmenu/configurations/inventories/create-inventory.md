@@ -20,7 +20,11 @@ plugins/zMenu/inventories/mon_premier_menu.yml
 <CalloutTitle>Convention de nommage</CalloutTitle>
 
 <CalloutDescription>
-Utilisez des lettres minuscules, des chiffres et des underscores pour les noms de fichiers. Evitez les espaces et les caracteres speciaux.
+Utilisez des lettres minuscules, des chiffres et des underscores pour les noms de fichiers. Évitez les espaces et les caractères spéciaux.
+
+Le nom du fichier, sans `.yml`, est le nom de l'inventaire utilisé par `/zm open` et l'action `inventory`. Avec `enable-inventory-paths: true` dans `config.yml`, un inventaire d'un sous-dossier est nommé par son chemin (`admin/shop`). Voir [Chemins d'inventaires](./inventory#chemins-dinventaires).
+
+Les textes s'écrivent en MiniMessage (`<gold>`, `<bold>`) ; les codes couleur `&` utilisés dans ce guide sont toujours lus.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -99,7 +103,7 @@ Analysons ce que fait chaque partie :
 ## Etape 5 : Tester votre inventaire
 
 1. Sauvegardez le fichier
-2. Executez `/zm reload inventory mon_premier_menu`
+2. Exécutez `/zm reload inventory` pour charger le nouveau fichier (ensuite, `/zm reload inventory mon_premier_menu` ne recharge que cet inventaire)
 3. Ouvrez-le avec `/zm open mon_premier_menu`
 
 Vous devriez voir un inventaire de 27 emplacements avec un diamant au centre !
@@ -306,7 +310,7 @@ fillItem:
   material: BLACK_STAINED_GLASS_PANE
   name: "&8"
 
-openActions:
+open-actions:
   - type: sound
     sound: BLOCK_CHEST_OPEN
     pitch: 1.0

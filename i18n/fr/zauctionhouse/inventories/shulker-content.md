@@ -13,6 +13,8 @@ L'inventaire du contenu des conteneurs affiche le contenu des objets conteneurs 
 - Clic droit sur une annonce contenant un conteneur dans l'hotel des ventes. L'argent du joueur n'est pas verifie et l'annonce n'est pas reservee. Configurable avec [`action.container-preview`](../configuration/config#aperçu-des-conteneurs)
 - Clic sur le bouton "Voir le Contenu" ([`ZAUCTIONHOUSE_SHULKER_OPEN`](./buttons#zauctionhouse_shulker_open)) dans une confirmation d'achat ou de retrait
 
+Dans l'hôtel des ventes, les annonces contenant un conteneur affichent une ligne « Clic droit pour voir le contenu » dans leur lore, via le placeholder `%container-preview%`. Voir [Indication dans le lore](../configuration/config#indication-dans-le-lore) pour changer le texte ou sa position.
+
 <div style={{ display: 'flex', justifyContent: 'center' }}>
   <img src="https://img.groupez.dev/zauctionhouse/v4/shulker-preview.png" alt="Description" style={{ width: '600px', height: 'auto' }} />
 </div>

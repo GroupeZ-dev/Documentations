@@ -5,16 +5,26 @@ description: Give custom items behaviour with mechanics such as itemjoin and on-
 
 # Item Mechanics
 
-[Custom items](./custom-items) defined in the `plugins/zMenu/items/` folder can be given **mechanics** — reusable behaviours attached to the item. Each item is identified by an id (its YAML key), which zMenu stores on the item so the mechanic can recognise it later.
+[Custom items](./custom-items) defined in the `plugins/zMenu/items/` folder can be given **mechanics**: behaviours attached to the item. zMenu stores the item id on each copy, so the mechanic recognises it later.
+
+zMenu ships two mechanics, both registered by default: [`itemjoin`](#itemjoin) and [`on-click`](#on-click). Addons can add more. An unknown mechanic id logs a "No MechanicFactory found" warning with the list of available mechanics.
+
+<CalloutContainer type="info">
+
+<CalloutDescription>
+Mechanics only work while the `custom-items` feature is enabled in `config.yml` (it is by default). See [Custom Items](./custom-items#turning-custom-items-on-or-off).
+</CalloutDescription>
+
+</CalloutContainer>
 
 ## Item File Structure
 
 ```yaml
 # plugins/zMenu/items/default-items.yml
 <item-id>:
-  name: "&aMy Item"          # standard zMenu item format (see Item Configuration)
+  name: "<green>My Item"
   lore:
-    - "&7A special item"
+    - "<gray>A special item"
   mechanics:
     <mechanic-id>:
       # options depend on the mechanic
@@ -22,14 +32,14 @@ description: Give custom items behaviour with mechanics such as itemjoin and on-
 
 ## itemjoin
 
-The `itemjoin` mechanic controls **when the item is granted** and **how it is protected** in the player's inventory. It is registered by default, so it works out of the box.
+The `itemjoin` mechanic controls **when the item is given** and **how it is locked** in the player's inventory.
 
 ```yaml
 server-guide:
   material: FILLED_MAP
-  name: "&eServer Guide"
+  name: "<yellow>Server Guide"
   lore:
-    - "&7Everything you need to get started."
+    - "<gray>Everything you need to get started."
   mechanics:
     itemjoin:
       give-first-join: true
@@ -39,43 +49,53 @@ server-guide:
 
 ### Options
 
-| Option                           | Type    | Default | Description                                                                                                   |
-|----------------------------------|---------|---------|---------------------------------------------------------------------------------------------------------------|
-| `give-first-join`                | Boolean | `false` | Give the item automatically the **first time** a player ever joins the server.                                |
-| `fixed-slot`                     | Integer | `-1`    | Force the item into this inventory slot when given, and lock it there. `-1` disables it; valid range is `0`–`36`. |
-| `prevent-inventory-modification` | Boolean | `true`  | Prevent the item from being dropped, moved, dragged, swapped to the off-hand or placed in an item frame.       |
+| Option                           | Type             | Default | Description |
+|----------------------------------|------------------|---------|-------------|
+| `give-first-join`                | Boolean          | `false` | Give the item the **first time** a player ever joins the server. |
+| `give-first-world-join`          | String or List   | none    | Give the item the first time a player enters one of these worlds (on join or on a world change). |
+| `fixed-slot`                     | Integer          | `-1`    | Inventory slot the item is put in and locked to. `-1` disables it; valid range is `0` to `36`. |
+| `prevent-inventory-modification` | Boolean          | `true`  | Lock the item in its `fixed-slot`. |
+
+### Fixed slot
+
+When an item has a `fixed-slot` **and** `prevent-inventory-modification: true`:
+
+- It is given **into that slot**. If another item was there, that item moves to a free slot, or drops on the ground when the inventory is full.
+- It stays in its slot whatever menu or container is open: clicking it, moving it with a number key, swapping it to the off-hand, dragging it, dropping it and putting it in an item frame are all cancelled.
+
+Without a `fixed-slot` (or with `prevent-inventory-modification: false`), the item is simply added to the inventory and can be moved freely.
 
 <CalloutContainer type="info">
 
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
 <CalloutDescription>
-`prevent-inventory-modification` only takes effect when a `fixed-slot` is set — the protection is tied to the locked slot. Without a `fixed-slot`, the item can be moved freely even if this option is `true`.
+The item that was in the fixed slot is no longer deleted: it moves to another slot, or drops when the inventory is full.
 </CalloutDescription>
 
 </CalloutContainer>
 
-<CalloutContainer type="info">
+### First join of a world
 
-<CalloutDescription>
-Use `give-first-join` together with a `fixed-slot` to hand every new player a guide/menu item that stays pinned to their hotbar.
-</CalloutDescription>
+`give-first-world-join` takes one world name or a list. The worlds a player has visited are stored in the database, so the item is never given twice for the same world.
 
-</CalloutContainer>
+```yaml
+nether-kit:
+  material: FIRE_CHARGE
+  name: "<gold>Nether Survival Kit"
+  mechanics:
+    itemjoin:
+      give-first-world-join:
+        - world_nether
+```
 
 ## on-click
 
 The `on-click` mechanic runs zMenu actions when the player left- or right-clicks while holding the item in their **main hand**.
 
-<CalloutContainer type="info">
-
-<CalloutDescription>
-`on-click` is **not registered by default** in the current build. It only works if an addon registers it through the API (`ItemManager#registerMechanicFactory`); otherwise an `on-click` block logs a "No MechanicFactory found" warning. The default built-in mechanic is [`itemjoin`](#itemjoin).
-</CalloutDescription>
-
-</CalloutContainer>
-
 ```yaml
 magic-wand:
-  name: "&dMagic Wand"
+  name: "<light_purple>Magic Wand"
   material: BLAZE_ROD
   mechanics:
     on-click:
@@ -86,38 +106,54 @@ magic-wand:
         - RIGHT
         - SHIFT_RIGHT
       click-requirements:
-        1:
+        wand-permission:
           requirements:
             - type: permission
               permission: "server.wand"
-              deny:
-                - type: message
-                  messages:
-                    - "&cYou can't use this wand."
+          deny:
+            - type: message
+              messages:
+                - "<red>You can't use this wand."
       actions:
         - type: message
           messages:
-            - "&dPoof! ✨"
-        - type: player-command
+            - "<light_purple>Poof!"
+        - type: player_command
           commands:
             - "spawn"
 ```
 
 ### Options
 
-| Option               | Type    | Default  | Description                                                                                          |
-|----------------------|---------|----------|-----------------------------------------------------------------------------------------------------|
-| `cooldown`           | Integer | `0`      | Seconds between activations, per player (`0` = no cooldown)                                          |
-| `cancel-event`       | Boolean | `false`  | Cancel the interaction (e.g. to stop block placement / item use)                                    |
-| `click-target`       | String  | `both`   | Where the click must happen: `air`, `block`, or `both`                                               |
-| `click-types`        | List    | —        | Which clicks trigger it: `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT` (sneaking uses the SHIFT variants) |
-| `click-requirements` | Section | —        | Standard zMenu [requirements](../requirements) checked on click                                     |
-| `actions`            | List    | —        | Standard zMenu [actions](../buttons/actions) run on click                                            |
+| Option               | Type    | Default | Description |
+|----------------------|---------|---------|-------------|
+| `cooldown`           | Integer | `0`     | Seconds between activations, per player (`0` = no cooldown). |
+| `cancel-event`       | Boolean | `false` | Cancel the interaction (e.g. to stop block placement or item use). |
+| `click-target`       | String  | `both`  | Where the click must happen: `air`, `block` or `both`. |
+| `click-types`        | List    | all     | Which clicks trigger it: `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT` (sneaking gives the `SHIFT_` variants). Empty, `ALL` or `ANY` means every click. |
+| `click-requirements` | Section | none    | [Requirements](../requirements) checked before the actions. |
+| `actions`            | List    | none    | [Actions](../buttons/actions) run on click. |
+
+### Click requirements
+
+`click-requirements` uses the same format as the `click-requirement` of a button: each sub-section (its name is free) has `requirements`, and optionally `deny`, `success`, `clicks` and `minimum-requirement`. A sub-section with `clicks` is only checked for those click types.
+
+All sub-sections must pass; if one fails, its `deny` actions run and the `actions` do **not** run. The cooldown still starts, and `cancel-event` still applies.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Fixed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`on-click` is registered by default, its `actions` no longer run when its `click-requirements` fail, and a click no longer runs it twice (once per hand).
+</CalloutDescription>
+
+</CalloutContainer>
 
 <CalloutContainer type="info">
 
 <CalloutDescription>
-`on-click` fires from a `PlayerInteractEvent` on the main-hand item. Because no inventory is open, inventory-specific placeholders are not available inside the requirements/actions.
+No menu is open when `on-click` runs, so menu placeholders (page, menu values) are not available in its requirements and actions.
 </CalloutDescription>
 
 </CalloutContainer>

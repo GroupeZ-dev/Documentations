@@ -373,6 +373,7 @@ item-lore:
     - "<white>☆ #92ffffPrice#8c8c8c: #2CCED2%price%"
     - "<white>⌚ #92ffffExpire#8c8c8c: #969696%time-remaining%"
     - ""
+    - "%container-preview%"
     - "%status%"
 
   # Bulk sales (multiple items)
@@ -383,6 +384,7 @@ item-lore:
     - "<white>⌚ #92ffffExpire#8c8c8c: #969696%time-remaining%"
     - ""
     - "#8c8c8c• #2CCED2ʟᴇғᴛ ᴄʟɪᴄᴋ #92ffffᴛᴏ sᴇᴇ ᴛʜᴇ ᴄᴏɴᴛᴇɴᴛ"
+    - "%container-preview%"
     - "%status%"
 
   # Expired items
@@ -420,12 +422,16 @@ item-lore:
     - "<white>☆ #92ffffPrice#8c8c8c: #2CCED2%price%"
     - "<white>⌚ #92ffffDate#8c8c8c: #969696%date%"
 
+  # Hint shown on listings that contain a container (see Container Preview)
+  container-preview: "#8c8c8c• #2CCED2ʀɪɢʜᴛ ᴄʟɪᴄᴋ #92ffffᴛᴏ ᴠɪᴇᴡ ᴛʜᴇ ᴄᴏɴᴛᴇɴᴛs"
+
   # Dynamic status messages
   status:
     seller: "#8c8c8c• #2CCED2ᴄʟɪᴄᴋ #92ffffᴛᴏ ʀᴇᴛʀɪᴇᴠᴇ ᴛʜɪs ɪᴛᴇᴍ"
     buyer: "#8c8c8c• #2CCED2ᴄʟɪᴄᴋ #92ffffᴛᴏ ʙᴜʏ ᴛʜɪs ɪᴛᴇᴍ"
-    right-seller: "#8c8c8c• #2CCED2ʀɪɢʜᴛ ᴄʟɪᴄᴋ #92ffffᴛᴏ ʀᴇᴛʀɪᴇᴠᴇ ᴛʜɪs ɪᴛᴇᴍ"
-    right-buyer: "#8c8c8c• #2CCED2ʀɪɢʜᴛ ᴄʟɪᴄᴋ #92ffffᴛᴏ ʙᴜʏ ᴛʜɪs ɪᴛᴇᴍ"
+    # Bulk listings (multiple items)
+    right-seller: "#8c8c8c• #2CCED2ᴄʟɪᴄᴋ #92ffffᴛᴏ ʀᴇᴛʀɪᴇᴠᴇ ᴛʜɪs ɪᴛᴇᴍ"
+    right-buyer: "#8c8c8c• #2CCED2ᴄʟɪᴄᴋ #92ffffᴛᴏ ʙᴜʏ ᴛʜɪs ɪᴛᴇᴍ"
 
   # Log type names
   log-type-names:
@@ -452,6 +458,7 @@ item-lore:
 | `%date%` | Transaction date |
 | `%status%` | Dynamic action message |
 | `%item_count%` | Total item count in the listing |
+| `%container-preview%` | `item-lore.container-preview` on listings that contain a container, in the auction listing only (see [Container Preview](#container-preview)) |
 | `%economy-name%` | Economy internal name |
 | `%economy-display-name%` | Economy display name |
 | `%items%` | Item display names |
@@ -569,6 +576,21 @@ action:
 - The player's balance is not checked: a player without enough money can still see the content.
 - The listing is not reserved, other players can still buy it while the preview is open.
 - Any other click keeps its usual behaviour (purchase, or removal for the seller). Listings without a container are not affected.
+
+#### Lore hint
+
+To let players know about the preview, put `%container-preview%` in `item-lore.listed-auction-item` and `item-lore.multiple-listed-auction-item` (the default lores already do). It is replaced by `item-lore.container-preview`:
+
+```yaml
+item-lore:
+  container-preview: "#8c8c8c• #2CCED2ʀɪɢʜᴛ ᴄʟɪᴄᴋ #92ffffᴛᴏ ᴠɪᴇᴡ ᴛʜᴇ ᴄᴏɴᴛᴇɴᴛs"
+```
+
+- The hint is only shown when `action.container-preview.enable` is `true` and the listing contains a container.
+- A lore line containing only `%container-preview%` is removed for other listings, so no empty line is left.
+- It is only shown in the auction listing, not in the confirmation or admin inventories.
+- The text does not follow `click` automatically: if you change the click, update the text too.
+- On an existing installation, add `- "%container-preview%"` to these two lores yourself.
 
 <CalloutContainer type="warning">
 

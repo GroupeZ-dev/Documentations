@@ -5,7 +5,7 @@ description: Button that returns to the first inventory in history
 
 # HOME Button Type
 
-The `HOME` button type returns the player to the very first inventory they opened in their navigation history. This is useful for deep menu hierarchies where players want to return to the start.
+The `HOME` button type returns the player to the very first inventory of their navigation history. This is useful for deep menu trees where players want to go back to the start.
 
 ## Usage
 
@@ -16,27 +16,33 @@ items:
     slot: 49
     item:
       material: NETHER_STAR
-      name: "&e&lHome"
+      name: "<yellow><bold>Home"
       lore:
-        - "&7Return to the main menu"
+        - "<gray>Return to the first menu"
 ```
 
 ## How It Works
 
-Unlike the [BACK](./back) button which goes one step back, `HOME` clears the entire history and returns to the first inventory:
+Unlike [BACK](./back), which goes one step back, `HOME` goes straight to the first inventory and starts a new history:
 
 1. Player opens Menu A (root)
 2. Player navigates: A → B → C → D
-3. Player clicks HOME → Returns directly to Menu A
-4. History is cleared
+3. Player clicks HOME → Menu A opens, on page 1
+4. The history is now empty
 
-## Difference from BACK and MAIN_MENU
+If the history is empty (the player is on the first menu), clicking `HOME` does nothing. The history belongs to the player who clicks.
+
+## Difference from BACK and MAINMENU
 
 | Button | Behavior |
 |--------|----------|
-| `BACK` | Goes to the previous inventory (one step) |
-| `HOME` | Goes to the first inventory in history |
-| `MAIN_MENU` | Opens the configured main menu (may be different) |
+| `BACK` | Goes to the previous inventory, on the page the player left |
+| `HOME` | Goes to the first inventory of the history |
+| `MAINMENU` | Opens the main menu of `config.yml` (may be another menu) |
+
+## Properties
+
+`HOME` has no key of its own. It accepts every [button key](../button).
 
 ## Examples
 
@@ -49,26 +55,8 @@ items:
     slot: 49
     item:
       material: NETHER_STAR
-      name: "&e&lHome"
+      name: "<yellow><bold>Home"
     sound: ENTITY_ENDERMAN_TELEPORT
-```
-
-### Styled Home Button
-
-```yaml
-items:
-  home:
-    type: HOME
-    slot: 49
-    item:
-      material: PLAYER_HEAD
-      url: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYzVhMzFjNjQ1MzNlNTRhZmFjZjA0YzNhMTY3YzM4YjBhYjIzMjI3NjdmYjE2MWVmMTU5MjI5YTI4ZmJiN2EifX0="
-      name: "&6&l⌂ Home"
-      lore:
-        - "&7Return to the main menu"
-        - ""
-        - "&e▸ Click to go home"
-    sound: BLOCK_NOTE_BLOCK_CHIME
 ```
 
 ### Navigation Bar with Home
@@ -81,16 +69,15 @@ items:
     is-permanent: true
     item:
       material: ARROW
-      name: "&c&l← Back"
+      name: "<red><bold>← Back"
     sound: UI_BUTTON_CLICK
 
   previous:
     type: PREVIOUS
     slot: 47
-    is-permanent: true
     item:
       material: ARROW
-      name: "&7Previous"
+      name: "<gray>Previous"
 
   home:
     type: HOME
@@ -98,16 +85,15 @@ items:
     is-permanent: true
     item:
       material: NETHER_STAR
-      name: "&e&lHome"
+      name: "<yellow><bold>Home"
     sound: UI_BUTTON_CLICK
 
   next:
     type: NEXT
     slot: 51
-    is-permanent: true
     item:
       material: ARROW
-      name: "&7Next"
+      name: "<gray>Next"
 
   close:
     slot: 53
@@ -115,12 +101,12 @@ items:
     close-inventory: true
     item:
       material: BARRIER
-      name: "&c&lClose"
+      name: "<red><bold>Close"
 ```
 
 ### Conditional Home Button
 
-Only show when not at the root menu:
+Only show it when the player is not on the first menu:
 
 ```yaml
 items:
@@ -135,36 +121,28 @@ items:
           value: 0
     item:
       material: NETHER_STAR
-      name: "&e&lHome"
+      name: "<yellow><bold>Home"
     else:
       item:
         material: GRAY_STAINED_GLASS_PANE
-        name: "&8"
+        name: " "
 ```
 
 ## When to Use
 
 Use `HOME` buttons when:
-- You have deep menu hierarchies (3+ levels)
-- Users need a quick way to restart navigation
-- Your menus branch into multiple categories
-
-## Best Practices
-
-1. **Place centrally** - Middle of the navigation bar (slot 49)
-2. **Use distinctive icon** - Nether star or house-shaped head
-3. **Add to all sub-menus** - Include in every non-root menu
-4. **Combine with BACK** - Give users both options
-5. **Use `is-permanent: true`** - Always visible on paginated menus
+- You have deep menu trees (3+ levels)
+- Players need a quick way to restart navigation
+- Your menus branch into many categories
 
 ## Related Button Types
 
 - [BACK](./back) - Go back one step
-- [MAIN_MENU](./mainmenu) - Open configured main menu
-- [INVENTORY](./inventory) - Open specific inventory
+- [MAINMENU](./mainmenu) - Open the configured main menu
+- [INVENTORY](./inventory) - Open a specific inventory
 
 ## Next Steps
 
-- Learn about [MAIN_MENU](./mainmenu) buttons
+- Learn about [MAINMENU](./mainmenu) buttons
 - See the [JUMP](./jump) button for page navigation
 - View all [Button Types](./none)

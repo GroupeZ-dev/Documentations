@@ -33,6 +33,7 @@ Utilisés dans la section `item-lore` de `config.yml` :
 | `%date%` | Date de la transaction |
 | `%status%` | Message d'action dynamique (acheter/récupérer) |
 | `%item_count%` | Nombre total d'objets dans l'annonce |
+| `%container-preview%` | Indication d'aperçu (`item-lore.container-preview`) sur les annonces contenant une shulker ou un autre conteneur, uniquement dans la liste de l'hôtel des ventes. Une ligne contenant uniquement ce placeholder est supprimée pour les autres annonces. Voir [Indication dans le lore](./configuration/config#indication-dans-le-lore) |
 | `%economy-name%` | Nom interne de l'économie |
 | `%economy-display-name%` | Nom d'affichage de l'économie |
 | `%items%` | Noms d'affichage des objets |
@@ -256,6 +257,7 @@ item-lore:
     - "<white>☆ #92ffffPrix#8c8c8c: #2CCED2%price%"
     - "<white>⌚ #92ffffExpire#8c8c8c: #969696%time-remaining%"
     - ""
+    - "%container-preview%"
     - "%status%"
 ```
 

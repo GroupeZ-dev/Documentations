@@ -373,6 +373,7 @@ item-lore:
     - "<white>☆ #92ffffPrix#8c8c8c: #2CCED2%price%"
     - "<white>⌚ #92ffffExpire#8c8c8c: #969696%time-remaining%"
     - ""
+    - "%container-preview%"
     - "%status%"
 
   # Ventes en masse (plusieurs objets)
@@ -383,6 +384,7 @@ item-lore:
     - "<white>⌚ #92ffffExpire#8c8c8c: #969696%time-remaining%"
     - ""
     - "#8c8c8c• #2CCED2ᴄʟɪᴄ ɢᴀᴜᴄʜᴇ #92ffffᴘᴏᴜʀ ᴠᴏɪʀ ʟᴇ ᴄᴏɴᴛᴇɴᴜ"
+    - "%container-preview%"
     - "%status%"
 
   # Objets expirés
@@ -420,12 +422,16 @@ item-lore:
     - "<white>☆ #92ffffPrix#8c8c8c: #2CCED2%price%"
     - "<white>⌚ #92ffffDate#8c8c8c: #969696%date%"
 
+  # Indication affichée sur les annonces contenant un conteneur (voir Aperçu des conteneurs)
+  container-preview: "#8c8c8c• #2CCED2ᴄʟɪᴄ ᴅʀᴏɪᴛ #92ffffᴘᴏᴜʀ ᴠᴏɪʀ ʟᴇ ᴄᴏɴᴛᴇɴᴜ"
+
   # Messages de statut dynamiques
   status:
     seller: "#8c8c8c• #2CCED2ᴄʟɪᴄ #92ffffᴘᴏᴜʀ ʀᴇ́ᴄᴜᴘᴇ́ʀᴇʀ ᴄᴇᴛ ᴏʙᴊᴇᴛ"
     buyer: "#8c8c8c• #2CCED2ᴄʟɪᴄ #92ffffᴘᴏᴜʀ ᴀᴄʜᴇᴛᴇʀ ᴄᴇᴛ ᴏʙᴊᴇᴛ"
-    right-seller: "#8c8c8c• #2CCED2ᴄʟɪᴄ ᴅʀᴏɪᴛ #92ffffᴘᴏᴜʀ ʀᴇ́ᴄᴜᴘᴇ́ʀᴇʀ ᴄᴇᴛ ᴏʙᴊᴇᴛ"
-    right-buyer: "#8c8c8c• #2CCED2ᴄʟɪᴄ ᴅʀᴏɪᴛ #92ffffᴘᴏᴜʀ ᴀᴄʜᴇᴛᴇʀ ᴄᴇᴛ ᴏʙᴊᴇᴛ"
+    # Ventes en lot (plusieurs objets)
+    right-seller: "#8c8c8c• #2CCED2ᴄʟɪᴄ #92ffffᴘᴏᴜʀ ʀᴇ́ᴄᴜᴘᴇ́ʀᴇʀ ᴄᴇᴛ ᴏʙᴊᴇᴛ"
+    right-buyer: "#8c8c8c• #2CCED2ᴄʟɪᴄ #92ffffᴘᴏᴜʀ ᴀᴄʜᴇᴛᴇʀ ᴄᴇᴛ ᴏʙᴊᴇᴛ"
 
   # Noms des types de log
   log-type-names:
@@ -452,6 +458,7 @@ item-lore:
 | `%date%` | Date de la transaction |
 | `%status%` | Message d'action dynamique |
 | `%item_count%` | Nombre total d'objets dans l'annonce |
+| `%container-preview%` | `item-lore.container-preview` sur les annonces contenant un conteneur, uniquement dans la liste de l'hôtel des ventes (voir [Aperçu des conteneurs](#aperçu-des-conteneurs)) |
 | `%economy-name%` | Nom interne de l'économie |
 | `%economy-display-name%` | Nom d'affichage de l'économie |
 | `%items%` | Noms d'affichage des objets |
@@ -569,6 +576,21 @@ action:
 - L'argent du joueur n'est pas vérifié : un joueur qui n'a pas assez d'argent peut quand même voir le contenu.
 - L'annonce n'est pas réservée, les autres joueurs peuvent toujours l'acheter pendant l'aperçu.
 - Les autres clics gardent leur comportement habituel (achat, ou retrait pour le vendeur). Les annonces sans conteneur ne sont pas concernées.
+
+#### Indication dans le lore
+
+Pour signaler l'aperçu aux joueurs, placez `%container-preview%` dans `item-lore.listed-auction-item` et `item-lore.multiple-listed-auction-item` (c'est déjà le cas des lores par défaut). Il est remplacé par `item-lore.container-preview` :
+
+```yaml
+item-lore:
+  container-preview: "#8c8c8c• #2CCED2ᴄʟɪᴄ ᴅʀᴏɪᴛ #92ffffᴘᴏᴜʀ ᴠᴏɪʀ ʟᴇ ᴄᴏɴᴛᴇɴᴜ"
+```
+
+- L'indication n'apparaît que si `action.container-preview.enable` vaut `true` et que l'annonce contient un conteneur.
+- Une ligne de lore contenant uniquement `%container-preview%` est supprimée pour les autres annonces : aucune ligne vide ne reste.
+- Elle n'est affichée que dans la liste de l'hôtel des ventes, pas dans les inventaires de confirmation ni d'administration.
+- Le texte ne suit pas `click` automatiquement : si vous changez le clic, adaptez aussi le texte.
+- Sur une installation existante, ajoutez vous-même `- "%container-preview%"` à ces deux lores.
 
 <CalloutContainer type="warning">
 

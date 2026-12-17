@@ -1,380 +1,388 @@
 ---
 title: Custom Buttons
-description: Creating custom button types for zMenu
+description: Create your own button types for zMenu 1.2.0.0, load them from menu files and register them in the button registry.
 ---
 
 # Custom Buttons
 
-Learn how to create and register custom button types in zMenu.
+A button type is what a menu file names with `type:`. zMenu ships `none`, `next`, `previous`, `back`, `home`, `inventory`, `jump`, `switch`… and an addon can add its own. A button type has two parts:
 
-## Overview
+1. a `Button`: what the button does once the menu is open (render, click, open, close);
+2. a `ButtonLoader`: reads the button's section of the menu file and creates the `Button`.
 
-Custom buttons allow you to extend zMenu with new button behaviors. This involves:
-1. Creating a `ButtonLoader` to parse YAML configuration
-2. Creating a `Button` implementation for the behavior
-3. Registering the loader with the `ButtonManager`
+The loader is registered in the `Registries.BUTTON` registry.
 
-## ButtonManager
+<CalloutContainer type="info">
 
-Get the button manager to register custom buttons:
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`ButtonManager#register` is gone: loaders go in `Registries.BUTTON`. `InventoryEngine` is now `MenuView`, `ButtonLoader#load` also exists with a `LoadContext`, and a loader changes the button defaults with `buttonDefaults(ButtonDefaults)`. See [Migrating to 1.2.0.0](./api-migration).
+</CalloutDescription>
+
+</CalloutContainer>
+
+## The `Button` class
+
+`fr.maxlego08.menu.api.button.Button` is an abstract class. Extend it and override only what your button needs. Everything a menu file sets on any button (item, slots, page, actions, requirements, messages, sound, `else` button…) is read by zMenu after your loader, so your button gets it for free.
+
+The class hierarchy is `SlotButton` (slots and page) → `PerformButton` (commands) → `PermissibleButton` (permissions, `else` button) → `PlaceholderButton` (placeholder conditions) → `Button`.
+
+### Override points
+
+| Method | Called when |
+|---|---|
+| `onRender(Player, MenuView)` | the button is drawn, if it has a special render (`hasSpecialRender()`, `true` by default for a button with several slots) or `hasCustomRender()` returns `true` |
+| `getCustomItemStack(Player, boolean useCache, Placeholders)` | zMenu builds the item of a button drawn the normal way |
+| `getDisplayButton(MenuView, Player)` | before each render: return another `Button` to draw instead, or `null` to draw nothing |
+| `hasPermission()` / `checkPermission(Player, MenuView, Placeholders)` | before the render: when `hasPermission()` is `true` and `checkPermission` returns `false`, the `else` button is drawn instead |
+| `onClick(Player, InventoryClickEvent, MenuView, int slot, Placeholders)` | any click on the button |
+| `onLeftClick`, `onRightClick`, `onMiddleClick` `(Player, InventoryClickEvent, MenuView, int slot)` | a click of that type on the button |
+| `onInventoryOpen(Player, MenuView, Placeholders)` | the menu opens, before the buttons are drawn |
+| `onInventoryClose(Player, MenuView)` | the menu closes |
+| `onInventoryClick(InventoryClickEvent, Player, MenuView)` | any click in the open menu, on any slot |
+| `onDrag(InventoryDragEvent, Player, MenuView)` | a drag in the open menu |
+| `onAnvilTextChange(Player, AnvilMenuView, TextChange, Placeholders)` | the player types in an anvil menu |
+| `isClickable()` | `false` draws the item without click handlers |
+| `isPermanent()` | `true` shows the button on every page |
+| `isDraggable()` | `true` lets players drag items into the button's slots |
+| `allowsTemporaryItems()` | `true` lets an opening animation draw over the button |
+| `serializeProperties(ConfigurationSection)` | the button is written back to a file; the default throws `UnsupportedOperationException` |
+
+`MenuView` (`fr.maxlego08.menu.api.menu.view`) is the open menu: `getPage()`, `getMaxPage()`, `getButtons()`, `getMenuInventory()`, `addItem(slot, item)`, `displayFinalButton(button, placeholders, slots...)`, `cancel(slot)`, `close(CloseReason)`. See [Inventories](./api-inventory).
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Call super.onClick</CalloutTitle>
+
+<CalloutDescription>
+The default `onClick` runs what the menu file configured: click requirements, `actions`, `messages`, `sound`, `close-inventory`, commands and the button options. If you override it, call `super.onClick(player, event, inventory, slot, placeholders)` first, unless you really want to skip them.
+</CalloutDescription>
+
+</CalloutContainer>
+
+### Actions and requirements of a button
+
+A button's actions and requirements run in a `MenuContext` (`fr.maxlego08.menu.api.menu.context`). zMenu builds it for you on a click. To run them yourself, build one from the view:
 
 ```java
-ButtonManager buttonManager = menuPlugin.getButtonManager();
+MenuContext context = MenuContext.of(inventory, player, this, placeholders, MenuTrigger.CLICK);
+Action.runAll(this.getActions(), context);
 ```
 
-## Creating a Button Loader
+See [Actions](./api-actions) and [Requirements](./api-requirements).
 
-The `ButtonLoader` interface defines how your button is loaded from YAML:
+## Placeholders given to a button
 
-```java
-import fr.maxlego08.menu.api.button.Button;
-import fr.maxlego08.menu.api.loader.ButtonLoader;
-import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.plugin.Plugin;
+Every method that takes a `Placeholders` (`fr.maxlego08.menu.api.text.Placeholders`) gives you the values of this menu:
 
-public class MyButtonLoader implements ButtonLoader {
+- `onInventoryOpen` gets the placeholders of the opening: `page`, `maxPage` and `max-page`, plus the values of the opening's `OpenData`, read as `%open_<key>%`.
+- `getCustomItemStack` and `checkPermission` get the placeholders the button is drawn with.
+- `onClick` gets a child of the placeholders the item was drawn with: what you register there is dropped after the click.
 
-    @Override
-    public String getName() {
-        return "MY_CUSTOM_BUTTON"; // The type name used in YAML
-    }
-
-    @Override
-    public Button load(YamlConfiguration configuration, String path, Plugin plugin) {
-        // Read custom properties from configuration
-        String customProperty = configuration.getString(path + ".custom-property", "default");
-        int customNumber = configuration.getInt(path + ".custom-number", 0);
-        boolean customFlag = configuration.getBoolean(path + ".custom-flag", false);
-
-        // Create and return your button instance
-        return new MyCustomButton(customProperty, customNumber, customFlag);
-    }
-}
-```
-
-## Creating a Button Implementation
-
-Implement the `Button` interface (or extend a base class):
-
-```java
-import fr.maxlego08.menu.api.button.Button;
-import fr.maxlego08.menu.api.button.DefaultButtonValue;
-import fr.maxlego08.menu.inventory.inventories.InventoryDefault;
-import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.InventoryClickEvent;
-
-public class MyCustomButton extends DefaultButtonValue implements Button {
-
-    private final String customProperty;
-    private final int customNumber;
-    private final boolean customFlag;
-
-    public MyCustomButton(String customProperty, int customNumber, boolean customFlag) {
-        this.customProperty = customProperty;
-        this.customNumber = customNumber;
-        this.customFlag = customFlag;
-    }
-
-    @Override
-    public String getName() {
-        return "MY_CUSTOM_BUTTON";
-    }
-
-    @Override
-    public void onClick(Player player, InventoryClickEvent event,
-                       InventoryDefault inventory, int slot) {
-        // Your custom click logic here
-        player.sendMessage("Custom button clicked!");
-        player.sendMessage("Property: " + customProperty);
-        player.sendMessage("Number: " + customNumber);
-        player.sendMessage("Flag: " + customFlag);
-
-        // Example: Execute different actions based on configuration
-        if (customFlag) {
-            player.sendMessage("Flag is enabled!");
-        }
-
-        // You can also interact with the inventory
-        // inventory.refresh(player);
-    }
-}
-```
-
-## Registering Your Button
-
-Register your button loader when your plugin enables:
+Add your own values with `register(key, value)`, or `registerRaw(key, value)` for text a player typed (it is never read as MiniMessage or placeholders). Use `child()` to add values without changing the caller's placeholders:
 
 ```java
 @Override
-public void onEnable() {
-    MenuPlugin menuPlugin = (MenuPlugin) Bukkit.getPluginManager().getPlugin("zMenu");
+public @NotNull ItemStack getCustomItemStack(@NotNull Player player, boolean useCache, @NotNull Placeholders placeholders) {
+    Placeholders local = placeholders.child();
+    local.register("warp_world", this.location.getWorld().getName());
+    return super.getCustomItemStack(player, false, local);
+}
+```
 
-    if (menuPlugin != null) {
-        // Register custom button
-        menuPlugin.getButtonManager().register(new MyButtonLoader());
-        getLogger().info("Registered custom button: MY_CUSTOM_BUTTON");
+The item of the menu file can then use `%warp_world%` in its name and lore. See [Text and placeholders](./api-text).
+
+## The `ButtonLoader` class
+
+`fr.maxlego08.menu.api.button.ButtonLoader` is an abstract class. Its constructor takes your plugin, the type name, and optional aliases:
+
+```java
+public ButtonLoader(Plugin plugin, String name, String... aliases)
+```
+
+The name is what menu files write in `type:`. It is read like a key (`ZMenuKeys.parse`): case is ignored, `-` and spaces are read as `_`, and a name without a namespace belongs to `zmenu`. `example_warp`, `Example-Warp` and `zmenu:example_warp` are the same type. Prefix your names with your plugin's name to avoid clashes. `key()` returns the key of the name and `aliases()` the keys of the aliases.
+
+### Loading the button
+
+zMenu calls `load(LoadContext)`. By default it calls the abstract method `load(YamlConfiguration, String, DefaultButtonValue)` with the file, the path of the section (ending with a dot) and a copy of the button defaults. For most buttons, implementing that method is enough:
+
+```java
+@Override
+public @Nullable Button load(@NotNull YamlConfiguration configuration, @NotNull String path, @NotNull DefaultButtonValue defaultButtonValue) {
+    int amount = configuration.getInt(path + "amount", 1);
+    return new MyButton(amount);
+}
+```
+
+Override `load(LoadContext)` when you need more than the file and the path. `LoadContext` (`fr.maxlego08.menu.api.config.load`) gives:
+
+| Method | What it gives |
+|---|---|
+| `configuration()`, `path()` | the whole file, and the path of the section (ending with a dot) |
+| `section()` | the button's section, or `null` |
+| `file()`, `owner()`, `plugin()` | the file, the plugin it belongs to, zMenu |
+| `registries()` | the registries, to read other types |
+| `menu()`, `buttonDefaults()` | the menu being loaded and the button defaults, when there are |
+| `report()` | a `LoadReporter` (`warn`, `error`) that logs with the file and the path |
+| `child(key)`, `at(path)` | the context of another section of the same file |
+
+When you override `load(LoadContext)`, zMenu no longer calls the other `load`; you still have to implement it, and it can return `null`.
+
+Return `null` when the section is invalid: the button is not added and the rest of the menu loads. Report why with `context.report().error(...)` first.
+
+The common keys (`slot`, `slots`, `page`, `item`, `actions`, `click-requirement`, `view-requirement`, `else`…) are read by zMenu after your loader: only read your own keys.
+
+A button without keys of its own needs no loader class: `fr.maxlego08.menu.api.loader.NoneLoader` creates it with its public constructor taking your plugin, or else its no-argument constructor.
+
+```java
+new NoneLoader(this, OnlinePlayersButton.class, "example_online_players")
+```
+
+### Button defaults
+
+The defaults are what a button gets when its section does not set it: slot, page, slots, `is-permanent`, `update-on-click`, `close-inventory`, `refresh-on-click`, `use-cache`, player head… They come from the menu, a pattern or a parent button. A type changes them by overriding `buttonDefaults(ButtonDefaults)`, called before `load`. `ButtonDefaults` is an immutable record; `toValue()` gives a mutable `DefaultButtonValue` and `ButtonDefaults.from(value)` turns it back. zMenu's `next` button is permanent unless its section says otherwise:
+
+```java
+@Override
+public @NotNull ButtonDefaults buttonDefaults(@NotNull ButtonDefaults defaults) {
+    DefaultButtonValue value = defaults.toValue();
+    value.setPermanent(true);
+    return ButtonDefaults.from(value);
+}
+```
+
+Changing the `DefaultButtonValue` given to `load` has no effect on what zMenu reads afterwards: use `buttonDefaults`.
+
+## Registering the loader
+
+Register the loader from your plugin's `onLoad` with `MenuPlugin#registerAddon`. Everything registered through the context belongs to your plugin and is removed when it disables. Called from `onLoad`, the callback runs after zMenu registered its own types and before it reads its menus, so zMenu's own menu files can use your type from their first load.
+
+```java
+import fr.maxlego08.menu.api.MenuPlugin;
+import fr.maxlego08.menu.api.registry.Registries;
+import net.kyori.adventure.key.Key;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class WarpsPlugin extends JavaPlugin {
+
+    @Override
+    public void onLoad() {
+        MenuPlugin zMenu = (MenuPlugin) this.getServer().getPluginManager().getPlugin("zMenu");
+        if (zMenu == null) return;
+
+        zMenu.registerAddon(this, context -> {
+            WarpButtonLoader loader = new WarpButtonLoader(this);
+            context.registry(Registries.BUTTON).register(loader, loader.aliases().toArray(Key[]::new));
+        });
     }
 }
 ```
 
-## Using Your Custom Button
+Your plugin must depend on zMenu (`depend: [zMenu]`) so that zMenu is loaded first. Pass the aliases to `register`: the registry does not read them from the loader.
 
-In your inventory YAML configuration:
-
-```yaml
-items:
-  my-custom-item:
-    type: MY_CUSTOM_BUTTON
-    slot: 13
-    custom-property: "Hello World"
-    custom-number: 42
-    custom-flag: true
-    item:
-      material: DIAMOND
-      name: "&b&lCustom Button"
-      lore:
-        - "&7This is a custom button!"
-```
-
-## Complete Example: Teleport Button
-
-### TeleportButtonLoader.java
+You can also register later, from `onEnable`, through the `RegistryManager`. Entries registered with your plugin as owner are removed when it disables:
 
 ```java
-package com.example.buttons;
+RegistryManager registries = zMenu.getInventoryManager().getRegistries();
+WarpButtonLoader loader = new WarpButtonLoader(this);
+registries.writable(Registries.BUTTON).register(this, loader, loader.aliases());
+```
+
+A name or alias already taken throws a `RegistrationException`. To change a built-in type, use `replace` or `compose` instead of `register`: the previous type comes back when your plugin disables.
+
+### `@AutoButtonLoader`
+
+Instead of registering each loader, annotate it with `fr.maxlego08.menu.api.annotation.AutoButtonLoader`, add zMenu's annotation processor to your build, and call `context.registerAutoClasses()` in `registerAddon` (or `MenuPlugin#registerAutoClasses(this)` from `onEnable`):
+
+```kotlin
+dependencies {
+    compileOnly("fr.maxlego08.menu:zmenu-api:1.2.0.0")
+    annotationProcessor("fr.maxlego08.menu:zmenu-processor:1.2.0.0")
+}
+```
+
+```java
+@AutoButtonLoader
+public class WarpButtonLoader extends ButtonLoader {
+
+    public WarpButtonLoader(Plugin plugin) {
+        super(plugin, "example_warp", "example_teleport");
+    }
+
+    // load(...) as below
+}
+```
+
+The class is built with a constructor taking the `MenuPlugin`, your plugin class, a `Plugin`, or nothing. Its name and aliases are registered, owned by your plugin. Failures and name clashes are listed in the returned `AutoRegistration#failures()` instead of being thrown.
+
+## Complete example: a warp button
+
+The loader reads a location from the button's section:
+
+```java
+package com.example.warps;
 
 import fr.maxlego08.menu.api.button.Button;
-import fr.maxlego08.menu.api.loader.ButtonLoader;
+import fr.maxlego08.menu.api.button.ButtonLoader;
+import fr.maxlego08.menu.api.button.DefaultButtonValue;
+import fr.maxlego08.menu.api.config.load.LoadContext;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-public class TeleportButtonLoader implements ButtonLoader {
+public class WarpButtonLoader extends ButtonLoader {
 
-    @Override
-    public String getName() {
-        return "TELEPORT";
+    public WarpButtonLoader(Plugin plugin) {
+        super(plugin, "example_warp", "example_teleport");
     }
 
     @Override
-    public Button load(YamlConfiguration config, String path, Plugin plugin) {
-        String worldName = config.getString(path + ".world", "world");
-        double x = config.getDouble(path + ".x", 0);
-        double y = config.getDouble(path + ".y", 64);
-        double z = config.getDouble(path + ".z", 0);
-        float yaw = (float) config.getDouble(path + ".yaw", 0);
-        float pitch = (float) config.getDouble(path + ".pitch", 0);
-        String message = config.getString(path + ".message", "&aTeleported!");
+    public @Nullable Button load(@NotNull LoadContext context) {
+        ConfigurationSection section = context.section();
+        if (section == null) return null;
 
+        String worldName = section.getString("world", "world");
         World world = Bukkit.getWorld(worldName);
-        Location location = new Location(world, x, y, z, yaw, pitch);
+        if (world == null) {
+            context.report().error("The world " + worldName + " does not exist");
+            return null;
+        }
 
-        return new TeleportButton(location, message);
+        Location location = new Location(world, section.getDouble("x"), section.getDouble("y", 64), section.getDouble("z"),
+                (float) section.getDouble("yaw"), (float) section.getDouble("pitch"));
+        return new WarpButton(location);
+    }
+
+    @Override
+    public @Nullable Button load(@NotNull YamlConfiguration configuration, @NotNull String path, @NotNull DefaultButtonValue defaultButtonValue) {
+        return null;
     }
 }
 ```
 
-### TeleportButton.java
+The button teleports the player after the configured actions ran:
 
 ```java
-package com.example.buttons;
+package com.example.warps;
 
 import fr.maxlego08.menu.api.button.Button;
-import fr.maxlego08.menu.api.button.DefaultButtonValue;
-import fr.maxlego08.menu.inventory.inventories.InventoryDefault;
-import org.bukkit.ChatColor;
+import fr.maxlego08.menu.api.menu.view.MenuView;
+import fr.maxlego08.menu.api.text.Placeholders;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
-public class TeleportButton extends DefaultButtonValue implements Button {
+public class WarpButton extends Button {
 
     private final Location location;
-    private final String message;
 
-    public TeleportButton(Location location, String message) {
+    public WarpButton(Location location) {
         this.location = location;
-        this.message = message;
     }
 
     @Override
-    public String getName() {
-        return "TELEPORT";
+    public @NotNull ItemStack getCustomItemStack(@NotNull Player player, boolean useCache, @NotNull Placeholders placeholders) {
+        Placeholders local = placeholders.child();
+        local.register("warp_world", this.location.getWorld().getName());
+        return super.getCustomItemStack(player, false, local);
     }
 
     @Override
-    public void onClick(Player player, InventoryClickEvent event,
-                       InventoryDefault inventory, int slot) {
-        // Close the inventory first
+    public boolean hasPermission() {
+        return true;
+    }
+
+    @Override
+    public boolean checkPermission(@NotNull Player player, @NotNull MenuView inventory, @NotNull Placeholders placeholders) {
+        return super.checkPermission(player, inventory, placeholders) && this.location.isWorldLoaded();
+    }
+
+    @Override
+    public void onClick(@NotNull Player player, @NotNull InventoryClickEvent event, @NotNull MenuView inventory, int slot, @NotNull Placeholders placeholders) {
+        super.onClick(player, event, inventory, slot, placeholders);
         player.closeInventory();
-
-        // Teleport the player
-        player.teleport(location);
-
-        // Send message with color codes
-        player.sendMessage(ChatColor.translateAlternateColorCodes('&', message));
+        player.teleportAsync(this.location);
     }
 }
 ```
 
-### Usage in YAML
+When the world is not loaded, `checkPermission` returns `false` and the `else` button of the section is drawn instead.
+
+In a menu file:
 
 ```yaml
 items:
-  spawn-teleport:
-    type: TELEPORT
+  spawn:
+    type: example_warp
     slot: 13
-    world: "world"
+    world: world
     x: 0
     y: 100
     z: 0
-    yaw: 90
-    pitch: 0
-    message: "&aYou have been teleported to spawn!"
     item:
       material: ENDER_PEARL
-      name: "&5&lTeleport to Spawn"
+      name: "<light_purple>Spawn"
       lore:
-        - "&7Click to teleport"
+        - "<gray>World: %warp_world%"
+    else:
+      slot: 13
+      item:
+        material: BARRIER
+        name: "<red>Spawn is not available"
 ```
 
-## Complete Example: Counter Button
+## Built-in button types
 
-A button that tracks clicks per player:
+`fr.maxlego08.menu.api.button.type` holds the abstract classes of zMenu's own buttons. zMenu implements them; use them to recognise a button, for example in `view.getButtons()`:
 
-### CounterButtonLoader.java
+| Class | Type | What it gives |
+|---|---|---|
+| `NextButton` | `next` | |
+| `PreviousButton` | `previous` | |
+| `BackButton` | `back` | |
+| `HomeButton` | `home` (extends `BackButton`) | |
+| `InventoryButton` | `inventory` | `getInventory()`, `getArguments()`, `getToPage()` |
+| `SwitchButton` | `switch` | `getPlaceholder()`, `getButtons()` |
+| `ItemDragButton` | `item_drag` | |
 
-```java
-package com.example.buttons;
+For a button showing a list over several pages, extend `PaginateButton`: see [Paginated buttons](./api-paginate-button).
 
-import fr.maxlego08.menu.api.button.Button;
-import fr.maxlego08.menu.api.loader.ButtonLoader;
-import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.plugin.Plugin;
+## Finding loaders: `ButtonService`
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+`MenuPlugin#getButtonManager()` returns the `ButtonService`. It reads the registries and keeps these lookups:
 
-public class CounterButtonLoader implements ButtonLoader {
+| Method | What it does |
+|---|---|
+| `getLoaders()` | every registered `ButtonLoader` |
+| `getLoader(String)` | the loader of a type name or alias |
+| `getActionLoader(String)`, `getPermission(String)` | the loader of an action or a permissible |
+| `loadActions(...)`, `loadRequirements(...)`, `loadRequirement(...)`, `loadPermissible(...)` | read actions and requirements from your own files |
+| `getLoaderButton(MenuPlugin, File, int size, Map)` | a `Loader<Button>` that reads a whole button section, like a menu does |
 
-    // Shared counter storage across all counter buttons
-    private static final Map<UUID, Integer> counters = new HashMap<>();
+To read the registry directly: `zMenu.getInventoryManager().getRegistries().registry(Registries.BUTTON)`.
 
-    @Override
-    public String getName() {
-        return "COUNTER";
-    }
+## Button options
 
-    @Override
-    public Button load(YamlConfiguration config, String path, Plugin plugin) {
-        int maxCount = config.getInt(path + ".max-count", 10);
-        String rewardCommand = config.getString(path + ".reward-command", "");
-
-        return new CounterButton(counters, maxCount, rewardCommand);
-    }
-}
-```
-
-### CounterButton.java
+A button option adds behaviour to every button, whatever its type: zMenu creates a new instance of each registered option for each button it loads, calls `loadButton` with the button's section, and `onClick` after each click (from `Button#onClick`).
 
 ```java
-package com.example.buttons;
+package com.example.warps;
 
-import fr.maxlego08.menu.api.button.Button;
-import fr.maxlego08.menu.api.button.DefaultButtonValue;
-import fr.maxlego08.menu.inventory.inventories.InventoryDefault;
-import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.InventoryClickEvent;
-
-import java.util.Map;
-import java.util.UUID;
-
-public class CounterButton extends DefaultButtonValue implements Button {
-
-    private final Map<UUID, Integer> counters;
-    private final int maxCount;
-    private final String rewardCommand;
-
-    public CounterButton(Map<UUID, Integer> counters, int maxCount, String rewardCommand) {
-        this.counters = counters;
-        this.maxCount = maxCount;
-        this.rewardCommand = rewardCommand;
-    }
-
-    @Override
-    public String getName() {
-        return "COUNTER";
-    }
-
-    @Override
-    public void onClick(Player player, InventoryClickEvent event,
-                       InventoryDefault inventory, int slot) {
-        UUID uuid = player.getUniqueId();
-
-        // Get current count
-        int currentCount = counters.getOrDefault(uuid, 0);
-        currentCount++;
-
-        // Update counter
-        counters.put(uuid, currentCount);
-
-        player.sendMessage("§aClick count: " + currentCount + "/" + maxCount);
-
-        // Check if max reached
-        if (currentCount >= maxCount) {
-            player.sendMessage("§6You reached the maximum clicks!");
-
-            // Execute reward command
-            if (!rewardCommand.isEmpty()) {
-                String command = rewardCommand.replace("%player%", player.getName());
-                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
-            }
-
-            // Reset counter
-            counters.put(uuid, 0);
-        }
-
-        // Refresh the inventory to update display
-        inventory.refresh(player);
-    }
-}
-```
-
-## Advanced: Button with Custom Item Display
-
-Override the item display based on player state:
-
-```java
-@Override
-public ItemStack getCustomItemStack(Player player) {
-    // Return a custom item based on player state
-    int count = counters.getOrDefault(player.getUniqueId(), 0);
-
-    ItemStack item = new ItemStack(Material.PAPER);
-    ItemMeta meta = item.getItemMeta();
-    meta.setDisplayName("§6Counter: " + count + "/" + maxCount);
-    item.setItemMeta(meta);
-
-    return item;
-}
-```
-
-## Button Options
-
-A `ButtonOption` adds extra behavior to **every** button, whatever its type. zMenu creates one instance of each registered option for each button it loads, then calls `loadButton(...)` with the button's configuration and `onClick(...)` when the button is clicked.
-
-```java
-import fr.maxlego08.menu.api.ButtonManager;
-import fr.maxlego08.menu.api.InventoryManager;
-import fr.maxlego08.menu.api.MenuItemStack;
 import fr.maxlego08.menu.api.button.Button;
 import fr.maxlego08.menu.api.button.ButtonOption;
-import fr.maxlego08.menu.api.engine.InventoryEngine;
-import fr.maxlego08.menu.api.utils.Loader;
+import fr.maxlego08.menu.api.button.ButtonService;
+import fr.maxlego08.menu.api.config.Loader;
+import fr.maxlego08.menu.api.item.MenuItem;
+import fr.maxlego08.menu.api.menu.MenuService;
+import fr.maxlego08.menu.api.menu.view.MenuView;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -387,7 +395,6 @@ public class ClickLogOption implements ButtonOption {
     private final Plugin plugin;
     private boolean enabled;
 
-    // zMenu calls this constructor with the plugin that registered the option
     public ClickLogOption(Plugin plugin) {
         this.plugin = plugin;
     }
@@ -403,15 +410,13 @@ public class ClickLogOption implements ButtonOption {
     }
 
     @Override
-    public void loadButton(Button button, YamlConfiguration configuration, String path,
-                           InventoryManager inventoryManager, ButtonManager buttonManager,
-                           Loader<MenuItemStack> itemStackLoader, File file) {
+    public void loadButton(Button button, YamlConfiguration configuration, String path, MenuService inventoryManager,
+                           ButtonService buttonManager, Loader<MenuItem> itemStackLoader, File file) {
         this.enabled = configuration.getBoolean(path + "click-log", false);
     }
 
     @Override
-    public void onClick(Button button, Player player, InventoryClickEvent event,
-                        InventoryEngine inventoryEngine, int slot, boolean isSuccess) {
+    public void onClick(Button button, Player player, InventoryClickEvent event, MenuView inventoryEngine, int slot, boolean isSuccess) {
         if (this.enabled) {
             this.plugin.getLogger().info(player.getName() + " clicked " + button.getName());
         }
@@ -419,101 +424,25 @@ public class ClickLogOption implements ButtonOption {
 }
 ```
 
-Register the option class (not an instance) with the `InventoryManager`:
+Register the class, not an instance, in `Registries.BUTTON_OPTION` with a `ButtonOptionType`:
 
 ```java
-menuPlugin.getInventoryManager().registerOption(this, ClickLogOption.class);
-
-// In onDisable, remove every option registered by your plugin
-menuPlugin.getInventoryManager().unregisterOptions(this);
+zMenu.registerAddon(this, context -> {
+    context.registry(Registries.BUTTON_OPTION).register(ButtonOptionType.of(this, ClickLogOption.class));
+});
 ```
 
-To create the instances, zMenu looks for a **public constructor taking a `Plugin`** first (it receives the plugin passed to `registerOption`). If there is none, it falls back to a **public no-argument constructor**. If the class has neither, or if the constructor throws an exception, the option is skipped for that button and zMenu logs a warning once per option class. When no usable constructor exists, the warning reads (if the constructor throws, the exception replaces the reason):
+`ButtonOptionType.of(plugin, class)` keys the option by your plugin's name and the class name. zMenu builds each instance with a public constructor taking a `Plugin` (it gets the plugin of the `ButtonOptionType`), or else a public no-argument constructor. A class with neither is skipped, with one warning per class in the console. Override `serialize(Button, ConfigurationSection)` to write your keys back when a button is saved.
 
-```
-The button option com.example.ClickLogOption was ignored: it needs a public constructor taking a Plugin, or a public no-argument constructor.
-```
+Options are given to the buttons of the menus loaded after the registration: register them from `onLoad`.
 
-## Custom Item Rules
+## Item rules
 
-[Item rules](../configurations/item-rules) decide which items are accepted, for example in the `rule` section of an `item_drag` button or in the `item-rule` requirement. zMenu's own rule types are discovered automatically, and other plugins add their own types with `ButtonManager#registerRuleLoader(RuleLoader)`.
+Item rules (the `rule` section of an `item_drag` button, the `item-rule` requirement) are registered in `Registries.RULE`: see [Requirements](./api-requirements).
 
-A `RuleLoader` gives a type name, optional aliases, and builds a `Rule` from the rule's configuration map:
+## Next steps
 
-```java
-import fr.maxlego08.menu.api.rules.ItemRuleContext;
-import fr.maxlego08.menu.api.rules.Rule;
-import fr.maxlego08.menu.api.rules.RuleConfigHelper;
-import fr.maxlego08.menu.api.rules.loader.RuleLoader;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-import java.util.Map;
-
-public class MinAmountRuleLoader implements RuleLoader {
-
-    @Override
-    public @NotNull String getType() {
-        return "min-amount";
-    }
-
-    @Override
-    public @NotNull List<@NotNull String> getAliases() {
-        return List.of("minimum-amount");
-    }
-
-    @Override
-    public @Nullable Rule load(@NotNull Map<String, Object> configuration) {
-        int amount = RuleConfigHelper.getInt(configuration, "amount", 1);
-        return new MinAmountRule(amount);
-    }
-}
-
-class MinAmountRule implements Rule {
-
-    private final int amount;
-
-    MinAmountRule(int amount) {
-        this.amount = amount;
-    }
-
-    @Override
-    public boolean matches(@NotNull ItemRuleContext context) {
-        return context.getItemStack().getAmount() >= this.amount;
-    }
-}
-```
-
-```java
-menuPlugin.getButtonManager().registerRuleLoader(new MinAmountRuleLoader());
-```
-
-The type and its aliases are matched case-insensitively. A loader registered with the same type or alias as an existing one replaces it. `load` can return `null` when the configuration is invalid: the rule is then ignored.
-
-The rule is now usable in YAML like any built-in type:
-
-```yaml
-rule:
-  type: min-amount
-  amount: 16
-```
-
-For a rule that matches custom items by id, extend `AbstractPluginRuleLoader` instead: it reads the `items` list and the `ignore-case` option (default `true`) for you, and you only implement `createRule(List<String> items, boolean ignoreCase)`.
-
-Rules are resolved when an inventory is loaded. Register your loader in `onEnable`, before loading your own inventories. Inventories that were loaded before the registration (such as the files in zMenu's own `inventories/` folder) only know the new type after a `/zm reload`.
-
-## Best Practices
-
-1. **Use meaningful type names** - Make them unique and descriptive
-2. **Validate configuration** - Check for missing or invalid values
-3. **Handle null values** - Use defaults for optional properties
-4. **Keep buttons focused** - One button type = one purpose
-5. **Document your buttons** - Explain required configuration options
-6. **Test edge cases** - Empty configs, missing properties, etc.
-
-## Next Steps
-
-- Create [Custom Actions](./api-actions)
-- Work with [Player Data](./api-player-data)
-- Listen to [Events](./api-events)
+- [Paginated buttons](./api-paginate-button)
+- [Custom actions](./api-actions)
+- [Requirements](./api-requirements)
+- [Events](./api-events)

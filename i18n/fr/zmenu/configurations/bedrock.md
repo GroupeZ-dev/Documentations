@@ -12,14 +12,14 @@ Les formulaires Bedrock vous permettent d'afficher des formulaires natifs Bedroc
 <CalloutTitle>Prerequis</CalloutTitle>
 
 <CalloutDescription>
-Les formulaires Bedrock necessitent **Geyser** ou **Floodgate** installe sur votre serveur. zMenu utilise l'[API Floodgate](https://wiki.geysermc.org/floodgate/) pour detecter les joueurs Bedrock et envoyer les formulaires.
+Les formulaires Bedrock nécessitent **Floodgate** sur votre serveur (avec Geyser sur le serveur ou le proxy). zMenu utilise l'[API Floodgate](https://wiki.geysermc.org/floodgate/) pour détecter les joueurs Bedrock et envoyer les formulaires. Avec Geyser seul, les formulaires Bedrock sont désactivés et zMenu affiche un avertissement.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ## Emplacement des fichiers
 
-Les formulaires Bedrock sont stockes dans le dossier `plugins/zMenu/bedrock/`. Chaque fichier YAML represente un formulaire.
+Les formulaires Bedrock sont stockés dans le dossier `plugins/zMenu/bedrock/`, sous-dossiers compris. Chaque fichier YAML représente un formulaire. Deux formulaires portant le même nom de fichier dans des sous-dossiers différents sont tous les deux chargés, et un fichier illisible au rechargement garde sa version précédente.
 
 ```
 plugins/zMenu/bedrock/
@@ -89,11 +89,19 @@ buttons:
 | Option | Type | Requis | Description |
 |--------|------|--------|-------------|
 | `text` | String | Oui | Le texte du bouton affiche au joueur |
-| `image-type` | String | Non | Type d'image : `URL` (image web) ou `PATH` (chemin de texture du resource pack) |
-| `image-value` | String | Non | L'URL de l'image ou le chemin de la texture |
+| `image-type` | String | Non | Type d'image : `URL` (image web), `PATH` (chemin de texture du resource pack) ou `NONE` (par défaut). Accepte un placeholder |
+| `image-value` | String | Non | L'URL de l'image ou le chemin de la texture. Accepte des placeholders |
 | `click-requirement` | Section | Non | Exigences et actions executees quand le bouton est clique |
+| `view-requirement` | Section | Non | Masque le bouton aux joueurs qui ne la remplissent pas |
 
 Le placeholder `%content%` est disponible dans les actions de clic et contient le texte de contenu du formulaire.
+
+`image-type` peut venir d'un placeholder, résolu pour chaque joueur à l'ouverture du formulaire. Un résultat invalide donne `NONE` (pas d'image) :
+
+```yaml
+image-type: "%my_plugin_image_type%"   # gives URL, PATH or NONE
+image-value: "https://example.com/%player_name%.png"
+```
 
 ---
 
@@ -141,7 +149,7 @@ buttons:
 <CalloutContainer type="info">
 
 <CalloutDescription>
-Un formulaire modal doit avoir exactement 2 boutons. S'il y en a moins de 2, le formulaire ne se chargera pas. S'il y en a plus de 2, seuls les deux premiers seront utilises.
+Un formulaire modal doit avoir exactement 2 boutons. S'il y en a moins de 2, le formulaire ne se chargera pas. S'il y en a plus de 2, seuls les deux premiers seront utilises. Un bouton masqué par son `view-requirement` est affiché vide et ne fait rien.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -171,7 +179,7 @@ buttons:
   text:
     type: bedrock_text
     text: "Partagez vos impressions sur notre serveur :"
-    default-value: "Ce serveur est genial parce que..."
+    placeholder: "Ce serveur est genial parce que..."
   # Toggle (on/off)
   toggle:
     type: bedrock_toggle
@@ -233,8 +241,21 @@ Un champ de saisie de texte libre. Accepte egalement l'alias `bedrock_text_input
 
 | Option | Type | Requis | Description |
 |--------|------|--------|-------------|
-| `text` | String | Oui | Le texte du label/placeholder |
-| `default-value` | String | Non | Texte pre-rempli par defaut |
+| `text` | String | Oui | Le texte au-dessus de la zone |
+| `placeholder` | String | Non | L'indication grise affichée tant que la zone est vide |
+| `default-value` | String | Non | Le texte de départ de la zone. Accepte des placeholders |
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`default-value` s'affichait comme l'indication grise d'une zone vide. Il remplit maintenant la zone. Pour une indication, utilisez la nouvelle clé `placeholder`.
+</CalloutDescription>
+
+</CalloutContainer>
+
+Ce que tape un joueur est brut : affiché exactement comme tapé dans les messages et les menus, ses codes couleur, balises MiniMessage et placeholders ne sont jamais lus.
 
 ---
 
@@ -245,7 +266,7 @@ Un interrupteur on/off.
 | Option | Type | Requis | Description |
 |--------|------|--------|-------------|
 | `text` | String | Oui | Le texte du toggle |
-| `initial-value` | Boolean | Non | Etat par defaut (`true` ou `false`, defaut : `true`) |
+| `initial-value` | Boolean | Non | Etat par defaut (`true` ou `false`, defaut : `true`). Accepte un placeholder |
 
 ---
 
@@ -279,6 +300,18 @@ Un curseur numerique.
 | `end` | Number | Non | Valeur maximum (defaut : `100`) |
 | `step` | Number | Non | Increment du pas (defaut : `1`) |
 | `initial-value` | Number | Non | Valeur par defaut (par defaut : point median entre start et end) |
+
+`start`, `end`, `step` et `initial-value` acceptent des placeholders, résolus pour chaque joueur à l'ouverture du formulaire. Un résultat invalide revient à la valeur par défaut.
+
+```yaml
+slider:
+  type: bedrock_slider
+  text: "How many levels do you spend?"
+  start: 1
+  end: "%player_level%"
+  step: 1
+  initial-value: 1
+```
 
 ### Placeholders du formulaire custom
 
@@ -434,6 +467,27 @@ close-actions:
 
 ---
 
+### settings
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Nouveau en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Les formulaires lisent une section `settings` avec les paramètres qui s'appliquent à eux. Aujourd'hui, il n'y a que `enable-toast` (exécuter les actions `toast` du formulaire). Toute autre clé empêche le formulaire de se charger.
+</CalloutDescription>
+
+</CalloutContainer>
+
+```yaml
+settings:
+  enable-toast: false
+```
+
+Sans cette section, la valeur de `config.yml` est utilisée.
+
+---
+
 ### target-player-name-placeholder
 
 Definir un placeholder personnalise pour le nom du joueur cible, utile lors de l'ouverture du formulaire pour un autre joueur.
@@ -494,7 +548,7 @@ inventory-replacement:
 | `/zm bedrock open <nom> [joueur] [afficher message]` | `zmenu.open.bedrock` | Ouvrir un formulaire Bedrock |
 | `/zm bedrock reload` | `zmenu.reload.bedrock` | Recharger tous les fichiers de formulaires Bedrock |
 
-L'argument `<nom>` accepte le format `nomPlugin:nomFormulaire` ou simplement `nomFormulaire`.
+`/zm b` fonctionne aussi. L'argument `<nom>` accepte le format `nomPlugin:nomFormulaire` ou simplement `nomFormulaire`. Le joueur doit être en ligne : sinon la commande l'indique au lieu d'ouvrir le formulaire pour l'expéditeur.
 
 **Exemples :**
 ```
@@ -547,6 +601,8 @@ actions:
 | `bedrock` | String | Nom du fichier de formulaire Bedrock (sans `.yml`) |
 | `plugin` | String | Nom du plugin si utilisation d'un formulaire externe |
 | `arguments` | Liste | Arguments a passer |
+
+Dans un formulaire, l'action `close` le ferme et `back` revient au menu depuis lequel il a été ouvert. `refresh`, `refresh-slot` et `set-item` n'y font rien.
 
 ---
 

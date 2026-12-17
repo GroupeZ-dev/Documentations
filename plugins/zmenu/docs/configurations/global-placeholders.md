@@ -5,130 +5,82 @@ description: Define values that can be used across all inventories
 
 # Global Placeholders
 
-Global placeholders allow you to define values in one place and use them across all your inventories. This is useful for server information, URLs, and other values you might want to change centrally.
+Global placeholders let you define values in one place and use them in all your menus: server name, IP, links, prices...
 
 ## Configuration File
 
-Global placeholders are defined in `plugins/zMenu/global-placeholders.yml`.
-
-## Basic Usage
-
-### Defining Global Placeholders
+Global placeholders are defined in `plugins/zMenu/global-placeholders.yml`, one value per top-level key:
 
 ```yaml
-# global-placeholders.yml
+# Version of this file. Do not change it.
+config-version: 1
 
 server-name: "My Awesome Server"
 server-ip: "play.myserver.com"
 discord: "discord.gg/myserver"
 website: "https://myserver.com"
-store: "https://store.myserver.com"
-version: "1.0.0"
 ```
 
-### Using Global Placeholders
+Keep `config-version` as it is: zMenu uses it to update the file.
 
-Access them with `%zmenu_global_placeholders_<key>%`:
+## Using Global Placeholders
+
+There are two ways to read a global placeholder.
+
+**In menu files**, write `%<key>%`. The value is written into the file when the menu is loaded, so it works in every key of the menu:
 
 ```yaml
-# In your inventory
 items:
   server-info:
     slot: 4
     item:
       material: BOOK
-      name: "&6&l%zmenu_global_placeholders_server-name%"
+      name: "<gold><bold>%server-name%"
       lore:
-        - "&7IP: &f%zmenu_global_placeholders_server-ip%"
-        - "&7Discord: &9%zmenu_global_placeholders_discord%"
-        - "&7Website: &b%zmenu_global_placeholders_website%"
+        - "<gray>IP: <white>%server-ip%"
+        - "<gray>Discord: <blue>%discord%"
 ```
 
-## Advanced Features
+**Anywhere** (menus, dialogs, messages, other plugins through PlaceholderAPI), use `%zmenu_global_placeholders_<key>%`:
 
-### List Values
+```yaml
+lore:
+  - "<gray>Website: <aqua>%zmenu_global_placeholders_website%"
+```
 
-You can define lists of values:
+An unknown key gives the `global-placeholder-not-found` text of the messages file.
+
+## List Values
+
+A value can be a list. Written alone on a lore line as `%<key>%`, it gives one line per element:
 
 ```yaml
 # global-placeholders.yml
 rules:
-  - "&7- Be respectful to others"
-  - "&7- No cheating or hacking"
-  - "&7- No advertising"
-  - "&7- Have fun!"
+  - "<gray>- Be respectful to others"
+  - "<gray>- No cheating or hacking"
+  - "<gray>- Have fun!"
 ```
 
-### Nested Values
-
-Use dots for organization (they become part of the key):
-
 ```yaml
-# global-placeholders.yml
-social.discord: "discord.gg/myserver"
-social.twitter: "@MyServer"
-social.youtube: "youtube.com/myserver"
-
-prices.vip: "9.99"
-prices.mvp: "19.99"
-prices.legend: "49.99"
-```
-
-Usage:
-```yaml
+# In a menu
 lore:
-  - "&7Discord: %zmenu_global_placeholders_social.discord%"
-  - "&7VIP Price: $%zmenu_global_placeholders_prices.vip%"
+  - "<gold>Rules:"
+  - "%rules%"
 ```
 
-## Examples
+## Naming Keys
 
-### Server Information Menu
-
-```yaml
-# global-placeholders.yml
-server-name: "CraftWorld"
-server-ip: "play.craftworld.net"
-discord: "discord.gg/craftworld"
-website: "https://craftworld.net"
-owner: "Notch"
-founded: "2020"
-```
+Only top-level keys are read: do not put a value in a sub-section, and do not use dots in key names. Group related values with a prefix instead:
 
 ```yaml
-# inventories/server_info.yml
-name: "&6Server Information"
-size: 27
+social-discord: "discord.gg/myserver"
+social-youtube: "youtube.com/myserver"
 
-items:
-  info:
-    slot: 13
-    item:
-      material: BOOK
-      name: "&6&l%zmenu_global_placeholders_server-name%"
-      lore:
-        - "&8&m─────────────────"
-        - ""
-        - "&7IP: &f%zmenu_global_placeholders_server-ip%"
-        - "&7Discord: &9%zmenu_global_placeholders_discord%"
-        - "&7Website: &b%zmenu_global_placeholders_website%"
-        - ""
-        - "&7Owner: &e%zmenu_global_placeholders_owner%"
-        - "&7Founded: &a%zmenu_global_placeholders_founded%"
-        - ""
-        - "&8&m─────────────────"
-```
-
-### Store Prices
-
-```yaml
-# global-placeholders.yml
-rank.vip.price: "9.99"
-rank.vip.name: "&a&lVIP"
-rank.mvp.price: "19.99"
-rank.mvp.name: "&b&lMVP"
-rank.legend.price: "49.99"
-rank.legend.name: "&6&lLEGEND"
+rank-vip-price: "9.99"
+rank-vip-name: "<green><bold>VIP"
+rank-mvp-price: "19.99"
+rank-mvp-name: "<aqua><bold>MVP"
 ```
 
 ```yaml
@@ -138,71 +90,31 @@ items:
     slot: 11
     item:
       material: IRON_BLOCK
-      name: "%zmenu_global_placeholders_rank.vip.name%"
+      name: "%rank-vip-name%"
       lore:
-        - "&7Price: &a$%zmenu_global_placeholders_rank.vip.price%"
+        - "<gray>Price: <green>$%rank-vip-price%"
 
   mvp:
     slot: 13
     item:
       material: GOLD_BLOCK
-      name: "%zmenu_global_placeholders_rank.mvp.name%"
+      name: "%rank-mvp-name%"
       lore:
-        - "&7Price: &a$%zmenu_global_placeholders_rank.mvp.price%"
-
-  legend:
-    slot: 15
-    item:
-      material: DIAMOND_BLOCK
-      name: "%zmenu_global_placeholders_rank.legend.name%"
-      lore:
-        - "&7Price: &a$%zmenu_global_placeholders_rank.legend.price%"
+        - "<gray>Price: <green>$%rank-mvp-price%"
 ```
-
-### Centralized Colors/Themes
-
-```yaml
-# global-placeholders.yml
-color.primary: "&6"
-color.secondary: "&7"
-color.success: "&a"
-color.error: "&c"
-color.info: "&b"
-
-prefix.shop: "&6&lSHOP &8»"
-prefix.warp: "&5&lWARP &8»"
-prefix.admin: "&c&lADMIN &8»"
-```
-
-```yaml
-# Use in inventories
-items:
-  item:
-    item:
-      name: "%zmenu_global_placeholders_color.primary%My Item"
-```
-
-## Benefits
-
-1. **Centralized Management**: Change values in one place
-2. **Consistency**: Ensure the same values across all menus
-3. **Easy Updates**: Update server IP, Discord link, etc. once
-4. **Organization**: Keep configuration values together
-5. **No Restarts**: Changes apply after `/zm reload`
 
 ## Comparison with Local Placeholders
 
-| Feature | Global Placeholders | Local Placeholders |
-|---------|--------------------|--------------------|
-| Scope | All inventories | Single inventory |
-| File | `global-placeholders.yml` | Inside inventory file |
-| Access | `%zmenu_global_placeholders_key%` | `%key%` |
-| Use case | Server-wide values | Inventory-specific values |
+| Feature  | Global Placeholders                                | Local Placeholders        |
+|----------|----------------------------------------------------|---------------------------|
+| Scope    | All menus                                          | One menu file             |
+| File     | `global-placeholders.yml`                          | `local-placeholders` in the menu file |
+| Access   | `%key%` in menus, `%zmenu_global_placeholders_key%` anywhere | `%key%`         |
+| Use case | Server-wide values                                 | Menu-specific values      |
 
-### Local Placeholders Example
+A local placeholder with the same key as a global one wins in its menu, and does not change the other menus.
 
 ```yaml
-# In inventory file
 local-placeholders:
   category: "Weapons"
   discount: "20%"
@@ -210,35 +122,23 @@ local-placeholders:
 items:
   header:
     item:
-      name: "&6%category% Shop"
+      name: "<gold>%category% Shop"
       lore:
-        - "&7Sale: %discount% off!"
+        - "<gray>Sale: %discount% off!"
 ```
 
 ## Reloading
 
-After making changes to `global-placeholders.yml`:
-
-```
-/zm reload config
-```
-
-Or reload everything:
+After changing `global-placeholders.yml`, reload zMenu:
 
 ```
 /zm reload
 ```
 
-## Best Practices
-
-1. **Use descriptive keys**: `server-ip` not `ip`
-2. **Group related values**: Use dot notation like `social.discord`
-3. **Document your placeholders**: Add comments in the YAML file
-4. **Keep it organized**: Group by purpose (social, prices, colors)
-5. **Don't overuse**: Only use for truly global values
+`/zm reload config` does not read `global-placeholders.yml` again.
 
 ## Next Steps
 
 - Learn about [Patterns](./patterns) for reusable templates
 - See [Player Data](./player-data) for per-player values
-- Configure the [config.yml](./config-yml) file
+- See all [Placeholders](./placeholders)

@@ -33,6 +33,7 @@ Used in `item-lore` section of `config.yml`:
 | `%date%` | Transaction date |
 | `%status%` | Dynamic action message (buy/retrieve) |
 | `%item_count%` | Total item count in the listing |
+| `%container-preview%` | Preview hint (`item-lore.container-preview`) on listings that contain a shulker box or another container, in the auction listing only. A line containing only this placeholder is removed for other listings. See [Lore hint](./configuration/config#lore-hint) |
 | `%economy-name%` | Economy internal name |
 | `%economy-display-name%` | Economy display name |
 | `%items%` | Item display names |
@@ -256,6 +257,7 @@ item-lore:
     - "<white>☆ #92ffffPrice#8c8c8c: #2CCED2%price%"
     - "<white>⌚ #92ffffExpire#8c8c8c: #969696%time-remaining%"
     - ""
+    - "%container-preview%"
     - "%status%"
 ```
 

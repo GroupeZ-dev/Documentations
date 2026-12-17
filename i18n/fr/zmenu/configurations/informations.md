@@ -1,179 +1,197 @@
 ---
 title: Informations
-description: Informations essentielles sur la configuration de zMenu
+description: Les informations essentielles pour configurer zMenu
 ---
 
 # Informations de configuration
 
-Cette page fournit des informations essentielles sur la configuration de zMenu et la comprehension de sa philosophie de configuration.
+Cette page explique comment fonctionne la configuration de zMenu et les bases à connaître avant d'écrire vos premiers menus.
 
-## Comprendre YAML
+## Comprendre le YAML
 
-zMenu utilise YAML (YAML Ain't Markup Language) pour tous ses fichiers de configuration. Si vous etes nouveau avec YAML, voici quelques points importants a connaitre :
+zMenu utilise le YAML pour tous ses fichiers de configuration. Si vous découvrez le YAML, voici l'essentiel.
 
-### Regles YAML de base
+### Règles de base
 
-1. **L'indentation compte** - Utilisez des espaces (pas des tabulations) pour l'indentation
-2. **Espacement coherent** - Utilisez 2 espaces par niveau d'indentation
-3. **Sensible a la casse** - `Material` est different de `material`
-4. **Les deux-points necessitent des espaces** - `key: value` et non `key:value`
+1. **L'indentation compte** : utilisez des espaces, jamais de tabulations
+2. **Espacement régulier** : 2 espaces par niveau
+3. **Sensible à la casse** : `Material` est différent de `material`
+4. **Un espace après les deux-points** : `key: value`, pas `key:value`
 
 ### Exemple de structure
 
 ```yaml
-# Ceci est un commentaire
-inventory-name: "Mon Inventaire"    # Valeur texte
-size: 54                            # Valeur numerique
-enabled: true                       # Valeur booleenne
+# This is a comment
+name: "My Inventory"              # String value
+size: 54                          # Number value
 
-items:                              # Debut d'une section
-  mon-bouton:                       # Nom du bouton (cle)
-    slot: 0                         # Propriete de mon-bouton
-    item:                           # Section imbriquee
+items:                            # Start of a section
+  my-button:                      # Button name (key)
+    slot: 0                       # Property of my-button
+    item:                         # Nested section
       material: DIAMOND
-      name: "&bDiamant"
+      name: "<aqua>Diamond"
 ```
 
 ### Outils utiles
 
-- **Validateur YAML** : [YAML Lint](http://www.yamllint.com/) - Verifiez votre syntaxe YAML
-- **Extension VS Code** : YAML par Red Hat - Coloration syntaxique et validation
-- **Notepad++** : Editeur leger avec support YAML
+- **Validateur YAML** : [YAML Lint](http://www.yamllint.com/) vérifie la syntaxe de votre YAML
+- **Extension VS Code** : YAML de Red Hat, pour la coloration et la validation
+- **Notepad++** : éditeur léger qui gère le YAML
 
 ## Philosophie de configuration
 
-zMenu suit une approche de configuration modulaire :
+zMenu répartit sa configuration dans plusieurs dossiers.
 
 ### Organisation des fichiers
 
 ```
 plugins/zMenu/
-├── config.yml                 # Parametres globaux
-├── global-placeholders.yml    # Valeurs partagees
-├── commands/                  # Definitions des commandes
+├── config.yml                 # Paramètres globaux
+├── global-placeholders.yml    # Valeurs partagées
+├── lang/                      # Messages, un dossier par langue (en, fr)
+├── commands/                  # Commandes personnalisées
 │   └── commands.yml
 ├── inventories/               # Vos menus
 │   ├── menu1.yml
-│   └── sousdossier/
+│   └── subfolder/
 │       └── menu2.yml
-├── patterns/                  # Modeles reutilisables
-├── items/                     # Items reutilisables
-└── actions_patterns/          # Actions par defaut
+├── patterns/                  # Mises en page réutilisables
+├── actions_patterns/          # Listes d'actions réutilisables
+├── items/                     # Items personnalisés
+├── animations/                # Animations de slots (zMenu+)
+├── dialogs/                   # Dialogues (Paper 1.21.7+)
+└── bedrock/                   # Formulaires Bedrock (Floodgate)
 ```
 
-### Principes cles
+Voir [Installer zMenu](../installation) pour le contenu de chaque dossier.
 
-1. **Un inventaire par fichier** - Chaque fichier YAML dans `inventories/` definit un inventaire
-2. **Sous-dossiers supportes** - Organisez les inventaires dans des sous-dossiers
-3. **Reutilisabilite** - Utilisez les patterns et items pour eviter les repetitions
-4. **Rechargement a chaud** - Activez le [hot reload](../hot-reload) et vos modifications d'inventaire sont appliquees des que vous enregistrez le fichier, ou utilisez `/zm reload` pour appliquer les changements sans redemarrage
+### Principes clés
 
-## Codes couleur
+1. **Un inventaire par fichier** : chaque fichier YAML de `inventories/` définit un inventaire, nommé d'après son fichier (`shop.yml` s'appelle `shop`)
+2. **Sous-dossiers acceptés** : rangez vos inventaires dans des sous-dossiers. Avec `enable-inventory-paths: true` dans `config.yml`, un inventaire d'un sous-dossier est nommé par son chemin (`admin/shop`), donc deux fichiers du même nom peuvent exister dans des dossiers différents
+3. **Réutilisation** : utilisez les patterns et les items pour éviter les répétitions
+4. **Rechargement** : utilisez `/zm reload` pour appliquer vos modifications sans redémarrer. Avec [zMenu+](../zmenu-plus), le [rechargement à chaud](../hot-reload) applique vos modifications d'inventaires dès que vous enregistrez le fichier
 
-zMenu supporte plusieurs formats de codes couleur :
+## Couleurs et format du texte
 
-### Codes couleur classiques
+<CalloutContainer type="info">
 
-En utilisant le symbole `&` :
+<CalloutTitle>Changé en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+zMenu formate toujours le texte avec MiniMessage : l'ancien formateur est supprimé, et `enable-mini-message-format` dans `config.yml` ne sert plus qu'à activer ou désactiver les dialogues. Les codes couleur `&` sont toujours lus, donc vos menus existants gardent leurs couleurs.
+</CalloutDescription>
+
+</CalloutContainer>
+
+### MiniMessage (recommandé)
+
+Tous les textes de zMenu (noms et lores d'items, titres, messages, actions, dialogues...) sont lus en [MiniMessage](https://docs.advntr.dev/minimessage/format.html) :
+
+```yaml
+name: "<gradient:red:blue>Gradient Text</gradient>"
+lore:
+  - "<rainbow>Rainbow text!</rainbow>"
+  - "<bold><gold>Bold gold text</gold></bold>"
+  - "<click:run_command:/spawn>Click to spawn</click>"
+  - "<#FF5555>Hex color"
+```
+
+### Codes couleur legacy
+
+Les codes `&` fonctionnent toujours, seuls ou mélangés avec des balises MiniMessage :
 
 | Code | Couleur | Code | Couleur |
-|------|---------|------|---------|
-| `&0` | Noir | `&8` | Gris fonce |
-| `&1` | Bleu fonce | `&9` | Bleu |
-| `&2` | Vert fonce | `&a` | Vert |
-| `&3` | Cyan fonce | `&b` | Cyan |
-| `&4` | Rouge fonce | `&c` | Rouge |
-| `&5` | Violet fonce | `&d` | Violet clair |
+|------|-------|------|-------|
+| `&0` | Noir | `&8` | Gris foncé |
+| `&1` | Bleu foncé | `&9` | Bleu |
+| `&2` | Vert foncé | `&a` | Vert |
+| `&3` | Cyan foncé | `&b` | Cyan |
+| `&4` | Rouge foncé | `&c` | Rouge |
+| `&5` | Violet | `&d` | Rose |
 | `&6` | Or | `&e` | Jaune |
 | `&7` | Gris | `&f` | Blanc |
 
-### Codes de formatage
-
 | Code | Effet |
-|------|-------|
-| `&l` | **Gras** |
-| `&o` | *Italique* |
-| `&n` | <u>Souligne</u> |
-| `&m` | ~~Barre~~ |
-| `&k` | Brouille |
-| `&r` | Reinitialiser |
+|------|--------|
+| `&l` | Gras |
+| `&o` | Italique |
+| `&n` | Souligné |
+| `&m` | Barré |
+| `&k` | Brouillé |
+| `&r` | Réinitialisation |
 
-### Couleurs hexadecimales
-
-```yaml
-name: "&#FF5555Ceci est rouge &#55FF55et ceci est vert"
-```
-
-### MiniMessage (Paper/Purpur)
-
-Si vous utilisez Paper, Purpur ou Pufferfish, vous pouvez activer le format MiniMessage dans `config.yml` :
+Les couleurs hexadécimales s'écrivent `&#rrggbb` :
 
 ```yaml
-enable-mini-message-format: true
-```
-
-Puis utilisez la syntaxe MiniMessage :
-
-```yaml
-name: "<gradient:red:blue>Texte en degrade</gradient>"
-lore:
-  - "<rainbow>Texte arc-en-ciel !</rainbow>"
-  - "<bold><gold>Texte or en gras</gold></bold>"
-  - "<click:run_command:/spawn>Cliquez pour spawn</click>"
-```
-
-## Placeholders
-
-zMenu supporte les placeholders dans toutes vos configurations :
-
-### PlaceholderAPI
-
-Tout placeholder PlaceholderAPI fonctionne dans zMenu :
-
-```yaml
-name: "&6Profil de %player_name%"
-lore:
-  - "&7Solde : &a$%vault_eco_balance%"
-  - "&7Niveau : &e%player_level%"
-```
-
-### Placeholders integres zMenu
-
-| Placeholder | Description |
-|-------------|-------------|
-| `%player%` | Nom du joueur |
-| `%page%` | Numero de page actuel |
-| `%maxPage%` ou `%max-page%` | Pages totales |
-| `%zmenu_player_page%` | Page actuelle |
-| `%zmenu_player_max_page%` | Page maximum |
-
-Voir la [page Placeholders](./placeholders) pour la liste complete.
-
-## Recharger les configurations
-
-Apres avoir effectue des modifications, rechargez vos configurations :
-
-```
-/zm reload                    # Tout recharger
-/zm reload config             # Recharger config.yml uniquement
-/zm reload inventory [nom]    # Recharger un inventaire specifique
-/zm reload command [nom]      # Recharger une commande specifique
+name: "&#FF5555This is red &#55FF55and this is green"
 ```
 
 <CalloutContainer type="info">
 
+<CalloutTitle>Les valeurs s'affichent telles quelles</CalloutTitle>
+
 <CalloutDescription>
-Utilisez `/zm reload inventory <nom>` lors du test de modifications sur un inventaire specifique - c'est plus rapide que de tout recharger.
+Une valeur placée dans un texte (un nom de joueur, ce qu'un joueur a tapé...) s'affiche telle qu'elle est écrite : un `<red>` ou un `&c` à l'intérieur ne colore pas le message.
+</CalloutDescription>
+
+</CalloutContainer>
+
+## Placeholders
+
+zMenu accepte des placeholders dans vos configurations.
+
+### PlaceholderAPI
+
+Tous les placeholders de PlaceholderAPI fonctionnent dans zMenu :
+
+```yaml
+name: "<gold>%player_name%'s Profile"
+lore:
+  - "<gray>Balance: <green>$%vault_eco_balance%"
+  - "<gray>Level: <yellow>%player_level%"
+```
+
+### Placeholders intégrés de zMenu
+
+| Placeholder | Description |
+|-------------|-------------|
+| `%player%` | Nom du joueur |
+| `%page%` | Numéro de la page actuelle |
+| `%maxPage%` ou `%max-page%` | Nombre total de pages |
+| `%zmenu_player_page%` | Page actuelle |
+| `%zmenu_player_max_page%` | Page maximale |
+
+Voir la [page des placeholders](./placeholders) pour la liste complète.
+
+## Recharger les configurations
+
+Après vos modifications, rechargez vos configurations :
+
+```
+/zm reload                    # Reload everything
+/zm reload config             # Reload config.yml, messages, patterns and animations
+/zm reload inventory [name]   # Reload every inventory, or one
+/zm reload command [name]     # Reload every command, or one
+```
+
+Un fichier avec une erreur est signalé dans la console et garde sa version précédente : une erreur ne casse jamais un menu qui fonctionne.
+
+<CalloutContainer type="info">
+
+<CalloutDescription>
+Utilisez `/zm reload inventory <name>` pour tester les modifications d'un seul inventaire : c'est plus rapide que de tout recharger. La plupart des options de `config.yml` se modifient aussi avec `/zm settings`, où elles s'appliquent aussitôt.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ## Erreurs courantes
 
-### 1. Indentation incorrecte
+### 1. Mauvaise indentation
 
 ```yaml
-# Faux
+# Wrong
 items:
 my-button:
   slot: 0
@@ -184,36 +202,36 @@ items:
     slot: 0
 ```
 
-### 2. Guillemets manquants pour les caracteres speciaux
+### 2. Guillemets manquants autour des caractères spéciaux
 
 ```yaml
-# Faux - causera une erreur d'analyse
-name: &6Mon Menu
+# Wrong - will cause a parsing error
+name: &6My Menu
 
 # Correct
-name: "&6Mon Menu"
+name: "&6My Menu"
 ```
 
-### 3. Caracteres de tabulation
+### 3. Tabulations
 
-YAML n'autorise pas les tabulations. Utilisez toujours des espaces :
+Le YAML n'accepte pas les tabulations. Utilisez toujours des espaces :
 
 ```yaml
-# Faux (tabulations)
+# Wrong (tabs)
 items:
 → my-button:
 → → slot: 0
 
-# Correct (espaces)
+# Correct (spaces)
 items:
   my-button:
     slot: 0
 ```
 
-### 4. Cles dupliquees
+### 4. Clés en double
 
 ```yaml
-# Faux - le second 'slot' ecrase le premier
+# Wrong - the second 'slot' overwrites the first
 my-button:
   slot: 0
   slot: 1
@@ -227,17 +245,15 @@ another-button:
 
 ## Encodage des fichiers
 
-Sauvegardez toujours vos fichiers avec **l'encodage UTF-8** pour supporter correctement :
-- Les caracteres speciaux
-- Le texte non anglais
-- Les codes couleur
+Enregistrez toujours vos fichiers en **UTF-8** pour gérer :
+- Les caractères spéciaux
+- Les textes dans d'autres langues que l'anglais
+- Les symboles dans les noms et les lores
 
-La plupart des editeurs de texte modernes utilisent UTF-8 par defaut, mais verifiez les parametres de votre editeur si vous rencontrez des problemes avec les caracteres speciaux.
+La plupart des éditeurs modernes utilisent l'UTF-8 par défaut ; vérifiez les réglages de votre éditeur si des caractères spéciaux s'affichent mal.
 
-## Prochaines etapes
+## Prochaines étapes
 
-Maintenant que vous comprenez les bases :
-
-1. Apprenez les [Commandes et Permissions](./commands-permissions)
-2. Explorez les [Placeholders](./placeholders) disponibles
-3. [Creez votre premier inventaire](./inventories/create-inventory)
+1. Découvrez les [commandes et permissions](./commands-permissions)
+2. Explorez les [placeholders](./placeholders) disponibles
+3. [Créez votre premier inventaire](./inventories/create-inventory)

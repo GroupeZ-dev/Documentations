@@ -5,11 +5,11 @@ description: Introduction to zMenu - The most powerful inventory plugin for Mine
 
 # Getting Started with zMenu
 
-**zMenu** is the most powerful and flexible inventory (GUI) plugin for Minecraft servers. It allows you to create beautiful, interactive menus with an extensive configuration system that gives you complete control over every aspect of your inventories.
+**zMenu** is a powerful and flexible inventory (GUI) plugin for Paper servers. You write your menus in YAML files and get complete control over every part of them: items, clicks, requirements, pages, commands, dialogs and Bedrock forms.
 
 ## What is zMenu?
 
-zMenu is a premium-quality inventory plugin that enables server administrators to create custom GUIs (Graphical User Interfaces) for their Minecraft servers. Whether you need a simple server selector, a complex shop system, or an interactive quest menu, zMenu provides all the tools you need.
+zMenu lets server administrators create custom GUIs for their server. Whether you need a server selector, a shop or a quest menu, zMenu provides the tools.
 
 ## Coming from DeluxeMenus? Switch in one command
 
@@ -23,7 +23,7 @@ Everything that cannot be converted exactly is listed at the top of each convert
 
 ## Edit live with the hot reload
 
-Save a file, the menu is updated in game. **No `/zm reload`, no restart.** With the [hot reload](./hot-reload) enabled, zMenu watches your `inventories/` folder and reloads, loads or unloads inventories as soon as their files change. Players with the menu open see the new version instantly, on the same page, and a file with an error never replaces the working version.
+Save a file, the menu is updated in game. **No `/zm reload`, no restart.** With the [hot reload](./hot-reload) (a [zMenu+](./zmenu-plus) feature), zMenu watches your `inventories/` folder and reloads, loads or unloads inventories as soon as their files change. Players with the menu open see the new version at once, on the same page, and a file with an error never replaces the working version.
 
 ```yaml
 # config.yml
@@ -35,76 +35,72 @@ hot-reload:
 
 ### Migration & Workflow
 - **[DeluxeMenus converter](./convert-deluxemenus)**: convert all your DeluxeMenus menus with `/zm convert deluxemenus`
-- **[Hot reload](./hot-reload)**: changes to your inventory files are applied instantly, without any command
+- **[Hot reload](./hot-reload)** (with zMenu+): changes to your inventory files are applied at once, without any command
+- **Settings editor**: change the options of `config.yml` in game with `/zm settings`, or from the console
 - **Online editor**: design menus visually on [minecraft-inventory-builder.com](https://minecraft-inventory-builder.com)
 
 ### Highly Customizable Inventories
-- Create inventories of any size (9 to 54 slots)
-- Multi-page support with automatic pagination
-- Custom titles with placeholder support
+- Chests from 9 to 54 slots, and other inventory types (hopper, dispenser...)
+- Multi-page menus with pagination buttons
+- Titles with placeholders and animated titles
 - Fill items for empty slots
-- Matrix-based layout system for easy design
+- Patterns: reusable layouts shared by several menus
 
 ### Powerful Button System
-- **9 built-in button types**: NONE, INVENTORY, BACK, NEXT, PREVIOUS, HOME, JUMP, MAIN_MENU, SWITCH
-- Custom click actions for each mouse button
+- [Button types](./configurations/buttons/button): inventory, back, home, next and previous page, jump, main menu, switch and more
+- Actions for each click type
 - View and click requirements
-- Player head support with custom textures
-- Dynamic item updates
+- Player heads with custom textures
+- Items refreshed while the menu is open
 
 ### Extensive Action System
-- **28+ action types** including messages, sounds, commands, teleportation, and more
-- Execute actions as player, console, or with OP permissions
-- Chain multiple actions together
-- Conditional actions with requirements
+- Many [action types](./configurations/buttons/actions): messages, sounds, commands, inventories, economy, player data and more
+- Run commands as the player, the console, or with OP permissions
+- Conditional actions with [requirements](./configurations/requirements)
 
 ### Advanced Features
-- **Pattern System**: Create reusable button templates
-- **Player Data**: Store and retrieve player-specific data
-- **Global Placeholders**: Define values used across all inventories
-- **PlaceholderAPI Support**: Full integration with PAPI
-- **MiniMessage Support**: Modern text formatting for Paper servers
-- **Anti-Dupe System**: Built-in protection against item duplication exploits
-- **Database Support**: MySQL, MariaDB, and SQLite for data persistence
+- **[Player data](./configurations/player-data)**: store values per player, per server or for the whole network
+- **[Global placeholders](./configurations/global-placeholders)**: values used across all inventories
+- **PlaceholderAPI**: full integration
+- **MiniMessage**: modern text formatting everywhere (`&` color codes are still read)
+- **Languages**: zMenu's messages in English or French
+- **Anti-dupe**: built-in protection against item duplication
+- **Storage**: SQLite, MySQL, MariaDB, PostgreSQL, Redis or MongoDB, with `/zm storage migrate` to move between them
+- **[Dialogs](./configurations/dialogues)** (Paper 1.21.7+) and **[Bedrock forms](./configurations/bedrock)** (Floodgate)
 
 ### Developer Friendly
-- Clean, well-documented API
-- Custom button type registration
-- Custom action type registration
-- Event system for inventory interactions
+- Documented [API](./development/api-introduction) to add your own buttons, actions, requirements and menus
+- Events for inventory interactions
 
 ## Why Choose zMenu?
 
 | Feature | zMenu | Other Plugins |
 |---------|-------|---------------|
 | Import DeluxeMenus menus | One command | Rewrite by hand |
-| Hot reload | Automatic, no command | Manual reload |
-| Button Types | 9+ built-in | Limited |
-| Action Types | 28+ | Basic |
+| Hot reload | Automatic, no command (zMenu+) | Manual reload |
 | Multi-page Support | Native | Often requires workarounds |
 | Pattern System | Yes | No |
 | Player Data Storage | Yes | Rarely |
 | MiniMessage Support | Yes | Rarely |
-| Database Support | MySQL/MariaDB/SQLite | Usually file-based only |
-| API Quality | Comprehensive | Often minimal |
-| Active Development | Yes | Varies |
+| Database Support | SQLite, MySQL, MariaDB, PostgreSQL, Redis, MongoDB | Usually file-based only |
+| Dialogs and Bedrock forms | Yes | Rarely |
 | Free | Yes | Often paid |
 
 ## How It Works
 
-zMenu uses YAML configuration files to define your inventories. Here's a simplified overview:
+zMenu uses YAML files to define your inventories:
 
 1. **Inventories** are defined in the `inventories/` folder
 2. Each inventory contains **buttons** (items that players can interact with)
-3. Buttons can have **actions** that execute when clicked
+3. Buttons have **actions** that run when clicked
 4. **Requirements** control who can see or click buttons
-5. **Patterns** allow you to reuse button configurations
+5. **Patterns** let you reuse button layouts
 
 ### Simple Example
 
 ```yaml
 # inventories/my_menu.yml
-name: "&6My First Menu"
+name: "<gold>My First Menu"
 size: 27
 
 items:
@@ -112,24 +108,23 @@ items:
     slot: 13
     item:
       material: DIAMOND
-      name: "&bWelcome!"
+      name: "<aqua>Welcome!"
       lore:
-        - "&7Click me to receive a message"
+        - "<gray>Click me to receive a message"
     actions:
       - type: message
         messages:
-          - "&aHello, %player%!"
-          - "&7Thanks for using zMenu!"
+          - "<green>Hello, %player%!"
+          - "<gray>Thanks for using zMenu!"
 ```
 
-This creates a simple 27-slot inventory with a diamond in the center that sends a message when clicked.
+This creates a 27-slot inventory with a diamond in the center that sends a message when clicked. Open it with `/zm open my_menu`.
 
 ## Supported Minecraft Versions
 
-zMenu supports Minecraft versions **1.20.6 and newer** and works with:
-- Paper (required)
-- Purpur
-- Pufferfish
+zMenu 1.2.0.0 runs on **Paper 1.21.4 and newer** (Paper 26 included), with Java 21 (Java 25 for Paper 26.1+). It works on:
+- Paper
+- Paper forks (Purpur...)
 - Folia
 
 <CalloutContainer type="warning">
@@ -137,18 +132,16 @@ zMenu supports Minecraft versions **1.20.6 and newer** and works with:
 <CalloutTitle>Paper Required</CalloutTitle>
 
 <CalloutDescription>
-As of version **1.1.1.6**, zMenu is **Paper-only** — you must use Paper or a Paper fork (Purpur, Pufferfish) or Folia. On Spigot the plugin still loads, but only to print a warning explaining that Paper is required: no zMenu feature works there.
+zMenu is **Paper-only**: use Paper, a Paper fork or Folia. On Spigot the plugin loads only to print a warning explaining that Paper is required: no zMenu feature works there. zMenu 1.2.0.0 needs Paper 1.21.4 or newer.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ## Next Steps
 
-Ready to get started? Follow these steps:
-
 1. [Install zMenu](./installation) on your server
 2. Using DeluxeMenus? [Convert your menus](./convert-deluxemenus) in one command
-3. Enable the [hot reload](./hot-reload) to see your changes instantly
+3. With zMenu+, enable the [hot reload](./hot-reload) to see your changes instantly
 4. Learn about the [configuration system](./configurations/informations)
 5. [Create your first inventory](./configurations/inventories/create-inventory)
 6. Explore [button types](./configurations/buttons/button) and [actions](./configurations/buttons/actions)

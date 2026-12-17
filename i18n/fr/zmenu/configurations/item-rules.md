@@ -1,17 +1,17 @@
 ---
-title: Regles d'items
-description: Systeme flexible de correspondance d'items utilise pour valider les items deposes dans un menu
+title: Règles d'items
+description: Système flexible de correspondance d'items utilisé pour valider les items déposés dans un menu
 ---
 
-# Regles d'items
+# Règles d'items
 
-Les regles d'items sont un **systeme flexible de correspondance d'items**. Au lieu de comparer un item a un seul item fixe, une regle decrit un ensemble de conditions qu'un item doit respecter (son materiau, son nom, son lore, une plage de custom-model-data, l'identifiant d'un item de plugin, etc.).
+Les règles d'items sont un **système flexible de correspondance d'items**. Au lieu de comparer un item à un seul item fixe, une règle décrit un ensemble de conditions qu'un item doit respecter (son matériau, son nom, son lore, une plage de custom-model-data, l'identifiant d'un item de plugin, etc.).
 
-Les regles sont principalement utilisees par le bouton [`item_drag`](#le-bouton-item_drag) pour decider si un joueur a le droit de deposer un item dans un slot.
+Les règles sont principalement utilisées par le bouton [`item_drag`](#le-bouton-item_drag) pour décider si un joueur a le droit de déposer un item dans une case.
 
-## Definir une regle
+## Définir une règle
 
-Une regle se definit avec une section `rule`. Chaque regle possede un `type` et ses propres options :
+Une règle se définit avec une section `rule`. Chaque règle a un `type` et ses propres options :
 
 ```yaml
 rule:
@@ -21,69 +21,71 @@ rule:
     - EMERALD
 ```
 
-Vous pouvez combiner plusieurs regles avec les types composites `and` / `or` (voir [Combiner des regles](#combiner-des-regles)).
+Vous pouvez combiner plusieurs règles avec les types composites `and` / `or` (voir [Combiner des règles](#combiner-des-règles)).
+
+Les types de règles sont lus sans tenir compte de la casse, et `-` et `_` sont équivalents : `material-contains` et `material_contains` fonctionnent tous les deux. Un type inconnu est signalé dans la console avec la liste des types disponibles.
 
 ## Le bouton item_drag
 
-Le bouton `item_drag` permet a un joueur de placer (deposer) un item dans un slot. Vous pouvez valider l'item depose avec une `rule`, afficher un item indicatif `check-item` et afficher un `error-item` lorsque l'item est refuse.
+Le bouton `item_drag` permet à un joueur de placer (glisser) un item dans une case. Vous pouvez valider l'item déposé avec une `rule`, afficher un `check-item` et montrer un `error-item` quand l'item est refusé.
 
 ```yaml
 items:
-  deposer-ici:
+  drop-here:
     slot: 13
     type: item_drag
 
-    # Optionnel : item affiche dans le slot quand il est vide
+    # Optionnel : item affiché dans la case quand elle est vide
     check-item:
       type: full
       item:
         material: LIGHT_GRAY_STAINED_GLASS_PANE
-        name: "&7Deposez un diamant ici"
+        name: "&7Drop a diamond here"
 
-    # Optionnel : item affiche brievement quand l'item depose est refuse
+    # Optionnel : item affiché brièvement quand l'item déposé est refusé
     error-item:
-      duration: 20      # En ticks (defaut : 20)
-      use_cache: true   # Defaut : true
+      duration: 20      # En ticks (défaut : 20)
+      use-cache: true   # Défaut : true
       item:
         material: RED_STAINED_GLASS_PANE
-        name: "&cItem invalide !"
+        name: "&cInvalid item!"
 
-    # Seuls les items correspondant a cette regle sont acceptes
+    # Seuls les items qui respectent cette règle sont acceptés
     rule:
       type: material
       materials:
         - DIAMOND
 ```
 
-| Option       | Type   | Description                                                              |
-|--------------|--------|--------------------------------------------------------------------------|
-| `check-item` | Item   | Item affiche dans le slot (avec un `type` de comparaison, defaut `full`) |
-| `error-item` | Item   | Item affiche quand un item refuse est depose (`duration`, `use_cache`)   |
-| `rule`       | Rule   | La regle que l'item depose doit respecter pour etre accepte              |
+| Option       | Type   | Description                                                        |
+|--------------|--------|--------------------------------------------------------------------|
+| `check-item` | Item   | Item affiché dans la case (avec un `type` de comparaison, `full` par défaut) |
+| `error-item` | Item   | Item affiché quand un item refusé est déposé (`duration`, `use-cache`) |
+| `rule`       | Règle  | La règle que l'item déposé doit respecter pour être accepté        |
 
 <CalloutContainer type="info">
 
 <CalloutDescription>
-`check-item` / `check_item` et `error-item` / `error_item` sont interchangeables (les deux orthographes fonctionnent).
+`check-item` / `check_item`, `error-item` / `error_item` et `use-cache` / `use_cache` sont interchangeables (les deux écritures fonctionnent).
 </CalloutDescription>
 
 </CalloutContainer>
 
-Le `type` de comparaison du `check-item` peut etre `full` (defaut), `material`, `name`, `modelId` ou `itemModel`. Un type inconnu affiche un avertissement au chargement de l'inventaire et `full` est utilise a la place.
+Le `type` de comparaison du `check-item` peut être `full` (défaut), `material`, `name`, `lore`, `modelId` ou `itemModel`. Un type inconnu affiche un avertissement au chargement de l'inventaire et `full` est utilisé à la place.
 
 <CalloutContainer type="warning">
 
 <CalloutDescription>
-Si la section `rule` est invalide (type de regle inconnu, valeurs manquantes, etc.), zMenu affiche un avertissement au chargement de l'inventaire et le bouton **refuse tous les items**. Verifiez votre console apres un `/zm reload` si un slot n'accepte plus rien.
+Si la section `rule` est invalide (type de règle inconnu, valeurs manquantes, etc.), zMenu affiche un avertissement au chargement de l'inventaire et le bouton **refuse tous les items**. Vérifiez votre console après un `/zm reload` si une case n'accepte plus rien.
 </CalloutDescription>
 
 </CalloutContainer>
 
-## Types de regles
+## Types de règles
 
 ### material
 
-Correspond a un materiau exact.
+Correspondance sur un matériau exact. Les noms sont lus sans tenir compte de la casse ; un matériau qui n'existe pas est ignoré.
 
 ```yaml
 rule:
@@ -93,63 +95,63 @@ rule:
     - EMERALD_BLOCK
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `materials` | Liste | La liste des materiaux acceptes |
+| `materials` | List | La liste des matériaux acceptés |
 
 ---
 
 ### material-contains / material-prefix / material-suffix
 
-Correspondance sur le **nom** du materiau par sous-chaine, prefixe ou suffixe. Utile pour accepter des familles entieres de materiaux (toutes les laines, tous les rondins, etc.).
+Correspondance sur le **nom** du matériau par sous-chaîne, préfixe ou suffixe. Pratique pour accepter des familles entières de matériaux (toutes les laines, toutes les bûches, etc.).
 
 ```yaml
 rule:
   type: material-contains
   patterns:
-    - "WOOL"        # correspond a WHITE_WOOL, RED_WOOL, ...
+    - "WOOL"        # correspond à WHITE_WOOL, RED_WOOL, ...
 ```
 
 ```yaml
 rule:
   type: material-prefix
   prefixes:
-    - "DIAMOND_"    # correspond a DIAMOND_SWORD, DIAMOND_PICKAXE, ...
+    - "DIAMOND_"    # correspond à DIAMOND_SWORD, DIAMOND_PICKAXE, ...
 ```
 
 ```yaml
 rule:
   type: material-suffix
   suffixes:
-    - "_LOG"        # correspond a OAK_LOG, BIRCH_LOG, ...
+    - "_LOG"        # correspond à OAK_LOG, BIRCH_LOG, ...
 ```
 
-| Type | Cle | Description |
+| Type | Clé | Description |
 |------|-----|-------------|
-| `material-contains` | `patterns` | Sous-chaines que le nom du materiau doit contenir |
-| `material-prefix` | `prefixes` | Prefixes par lesquels le nom du materiau doit commencer |
-| `material-suffix` | `suffixes` | Suffixes par lesquels le nom du materiau doit finir |
+| `material-contains` | `patterns` | Sous-chaînes que le nom du matériau doit contenir |
+| `material-prefix` | `prefixes` | Préfixes par lesquels le nom du matériau doit commencer |
+| `material-suffix` | `suffixes` | Suffixes par lesquels le nom du matériau doit finir |
 
 ---
 
 ### name
 
-Correspondance sur le nom d'affichage de l'item.
+Correspondance sur le nom affiché de l'item.
 
 ```yaml
 rule:
   type: name
-  match-type: CONTAINS   # EXACT (defaut), PREFIX, SUFFIX ou CONTAINS
-  ignore-case: true      # Defaut : true
+  match-type: CONTAINS   # EXACT (défaut), PREFIX, SUFFIX ou CONTAINS
+  ignore-case: true      # Défaut : true
   names:
-    - "Legendaire"
+    - "Legendary"
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `names` | Liste | La liste des noms a comparer |
-| `match-type` | String | `EXACT` (defaut), `PREFIX`, `SUFFIX` ou `CONTAINS` |
-| `ignore-case` | Booleen | Comparaison insensible a la casse (defaut : `true`) |
+| `names` | List | La liste des noms à rechercher |
+| `match-type` | String | `EXACT` (défaut), `PREFIX`, `SUFFIX` ou `CONTAINS` |
+| `ignore-case` | Boolean | Ignorer la casse (défaut : `true`) |
 
 ---
 
@@ -160,23 +162,23 @@ Correspondance sur le lore de l'item.
 ```yaml
 rule:
   type: lore
-  match-type: CONTAINS   # CONTAINS (defaut) ou EQUALS
-  ignore-case: true      # Defaut : true
+  match-type: CONTAINS   # CONTAINS (défaut) ou EQUALS
+  ignore-case: true      # Défaut : true
   values:
-    - "Lie a l'ame"
+    - "Soulbound"
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `values` | Liste | Les lignes a rechercher dans le lore |
-| `match-type` | String | `CONTAINS` (defaut) ou `EQUALS` |
-| `ignore-case` | Booleen | Comparaison insensible a la casse (defaut : `true`) |
+| `values` | List | Les lignes à chercher dans le lore |
+| `match-type` | String | `CONTAINS` (défaut) ou `EQUALS` |
+| `ignore-case` | Boolean | Ignorer la casse (défaut : `true`) |
 
 ---
 
 ### tag
 
-Correspondance sur un tag de materiau vanilla Minecraft (par exemple `minecraft:planks`, `minecraft:wool`).
+Correspondance sur un tag de matériau : l'item correspond quand son matériau est dans l'un des tags.
 
 ```yaml
 rule:
@@ -184,13 +186,26 @@ rule:
   tags:
     - "planks"
     - "wool"
+    - "logs"
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `tags` | Liste | La liste des tags de materiaux a comparer |
+| `tags` | List | La liste des tags de matériaux à rechercher |
 
 **Alias :** `tag`, `material-tag`, `material_tag`, `tags`.
+
+zMenu enregistre chaque tag de matériau de l'API Bukkit sous le nom de sa constante : `PLANKS` devient `planks`, `WOOL` devient `wool`, `ITEMS_SWORDS` devient `items_swords`. Les noms de tags sont lus sans tenir compte de la casse (`wool` et `WOOL` sont identiques). Les tags ajoutés par un plugin s'écrivent avec son namespace (`myplugin:gems`) ; un nom sans namespace est un tag de zMenu. Les noms vanilla `minecraft:` ne sont pas lus : écrivez `planks`, pas `minecraft:planks`. Les tags inconnus sont ignorés, et une règle sans aucun tag connu est invalide.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Les noms de tags sont maintenant lus sans tenir compte de la casse, et les plugins peuvent ajouter leurs propres tags.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ---
 
@@ -209,16 +224,16 @@ rule:
       max: 2999
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `values` | Liste | Les valeurs de custom-model-data acceptees |
-| `ranges` | Liste | Les plages acceptees, chacune avec `min` et `max` |
+| `values` | List | Valeurs de custom-model-data acceptées |
+| `ranges` | List | Plages acceptées, chacune avec `min` et `max` |
 
 ---
 
-### Regles d'items de plugins
+### Règles d'items de plugins
 
-Ces regles font correspondre un item personnalise par son identifiant de plugin. Elles supportent les jokers (wildcards) et une option `ignore-case` (defaut `true`), et necessitent que le plugin correspondant soit installe.
+Ces règles reconnaissent un item personnalisé par son identifiant de plugin. Elles acceptent les jokers et une option `ignore-case` (défaut `true`), et nécessitent que le plugin soit installé (zMenu enregistre le type de règle quand il trouve le plugin).
 
 ```yaml
 rule:
@@ -229,18 +244,30 @@ rule:
     - "myitems:*"      # joker
 ```
 
-**Types de regles de plugins disponibles :** `craftengine`, `denizen`, `eco`, `executableblocks`, `executableitems`, `headdatabase`, `itemsadder`, `mmoitems`, `nexo`, `nextgens`, `nova`, `oraxen`, `slimefun`.
+**Types de règles de plugins disponibles :** `craftengine`, `denizen`, `eco`, `executableblocks`, `executableitems`, `headdatabase`, `itemsadder`, `mmoitems`, `nexo`, `nextgens`, `nova`, `oraxen`, `slimefun`.
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `items` | Liste | La liste des identifiants d'items a comparer (jokers supportes) |
-| `ignore-case` | Booleen | Comparaison insensible a la casse (defaut : `true`) |
+| `items` | List | La liste des identifiants d'items à rechercher (jokers acceptés) |
+| `ignore-case` | Boolean | Ignorer la casse (défaut : `true`) |
 
-## Combiner des regles
+**Jokers :** `*` correspond à n'importe quel texte, même vide : `myitems:*` correspond à tous les items de `myitems`, `myplugin:sword_*` à tous les identifiants qui commencent par `myplugin:sword_`. Tous les autres caractères sont comparés exactement tels qu'écrits.
 
-Utilisez `and` / `or` pour combiner plusieurs regles.
+<CalloutContainer type="info">
 
-**and** — l'item doit correspondre a **toutes** les sous-regles :
+<CalloutTitle>Corrigé en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Les caractères comme `+`, `(`, `[` ou `.` dans un identifiant avec joker étaient lus comme une expression régulière. Ils se comparent maintenant à eux-mêmes.
+</CalloutDescription>
+
+</CalloutContainer>
+
+## Combiner des règles
+
+Utilisez `and` / `or` pour combiner plusieurs règles.
+
+**and** : l'item doit respecter **toutes** les sous-règles :
 
 ```yaml
 rule:
@@ -252,10 +279,10 @@ rule:
     - type: name
       match-type: CONTAINS
       names:
-        - "Legendaire"
+        - "Legendary"
 ```
 
-**or** — l'item doit correspondre a **au moins une** sous-regle :
+**or** : l'item doit respecter **au moins une** sous-règle :
 
 ```yaml
 rule:
@@ -269,11 +296,11 @@ rule:
         - EMERALD
 ```
 
-| Cle | Type | Description |
+| Clé | Type | Description |
 |-----|------|-------------|
-| `rules` | Liste | La liste des sous-regles a combiner |
+| `rules` | List | La liste des sous-règles à combiner |
 
 ## Voir aussi
 
 - [Validation `item_drag` avec `check-inventory`](./requirements#check-inventory)
-- [Plugins supportes](../supported-plugins)
+- [Plugins supportés](../supported-plugins)
