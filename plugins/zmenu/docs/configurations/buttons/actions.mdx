@@ -246,18 +246,18 @@ Display a title and a subtitle to the player.
 - type: title
   title: "<gold><bold>Welcome!"
   subtitle: "<gray>Enjoy your stay"
-  start: 20    # Fade-in, in ticks
-  duration: 60 # Time on screen, in ticks
-  end: 20      # Fade-out, in ticks
+  start: 1000    # Fade-in, in milliseconds
+  duration: 3000 # Time on screen, in milliseconds
+  end: 1000      # Fade-out, in milliseconds
 ```
 
 | Option     | Type   | Default | Description                    |
 |------------|--------|---------|--------------------------------|
 | `title`    | String | -       | The title line                 |
 | `subtitle` | String | -       | The subtitle line              |
-| `start`    | Number | `0`     | Fade-in duration, in ticks     |
-| `duration` | Number | `0`     | Time on screen, in ticks       |
-| `end`      | Number | `0`     | Fade-out duration, in ticks    |
+| `start`    | Number | `0`     | Fade-in duration, in milliseconds |
+| `duration` | Number | `0`     | Time on screen, in milliseconds   |
+| `end`      | Number | `0`     | Fade-out duration, in milliseconds |
 
 ---
 
@@ -1207,7 +1207,7 @@ Replace the item of a slot of the player's inventory.
 
 ```yaml
 - type: item_edit
-  slot: "5"
+  slot: "player:5"
   item:
     material: DIAMOND_SWORD
     name: "<gold>Upgraded Sword"
@@ -1215,7 +1215,7 @@ Replace the item of a slot of the player's inventory.
 
 | Option | Type   | Description                         |
 |--------|--------|-------------------------------------|
-| `slot` | String | The slot of the player's inventory  |
+| `slot` | String | `<source>:<slot>`: `player:5` (a slot of the player's inventory), `armor:helmet`… A bare number edits nothing |
 | `item` | Item   | The new item                        |
 
 Aliases: `item_edit`, `item-edit`.
