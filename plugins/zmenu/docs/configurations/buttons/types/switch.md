@@ -5,7 +5,7 @@ description: Button that displays different items based on conditions
 
 # SWITCH Button Type
 
-The `SWITCH` button type displays different items based on a placeholder value. This allows you to create dynamic buttons that change appearance based on player data or other conditions.
+The `SWITCH` button type shows one of several buttons, chosen by the value of a placeholder. Use it for toggles, states and rank displays.
 
 ## Usage
 
@@ -17,43 +17,48 @@ items:
     key: "%zmenu_player_value_notifications%"
     buttons:
       "true":
+        slot: 13
         item:
           material: LIME_DYE
-          name: "&a&lNotifications: ON"
-        lore:
-          - "&7Click to disable"
+          name: "<green><bold>Notifications: ON"
+          lore:
+            - "<gray>Click to disable"
         actions:
           - type: data
             action: SET
             key: "notifications"
             value: "false"
-          - type: refresh
-
+          - type: refresh-inventory
       "false":
         slot: 13
         item:
           material: GRAY_DYE
-          name: "&7&lNotifications: OFF"
-        lore:
-          - "&7Click to enable"
+          name: "<gray><bold>Notifications: OFF"
+          lore:
+            - "<gray>Click to enable"
         actions:
           - type: data
             action: SET
             key: "notifications"
             value: "true"
-          - type: refresh
-
-    # Default state
+          - type: refresh-inventory
+    # Default state, when the value matches no case
     item:
       material: GRAY_DYE
-      name: "&7&lNotifications: OFF"
+      name: "<gray><bold>Notifications: OFF"
+    actions:
+      - type: data
+        action: SET
+        key: "notifications"
+        value: "true"
+      - type: refresh-inventory
 ```
 
 ## Properties
 
 ### key
 
-**Required.** The placeholder to evaluate for determining which button to display.
+**Required.** The placeholder whose value chooses the button. It is read for the player who sees the menu.
 
 ```yaml
 key: "%zmenu_player_value_setting%"
@@ -63,27 +68,37 @@ key: "%zmenu_player_value_setting%"
 
 ### buttons
 
-**Required.** A map of values to button configurations. The key is the placeholder result, and the value is the button config to display.
+**Required.** The cases: each key is a value, each value is a full button (any [button key](../button), including `type`, `else` and requirements).
 
-```yaml
-buttons:
-  "value1":
-    item:
-      material: DIAMOND
-    actions:
-      - type: message
-        messages: ["Value is 1"]
-  "value2":
-    item:
-      material: EMERALD
-    actions:
-      - type: message
-        messages: ["Value is 2"]
-```
+A case matches when:
+- the value is exactly the key (`"true"`, `"vip"`…), or
+- the key starts with `>=`, `<=`, `>` or `<` and the value is a number that compares well (`">=10"` matches `10`, `25`…).
+
+The first case that matches, in the order of the file, is shown.
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Give each case its slot</CalloutTitle>
+
+<CalloutDescription>
+A case is placed with its own `slot`/`slots`, not the slot of the `SWITCH`. Write the slot in every case.
+</CalloutDescription>
+
+</CalloutContainer>
+
+<CalloutContainer type="info">
+
+<CalloutDescription>
+With a single case, that case is always shown, whatever the value.
+</CalloutDescription>
+
+</CalloutContainer>
+
+---
 
 ### Default State
 
-The default state (when the placeholder value doesn't match any key in the `buttons` section) is defined by the standard button properties (`item`, `actions`, etc.) placed directly at the button level.
+When no case matches, the `SWITCH` shows itself: its own `item`, `actions` and other keys, at its own slot.
 
 ```yaml
 items:
@@ -93,78 +108,20 @@ items:
     key: "%placeholder%"
     buttons:
       "value1":
+        slot: 13
         item:
           material: DIAMOND
-    # This is the default state
+      "value2":
+        slot: 13
+        item:
+          material: EMERALD
+    # Default state
     item:
       material: BARRIER
-      name: "&cUnknown State"
+      name: "<red>Unknown State"
 ```
 
 ## Examples
-
-### Toggle Setting
-
-```yaml
-items:
-  toggle-pvp:
-    type: SWITCH
-    slot: 13
-    key: "%zmenu_player_value_pvp_enabled%"
-    buttons:
-      "true":
-        item:
-          material: DIAMOND_SWORD
-          name: "&c&lPvP: ENABLED"
-          lore:
-            - "&7You can be attacked by players"
-            - ""
-            - "&e▸ Click to disable"
-          glow: true
-        actions:
-          - type: data
-            action: SET
-            key: "pvp_enabled"
-            value: "false"
-          - type: message
-            messages:
-              - "&aPvP has been disabled!"
-          - type: sound
-            sound: BLOCK_NOTE_BLOCK_PLING
-          - type: refresh
-
-      "false":
-        slot: 13
-        item:
-          material: SHIELD
-          name: "&a&lPvP: DISABLED"
-          lore:
-            - "&7You are protected from players"
-            - ""
-            - "&e▸ Click to enable"
-        actions:
-          - type: data
-            action: SET
-            key: "pvp_enabled"
-            value: "true"
-          - type: message
-            messages:
-              - "&cPvP has been enabled!"
-          - type: sound
-            sound: ENTITY_ENDER_DRAGON_GROWL
-          - type: refresh
-
-    # Default state if placeholder doesn't match "true" or "false"
-    item:
-      material: SHIELD
-      name: "&a&lPvP: DISABLED"
-    actions:
-      - type: data
-        action: SET
-        key: "pvp_enabled"
-        value: "true"
-      - type: refresh
-```
 
 ### Multi-State Button
 
@@ -172,67 +129,47 @@ items:
 items:
   difficulty:
     type: SWITCH
-    slot: 22
+    slot: 13
     key: "%zmenu_player_value_difficulty%"
     buttons:
       "easy":
         slot: 13
         item:
           material: LIME_WOOL
-          name: "&a&lDifficulty: EASY"
+          name: "<green><bold>Difficulty: EASY"
           lore:
-            - "&7Current: Easy mode"
-            - ""
-            - "&e▸ Click to change to Normal"
+            - "<yellow>▸ Click to change to Normal"
         actions:
           - type: data
             action: SET
             key: "difficulty"
             value: "normal"
-          - type: refresh
-
-      "normal":
-        slot: 13
-        item:
-          material: YELLOW_WOOL
-          name: "&e&lDifficulty: NORMAL"
-          lore:
-            - "&7Current: Normal mode"
-            - ""
-            - "&e▸ Click to change to Hard"
-        actions:
-          - type: data
-            action: SET
-            key: "difficulty"
-            value: "hard"
-          - type: refresh
-
+          - type: refresh-inventory
       "hard":
         slot: 13
         item:
           material: RED_WOOL
-          name: "&c&lDifficulty: HARD"
+          name: "<red><bold>Difficulty: HARD"
           lore:
-            - "&7Current: Hard mode"
-            - ""
-            - "&e▸ Click to change to Easy"
+            - "<yellow>▸ Click to change to Easy"
         actions:
           - type: data
             action: SET
             key: "difficulty"
             value: "easy"
-          - type: refresh
-
-    # Default state
+          - type: refresh-inventory
+    # Default state: normal
     item:
       material: YELLOW_WOOL
-      name: "&e&lDifficulty: NORMAL"
+      name: "<yellow><bold>Difficulty: NORMAL"
+      lore:
+        - "<yellow>▸ Click to change to Hard"
     actions:
       - type: data
         action: SET
         key: "difficulty"
         value: "hard"
-      - type: refresh
+      - type: refresh-inventory
 ```
 
 ### Rank-Based Display
@@ -244,164 +181,76 @@ items:
     slot: 4
     key: "%luckperms_primary_group_name%"
     buttons:
-      "default":
-        slot: 13
-        item:
-          material: COAL
-          name: "&7&lMember"
-          lore:
-            - "&7Your current rank"
-
       "vip":
-        slot: 13
+        slot: 4
         item:
           material: IRON_INGOT
-          name: "&a&lVIP"
-          lore:
-            - "&7Your current rank"
-          glow: true
-
+          name: "<green><bold>VIP"
       "mvp":
-        slot: 13
+        slot: 4
         item:
           material: GOLD_INGOT
-          name: "&6&lMVP"
-          lore:
-            - "&7Your current rank"
-          glow: true
-
+          name: "<gold><bold>MVP"
       "admin":
-        slot: 13
+        slot: 4
         item:
           material: DIAMOND
-          name: "&b&lAdmin"
-          lore:
-            - "&7Your current rank"
-          glow: true
-
+          name: "<aqua><bold>Admin"
     # Default state
     item:
       material: COAL
-      name: "&7&lMember"
+      name: "<gray><bold>Member"
 ```
 
-### Progress Indicator
+### Numeric Thresholds
 
 ```yaml
 items:
-  quest-status:
+  level-badge:
     type: SWITCH
-    slot: 31
-    key: "%zmenu_player_value_quest_stage%"
+    slot: 22
+    key: "%player_level%"
     buttons:
-      "0":
-        slot: 13
+      ">=50":
+        slot: 22
         item:
-          material: PAPER
-          name: "&7&lQuest: Not Started"
-          lore:
-            - "&7Begin your adventure!"
-            - ""
-            - "&e▸ Click to start"
-        actions:
-          - type: data
-            action: SET
-            key: "quest_stage"
-            value: "1"
-          - type: message
-            messages:
-              - "&aQuest started! Talk to the village elder."
-          - type: refresh
-
-      "1":
-        slot: 13
+          material: NETHERITE_INGOT
+          name: "<dark_purple><bold>Master"
+      ">=20":
+        slot: 22
         item:
-          material: WRITABLE_BOOK
-          name: "&e&lQuest: In Progress"
-          lore:
-            - "&7Talk to the village elder"
-            - ""
-            - "&7Progress: &e1/3"
-
-      "2":
-        slot: 13
+          material: DIAMOND
+          name: "<aqua><bold>Expert"
+      ">=5":
+        slot: 22
         item:
-          material: WRITABLE_BOOK
-          name: "&e&lQuest: In Progress"
-          lore:
-            - "&7Collect 10 wheat"
-            - ""
-            - "&7Progress: &e2/3"
-
-      "3":
-        slot: 13
-        item:
-          material: ENCHANTED_BOOK
-          name: "&a&lQuest: Complete!"
-          lore:
-            - "&7Return for your reward"
-            - ""
-            - "&e▸ Click to claim"
-          glow: true
-        actions:
-          - type: console-command
-            commands:
-              - "give %player% diamond 5"
-          - type: data
-            action: SET
-            key: "quest_stage"
-            value: "done"
-          - type: message
-            messages:
-              - "&aYou received 5 diamonds!"
-          - type: refresh
-
-      "done":
-        slot: 13
-        item:
-          material: BOOK
-          name: "&8&lQuest: Completed"
-          lore:
-            - "&7You've completed this quest"
-
-    # Default state
+          material: IRON_INGOT
+          name: "<white><bold>Apprentice"
     item:
-      material: PAPER
-      name: "&7&lQuest: Not Started"
+      material: DIRT
+      name: "<gray><bold>Beginner"
 ```
+
+Put the largest threshold first: the first matching case wins.
 
 ## Important Notes
 
-1. **Use `refresh` action** - Always include a refresh action when changing the state
-2. **Quote string values** - Values like `"true"` and `"false"` need quotes
-3. **Provide default** - Always define a default for unexpected values
-4. **Player data integration** - Works great with `%zmenu_player_value_*%` placeholders
+- The `key` placeholder is read when the menu is built: when it opens, changes page, or on `refresh-inventory`.
+- After changing the value, use the `refresh-inventory` action so the right case is shown. A `refresh` action, `refresh-on-click` or `update` on a case only rebuilds that case: they do not choose the case again.
 
 ## Common Use Cases
 
-- Toggle settings (on/off)
-- Multi-option selectors
-- Progress indicators
-- Rank-based displays
-- State machines
-- Conditional rewards
-
-## Best Practices
-
-1. **Always refresh** after state changes
-2. **Use descriptive keys** for player data
-3. **Provide visual feedback** (sounds, messages)
-4. **Include default state** for new players
-5. **Use clear visual distinction** between states
+1. **Toggle settings** - On/off switches
+2. **State displays** - Quest progress, status
+3. **Rank indicators** - Show the player's rank
+4. **Level badges** - Numeric thresholds
 
 ## Related Features
 
-- [Player Data](../../player-data) - Store player-specific values
-- [Placeholders](../../placeholders) - Dynamic values
-- [Actions](../actions) - Execute on click
+- [Player Data](../../player-data) - Store the values a switch reads
+- [Requirements](../../requirements) - Other ways to show or hide buttons
 
 ## Next Steps
 
-- Learn about [Player Data](../../player-data) for storing states
-- See all available [Actions](../actions)
-- View other [Button Types](./none)
+- Learn about [Actions](../actions) for handling clicks
+- View all [Button Types](./none)

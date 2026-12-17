@@ -23,6 +23,8 @@ rule:
 
 You can combine several rules with the `and` / `or` composite types (see [Combining rules](#combining-rules)).
 
+Rule types are read without case, and `-` and `_` are the same: `material-contains` and `material_contains` both work. An unknown type is logged with the list of the available types.
+
 ## The item_drag button
 
 The `item_drag` button lets a player place (drag) an item into a slot. You can validate the dropped item with a `rule`, show a `check-item` placeholder and display an `error-item` when the item is refused.
@@ -43,7 +45,7 @@ items:
     # Optional: item flashed when the dropped item is refused
     error-item:
       duration: 20      # In ticks (default: 20)
-      use_cache: true   # Default: true
+      use-cache: true   # Default: true
       item:
         material: RED_STAINED_GLASS_PANE
         name: "&cInvalid item!"
@@ -58,18 +60,18 @@ items:
 | Option       | Type   | Description                                                        |
 |--------------|--------|--------------------------------------------------------------------|
 | `check-item` | Item   | Item shown in the slot (with a comparison `type`, default `full`)  |
-| `error-item` | Item   | Item flashed when a refused item is dropped (`duration`, `use_cache`) |
+| `error-item` | Item   | Item flashed when a refused item is dropped (`duration`, `use-cache`) |
 | `rule`       | Rule   | The rule the dropped item must match to be accepted                |
 
 <CalloutContainer type="info">
 
 <CalloutDescription>
-`check-item` / `check_item` and `error-item` / `error_item` are interchangeable (both spellings work).
+`check-item` / `check_item`, `error-item` / `error_item` and `use-cache` / `use_cache` are interchangeable (both spellings work).
 </CalloutDescription>
 
 </CalloutContainer>
 
-The `check-item` comparison `type` can be `full` (default), `material`, `name`, `modelId` or `itemModel`. An unknown type logs a warning when the inventory is loaded and falls back to `full`.
+The `check-item` comparison `type` can be `full` (default), `material`, `name`, `lore`, `modelId` or `itemModel`. An unknown type logs a warning when the inventory is loaded and falls back to `full`.
 
 <CalloutContainer type="warning">
 
@@ -83,7 +85,7 @@ If the `rule` section is invalid (unknown rule type, missing values, etc.), zMen
 
 ### material
 
-Matches an exact material.
+Matches an exact material. Names are read without case; a material that does not exist is skipped.
 
 ```yaml
 rule:
@@ -176,7 +178,7 @@ rule:
 
 ### tag
 
-Matches a vanilla Minecraft material tag (for example `minecraft:planks`, `minecraft:wool`).
+Matches a material tag: the item matches when its material is in one of the tags.
 
 ```yaml
 rule:
@@ -184,6 +186,7 @@ rule:
   tags:
     - "planks"
     - "wool"
+    - "logs"
 ```
 
 | Key | Type | Description |
@@ -191,6 +194,18 @@ rule:
 | `tags` | List | The list of material tags to match |
 
 **Aliases:** `tag`, `material-tag`, `material_tag`, `tags`.
+
+zMenu registers every material tag of the Bukkit API under the name of its constant: `PLANKS` is `planks`, `WOOL` is `wool`, `ITEMS_SWORDS` is `items_swords`. Tag names are read without case (`wool` and `WOOL` are the same). Tags added by a plugin are written with its namespace (`myplugin:gems`); a name without a namespace is one of zMenu's. The vanilla `minecraft:` names are not read: write `planks`, not `minecraft:planks`. Unknown tags are skipped, and a rule with no known tag is invalid.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Tag names are now read without case, and plugins can add their own tags.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ---
 
@@ -218,7 +233,7 @@ rule:
 
 ### Plugin item rules
 
-These rules match a custom item by its plugin id. They support wildcards and an `ignore-case` option (default `true`), and require the corresponding plugin to be installed.
+These rules match a custom item by its plugin id. They support wildcards and an `ignore-case` option (default `true`), and need the plugin to be installed (zMenu registers the rule type when it finds the plugin).
 
 ```yaml
 rule:
@@ -235,6 +250,18 @@ rule:
 |-----|------|-------------|
 | `items` | List | The list of item ids to match (wildcards supported) |
 | `ignore-case` | Boolean | Case-insensitive matching (default: `true`) |
+
+**Wildcards:** `*` matches any text, including an empty one: `myitems:*` matches every item of `myitems`, `myplugin:sword_*` every id starting with `myplugin:sword_`. Every other character is matched exactly as written.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Fixed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Characters such as `+`, `(`, `[` or `.` in a wildcard id were read as regular expression syntax. They now match themselves.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ## Combining rules
 

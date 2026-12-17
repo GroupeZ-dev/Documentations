@@ -1,6 +1,6 @@
 ---
 title: Bouton DYNAMIC_PAGINATION
-description: Affichez du contenu pagine dynamique a partir de sources de donnees
+description: Afficher une plage de nombres sur plusieurs pages
 ---
 
 # Type de bouton DYNAMIC_PAGINATION
@@ -10,101 +10,101 @@ description: Affichez du contenu pagine dynamique a partir de sources de donnees
 <CalloutTitle>zMenu+ requis</CalloutTitle>
 
 <CalloutDescription>
-Ce type de bouton necessite [zMenu+](../../../zmenu-plus) pour fonctionner.
+Ce type de bouton nécessite [zMenu+](../../../zmenu-plus) pour fonctionner.
 </CalloutDescription>
 
 </CalloutContainer>
 
-Le type de bouton `DYNAMIC_PAGINATION` vous permet d'afficher du contenu pagine genere dynamiquement. Contrairement a la `PAGINATION` reguliere, ce type peut recuperer du contenu a partir de sources de donnees externes, de placeholders ou d'integrations de plugins.
+Le type de bouton `DYNAMIC_PAGINATION` dessine son item une fois pour chaque nombre de `start` à `end` (exclu), sur les pages du menu. `start` et `end` peuvent être des placeholders : le nombre d'entrées peut donc changer d'un joueur à l'autre (une liste de homes, de niveaux, de récompenses…).
 
 ## Utilisation
 
 ```yaml
 items:
-  dynamic-list:
+  levels:
     type: DYNAMIC_PAGINATION
     slots:
       - 10-16
       - 19-25
-    source: "players"
+    start: 1
+    end: "%zmenu_player_value_max_level%"
     item:
-      material: PLAYER_HEAD
-      player-head: "%entry_name%"
-      name: "&a%entry_name%"
+      material: EXPERIENCE_BOTTLE
+      name: "<green>Level %value%"
 ```
 
 ## Configuration
 
-| Propriete | Description | Requis |
-|-----------|-------------|--------|
-| `type` | Doit etre `DYNAMIC_PAGINATION` | Oui |
-| `slots` | Slots ou les elements pagines apparaissent | Oui |
-| `source` | Identifiant de la source de donnees | Oui |
-| `item` | Modele d'item pour chaque entree | Oui |
+| Propriété | Description | Obligatoire |
+|-----------|-------------|-------------|
+| `type` | Doit être `DYNAMIC_PAGINATION` | Oui |
+| `slots` | Slots où les entrées apparaissent | Oui |
+| `start` | Premier nombre (un nombre ou un placeholder) | Oui |
+| `end` | Nombre après le dernier (un nombre ou un placeholder) | Oui |
+| `item` | Item dessiné pour chaque entrée | Oui |
+
+Une valeur qui n'est pas un nombre vaut `0`. Un bouton `DYNAMIC_PAGINATION` est permanent : il s'affiche sur toutes les pages.
 
 ## Exemple
 
-### Liste des joueurs
+### Parcours de récompenses
 
 ```yaml
 size: 54
-name: "&8Joueurs en ligne"
+name: "<dark_gray>Rewards"
 
 items:
-  player-list:
+  rewards:
     type: DYNAMIC_PAGINATION
     slots:
       - 10-16
       - 19-25
       - 28-34
-    source: "online_players"
+    start: 1
+    end: 101
     item:
-      material: PLAYER_HEAD
-      player-head: "%entry_name%"
-      name: "&a&l%entry_name%"
+      material: CHEST
+      name: "<gold><bold>Reward #%value%"
       lore:
-        - "&7Cliquez pour voir le profil"
+        - "<gray>Entry %current% of the list"
     actions:
       - type: player-command
         commands:
-          - "profile %entry_name%"
+          - "rewards claim %value%"
 
-  # Navigation
   previous:
     type: PREVIOUS
     slot: 48
-    is-permanent: true
     item:
       material: ARROW
-      name: "&c&lPrecedent"
+      name: "<red><bold>Previous"
 
   next:
     type: NEXT
     slot: 50
-    is-permanent: true
     item:
       material: ARROW
-      name: "&a&lSuivant"
+      name: "<green><bold>Next"
 
-  # Infos de page
   info:
     slot: 49
     is-permanent: true
     item:
       material: PAPER
-      name: "&7Page %page%/%max_page%"
+      name: "<gray>Page %page%/%max-page%"
 ```
 
 ## Placeholders
 
 | Placeholder | Description |
 |-------------|-------------|
-| `%entry_name%` | Nom/identifiant de l'entree |
-| `%entry_index%` | Index de l'entree dans la liste |
-| `%page%` | Numero de la page actuelle |
-| `%max_page%` | Nombre total de pages |
+| `%value%` | Le nombre de l'entrée |
+| `%index%` | Position de l'entrée, à partir de 0 |
+| `%current%` | Position de l'entrée, à partir de 1 |
+| `%page%` | Numéro de la page actuelle |
+| `%max-page%` | Nombre de pages |
 
-## Prochaines etapes
+## Prochaines étapes
 
-- Decouvrez [PAGINATION](./pagination) pour la pagination statique
-- Voir [INPUT](./input) pour la gestion de la saisie des joueurs
+- Découvrez [PAGINATION](./pagination) pour une liste fixe d'éléments
+- Voir [INPUT](./input) pour la saisie du joueur

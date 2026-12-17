@@ -1,29 +1,29 @@
 ---
 title: Bouton NONE
-description: Le type de bouton par defaut sans comportement special
+description: Le type de bouton par défaut, sans comportement particulier
 ---
 
 # Type de bouton NONE
 
-Le type `NONE` est le type de bouton par defaut. Il affiche un item et execute des actions lorsqu'il est clique, sans comportement special integre.
+Le type `NONE` est le type de bouton par défaut. Il affiche un item et exécute ses actions au clic, sans comportement intégré. `NONE_SLOT` et `PERFORM_COMMAND` sont d'autres noms pour le même type.
 
 ## Utilisation
 
 ```yaml
 items:
   my-button:
-    type: NONE  # Optionnel - NONE est la valeur par defaut
+    type: NONE  # Optional - NONE is the default
     slot: 13
     item:
       material: DIAMOND
-      name: "&b&lMon Bouton"
+      name: "<aqua><bold>My Button"
     actions:
       - type: message
         messages:
-          - "&aVous avez clique sur le bouton !"
+          - "<green>You clicked the button!"
 ```
 
-Puisque `NONE` est la valeur par defaut, vous pouvez omettre la propriete `type` :
+Comme `NONE` est le type par défaut, vous pouvez omettre `type` :
 
 ```yaml
 items:
@@ -31,18 +31,17 @@ items:
     slot: 13
     item:
       material: DIAMOND
-      name: "&b&lMon Bouton"
+      name: "<aqua><bold>My Button"
 ```
 
 ## Quand l'utiliser
 
 Utilisez les boutons `NONE` pour :
 - Afficher des informations
-- Executer des commandes
-- Ouvrir des liens
-- Envoyer des messages
+- Exécuter des commandes
+- Envoyer des messages ou des liens cliquables
 - Jouer des sons
-- Toute action personnalisee
+- Exécuter n'importe quelle [action](../actions)
 
 ## Exemples
 
@@ -52,17 +51,18 @@ Utilisez les boutons `NONE` pour :
 items:
   info:
     slot: 4
+    update: true
     item:
       material: BOOK
-      name: "&6&lInformations du serveur"
+      name: "<gold><bold>Server Information"
       lore:
-        - "&7Bienvenue sur notre serveur !"
+        - "<gray>Welcome to our server!"
         - ""
-        - "&7Joueurs en ligne : &a%server_online%"
-        - "&7Votre rang : &e%luckperms_primary_group_name%"
+        - "<gray>Players online: <green>%server_online%"
+        - "<gray>Your rank: <yellow>%luckperms_primary_group_name%"
 ```
 
-### Executeur de commande
+### Exécuteur de commande
 
 ```yaml
 items:
@@ -70,9 +70,9 @@ items:
     slot: 11
     item:
       material: RED_BED
-      name: "&c&lSpawn"
+      name: "<red><bold>Spawn"
       lore:
-        - "&7Teleportation au spawn"
+        - "<gray>Teleport to spawn"
     actions:
       - type: close
       - type: player-command
@@ -80,19 +80,22 @@ items:
           - "spawn"
 ```
 
-### Bouton lien
+### Bouton de lien
 
 ```yaml
 items:
   website:
     slot: 15
-    open-link: "https://myserver.com"
+    messages:
+      - "<gray>Our website: <click:open_url:'https://myserver.com'><green><underlined>myserver.com</click>"
     item:
       material: PAPER
-      name: "&a&lSite Web"
+      name: "<green><bold>Website"
       lore:
-        - "&7Cliquez pour visiter notre site"
+        - "<gray>Click to get the link"
 ```
+
+Voir aussi [`open-link`](../button#open-link).
 
 ### Bouton interactif avec retour
 
@@ -102,52 +105,37 @@ items:
     slot: 22
     item:
       material: CHEST
-      name: "&e&lRecompense quotidienne"
+      name: "<yellow><bold>Daily Reward"
       lore:
-        - "&7Cliquez pour recuperer votre recompense quotidienne !"
+        - "<gray>Click to claim your daily reward!"
     click-requirement:
-      requirements:
-        - type: placeholder
-          value: "%dailyreward_claimed%"
-          action: EQUALS_STRING
-          target: "false"
-          deny:
-            - type: message
-              messages:
-                - "&cVous avez deja recupere la recompense d'aujourd'hui !"
-      success:
-        - type: console-command
-          commands:
-            - "dailyreward claim %player%"
-        - type: sound
-          sound: ENTITY_PLAYER_LEVELUP
-        - type: message
-          messages:
-            - "&aRecompense recuperee !"
+      claim:
+        requirements:
+          - type: placeholder
+            placeholder: "%dailyreward_claimed%"
+            action: EQUALS_STRING
+            value: "false"
+            deny:
+              - type: message
+                messages:
+                  - "<red>You already claimed today's reward!"
+        success:
+          - type: console-command
+            commands:
+              - "dailyreward claim %player%"
+          - type: sound
+            sound: ENTITY_PLAYER_LEVELUP
+          - type: message
+            messages:
+              - "<green>Reward claimed!"
 ```
 
-## Proprietes
+## Propriétés
 
-Toutes les proprietes standard des boutons fonctionnent avec les boutons `NONE` :
+Toutes les clés de la page [Configuration des boutons](../button) fonctionnent avec les boutons `NONE` : `slot`/`slots`, `page`, `item`, `actions`, `click-requirement`, `view-requirement`, `else`, `sound`, `messages`, `close-inventory`, `update`, `refresh-on-click`, `update-on-click`, `is-permanent`…
 
-| Propriete | Description |
-|-----------|-------------|
-| `slot` / `slots` | Position(s) dans l'inventaire |
-| `item` | Apparence visuelle |
-| `actions` | Actions au clic |
-| `click-requirement` | Conditions pour cliquer |
-| `view-requirement` | Conditions pour voir |
-| `sound` | Son au clic |
-| `messages` | Messages au clic |
-| `close-inventory` | Fermer apres le clic |
-| `refresh-on-click` | Rafraichir l'inventaire |
-| `update-on-click` | Mettre a jour le bouton |
-| `is-permanent` | Afficher sur toutes les pages |
-| `page` | Afficher sur une page specifique |
-| `else` | Alternative quand masque |
+## Prochaines étapes
 
-## Prochaines etapes
-
-- Decouvrez les boutons [INVENTORY](./inventory) pour ouvrir d'autres menus
+- Découvrez les boutons [INVENTORY](./inventory) pour ouvrir d'autres menus
 - Explorez les boutons [BACK](./back) pour la navigation
-- Consultez toutes les [Actions](../actions) disponibles
+- Voir toutes les [actions](../actions) disponibles

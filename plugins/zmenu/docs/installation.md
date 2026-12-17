@@ -5,36 +5,33 @@ description: How to download, install, and configure zMenu on your Minecraft ser
 
 # Installing zMenu
 
-This guide will walk you through the process of installing zMenu on your Minecraft server.
+This guide walks you through installing zMenu on your Minecraft server.
 
 ## Requirements
 
-Before installing zMenu, make sure your server meets the following requirements:
-
 | Requirement | Version |
 |-------------|---------|
-| Minecraft | 1.20.6 and newer (Paper 26+ supported) |
-| Java | **Java 21** (required) |
-| Server Software | **Paper**, Purpur, Pufferfish, or Folia |
+| Server | **Paper 1.21.4** or newer (Paper 26 included), a Paper fork (Purpur...) or **Folia** |
+| Java | **Java 21** (**Java 25** for Paper 26.1 and newer) |
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+zMenu 1.2.0.0 needs Paper **1.21.4** or newer. zMenu 1.1.x still runs on Paper 1.20.6 to 1.21.3.
+</CalloutDescription>
+
+</CalloutContainer>
 
 <CalloutContainer type="warning">
 
 <CalloutTitle>Paper is required</CalloutTitle>
 
 <CalloutDescription>
-zMenu is a **Paper-only** plugin — it ships a `paper-plugin.yml`, which only Paper reads. Run it on Paper, a Paper fork (Purpur / Pufferfish) or Folia.
+zMenu is a **Paper-only** plugin: it ships a `paper-plugin.yml`, which only Paper reads. Run it on Paper, a Paper fork (Purpur...) or Folia.
 
-On Spigot the plugin still loads and enables, but **nothing works**: no menu, no command, no API. It only prints a warning in the console, and sends the same warning on join to players holding `zmenu.paper.warning` (operators by default), telling you to install Paper.
-</CalloutDescription>
-
-</CalloutContainer>
-
-<CalloutContainer type="info">
-
-<CalloutTitle>Recommended Setup</CalloutTitle>
-
-<CalloutDescription>
-For the best experience, we recommend using **Paper** or **Purpur**. This enables MiniMessage formatting support and provides better performance.
+On Spigot the plugin loads, but **nothing works**: no menu, no command, no API. It only prints a warning in the console, and sends it on join to players holding `zmenu.paper.warning` (operators by default), telling you to install Paper.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -54,14 +51,14 @@ Keep your menus: once zMenu is installed, run `/zm convert deluxemenus` to conve
 <CalloutTitle>First start needs internet</CalloutTitle>
 
 <CalloutDescription>
-On first load zMenu downloads a few runtime libraries (the MariaDB driver and Reflections) through Paper's library loader. On a restricted network you can point it at a mirror with the `PAPER_DEFAULT_CENTRAL_REPOSITORY` environment variable or the `-Dorg.bukkit.plugin.java.LibraryLoader.centralURL` JVM flag.
+When it starts, zMenu downloads a few libraries through Paper's library loader: the MariaDB driver and BoostedYAML, plus the Redis, MongoDB or PostgreSQL driver when `config.yml` uses one. On a restricted network you can point it at a mirror with the `PAPER_DEFAULT_CENTRAL_REPOSITORY` environment variable or the `-Dorg.bukkit.plugin.java.LibraryLoader.centralURL` JVM flag.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ## Download
 
-You can download zMenu from the following sources:
+You can download zMenu from:
 
 - **Modrinth** (Primary): [https://modrinth.com/plugin/zmenu](https://modrinth.com/plugin/zmenu)
 - **SpigotMC**: [https://www.spigotmc.org/resources/zmenu.110402/](https://www.spigotmc.org/resources/zmenu.110402/)
@@ -80,113 +77,118 @@ Get the latest development versions in the `#builds` channel on [Discord](https:
 
 ### Step 1: Download the Plugin
 
-Download the latest version of `zMenu.jar` from one of the sources listed above.
+Download the latest `zMenu.jar` from one of the sources above.
 
 ### Step 2: Install the Plugin
 
-1. Stop your Minecraft server if it's running
-2. Place the `zMenu.jar` file in your server's `plugins/` folder
+1. Stop your server if it is running
+2. Put `zMenu.jar` in your server's `plugins/` folder
 3. Start your server
 
-### Step 3: Verify Installation
+### Step 3: Check the Installation
 
-After starting your server, verify that zMenu loaded correctly:
+1. Look at the console: zMenu logs what it loaded (inventories, commands, patterns...) and any error.
+2. Run `/zm version` in game or in the console.
 
-1. Check the server console for:
-   ```
-   [zMenu] zMenu has been enabled!
-   ```
+### Step 4: The zMenu Folder
 
-2. Run the command `/zm version` in-game or from console to see version information
-
-### Step 4: Initial Configuration
-
-After the first startup, zMenu will create the following folder structure:
+At the first start, zMenu creates this folder:
 
 ```
 plugins/zMenu/
-├── config.yml                    # Main configuration file
-├── global-placeholders.yml       # Global placeholder values
-├── commands/
-│   └── commands.yml              # Custom command definitions
-├── inventories/
-│   ├── basic_inventory.yml       # Example inventory
-│   ├── advanced_inventory.yml    # Advanced example
-│   └── pro_inventory.yml         # Pro example
-├── patterns/
-│   └── pattern_example.yml       # Example pattern
-├── items/
-│   └── default-items.yml         # Reusable item definitions
-├── actions_patterns/
-│   └── default-actions.yml       # Default action patterns
-└── dialogs/                      # Dialog templates (1.20.5+)
+├── config.yml                 # Main configuration
+├── global-placeholders.yml    # Values shared by every menu
+├── save_items.yml             # Items saved with /zm save (created on first use)
+├── lang/
+│   ├── en/
+│   │   ├── messages.yml       # Messages of zMenu
+│   │   └── settings-texts.yml # Texts of the settings editor
+│   └── fr/
+├── inventories/               # Your menus (subfolders allowed)
+│   ├── basic_inventory.yml
+│   ├── advanced_inventory.yml
+│   ├── pro_inventory.yml
+│   ├── animated_title_inventory.yml
+│   ├── example_punish.yml
+│   └── examples/              # Feature demos
+├── commands/                  # Your custom commands
+│   ├── commands.yml
+│   └── punish/punish.yml
+├── patterns/                  # Reusable layouts
+├── actions_patterns/          # Reusable action lists
+├── animations/                # Slot animations (used with zMenu+)
+├── items/                     # Custom items (when the custom-items feature is on)
+├── dialogs/                   # Dialogs (Paper 1.21.7+)
+└── bedrock/                   # Bedrock forms (with Floodgate)
 ```
+
+`dialogs/` is created only on Paper 1.21.7 or newer, `bedrock/` only when Floodgate is installed. The example files are written only when `generate-default-file` is `true` in `config.yml`, and a file you deleted is written again at the next start while it stays `true`.
+
+## Languages
+
+zMenu's messages exist in English and French. Choose the language in `config.yml`, or with `/zm settings`, where it applies at once:
+
+```yaml
+language: en   # or fr
+```
+
+The texts are read from `plugins/zMenu/lang/<language>/`: edit `messages.yml` there to change a message. A new version of zMenu adds its new keys to these files. Another code (`de`, `pt_br`...) starts as a copy of the English files, ready to translate.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+The `messages.yml` of zMenu 1.1 is moved to `lang/en/messages.yml` at the first start.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ## Optional Dependencies
 
-zMenu works standalone but integrates with many popular plugins for enhanced functionality:
-
-### Recommended Plugins
+zMenu works alone, and uses many plugins when they are installed. See [Supported Plugins](./supported-plugins) for the full list.
 
 | Plugin | Purpose |
 |--------|---------|
-| [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) | Display dynamic values in items and messages |
-| [Vault](https://www.spigotmc.org/resources/vault.34315/) | Economy integration |
-| [LuckPerms](https://luckperms.net/) | Permission-based requirements |
-
-### Item Plugins (Optional)
-
-These plugins allow you to use custom items in your menus:
-
-| Plugin | Integration |
-|--------|-------------|
-| [ItemsAdder](https://www.spigotmc.org/resources/itemsadder.73355/) | Custom items and textures |
-| [Oraxen](https://www.spigotmc.org/resources/oraxen.72448/) | Custom items and models |
-| [HeadDatabase](https://www.spigotmc.org/resources/head-database.14280/) | Custom player heads |
-| [Slimefun](https://github.com/Slimefun/Slimefun4) | Slimefun items |
-| [MythicMobs](https://www.spigotmc.org/resources/mythicmobs.5702/) | MythicMobs items |
-| [ExecutableItems](https://www.spigotmc.org/resources/executableitems.77578/) | ExecutableItems support |
-
-### Other Integrations
-
-| Plugin | Integration |
-|--------|-------------|
-| [Jobs Reborn](https://www.spigotmc.org/resources/jobs-reborn.4216/) | Job level requirements |
-| [zHead](https://www.spigotmc.org/resources/zhead.115717/) | Custom head textures |
-| [packetevents](https://www.spigotmc.org/resources/packetevents-api.80279/) | Required for dialog system (1.20.5+) |
+| [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) | Show dynamic values in items and messages |
+| [Vault](https://www.spigotmc.org/resources/vault.34315/) | Economy actions and requirements |
+| [LuckPerms](https://luckperms.net/) | Group requirements and actions |
+| [packetevents](https://modrinth.com/plugin/packetevents) | Animated titles, `change-title` action, `clear-inventory-type: PACKET_EVENT`, click limiter |
+| [Floodgate](https://geysermc.org/) | Native Bedrock forms |
+| [zMenu+](./zmenu-plus) | Hot reload, slot animations and more |
 
 ## Configuration Files
 
 ### config.yml
 
-The main configuration file controls global plugin settings. Here's an overview of key options:
+The main configuration file holds zMenu's options, grouped into sections. A few of them:
 
 ```yaml
-# Enable debug mode for troubleshooting
+# Language of the messages: en or fr
+language: en
+
+# Show detailed information in the console
 enable-debug: false
 
-# Database settings (SQLITE, MYSQL, MARIADB, or NONE)
+# Storage: SQLITE (first start and tests), MYSQL or MARIADB (recommended),
+# POSTGRESQL, MONGODB, REDIS or NONE
 storage-type: SQLITE
 
-# Enable MiniMessage formatting (Paper/Purpur only)
-enable-mini-message-format: true
-
-# Cache settings for performance
+# Built-item cache
 enable-cache-item-stack: true
-enable-cache-placeholder-api: false
 
 # Anti-dupe protection
 enable-anti-dupe: true
 
-# Click cooldown to prevent spam
+# Click cooldown
 enable-cooldown-click: true
-cooldown-click-milliseconds: 100
+cooldown-click-milliseconds: 250
 
-# Default inventory opened by main menu button
+# Inventory opened by /zm openMainMenu and the main menu button
 main-menu: "example"
 ```
 
-See the [config.yml documentation](./configurations/config-yml) for all available options.
+You can also change these options in game with `/zm settings` (Paper 1.21.7+) or from the console with `/zm settings set`. See [config.yml](./configurations/config-yml) for every option and [Commands & Permissions](./configurations/commands-permissions#settings-commands) for the settings commands.
 
 ## Troubleshooting
 
@@ -194,49 +196,48 @@ See the [config.yml documentation](./configurations/config-yml) for all availabl
 
 If zMenu doesn't appear in `/plugins`:
 
-1. Check console for errors during startup
-2. Verify the JAR file isn't corrupted (re-download if needed)
-3. Make sure you're using a compatible server version
+1. Check the console for errors at startup
+2. Check that the server is Paper 1.21.4 or newer, with the right Java version
+3. Download the jar again if it may be corrupted
 
 ### Configuration Errors
 
-If you see YAML parsing errors:
+If you see YAML errors:
 
 1. Use a YAML validator like [YAML Lint](http://www.yamllint.com/)
-2. Check for incorrect indentation (use spaces, not tabs)
-3. Ensure special characters are quoted properly
+2. Check the indentation (spaces, not tabs)
+3. Quote values with special characters
+
+A menu file with an error is reported and not loaded; on `/zm reload`, it keeps its previous version.
 
 ### Placeholders Not Working
 
 If PlaceholderAPI placeholders don't work:
 
 1. Make sure PlaceholderAPI is installed
-2. Install the required expansion: `/papi ecloud download <expansion>`
+2. Install the expansion: `/papi ecloud download <expansion>`
 3. Reload PlaceholderAPI: `/papi reload`
 
 ## Updating zMenu
-
-To update zMenu:
 
 1. Download the latest version
 2. Stop your server
 3. Replace the old `zMenu.jar` with the new one
 4. Start your server
-5. Run `/zm reload` if configurations haven't changed
+
+New options and messages are added to `config.yml` and the `lang/` files when zMenu starts; your values are kept.
 
 <CalloutContainer type="warning">
 
 <CalloutTitle>Backup First</CalloutTitle>
 
 <CalloutDescription>
-Always backup your `plugins/zMenu/` folder before updating, especially if you've customized configurations.
+Always back up your `plugins/zMenu/` folder before updating. When you update from 1.1.x to 1.2.0.0, the command files of `commands/` are converted to the new format and the originals are kept next to them as `<name>.yml.old`. See [Custom Commands](./configurations/custom-commands).
 </CalloutDescription>
 
 </CalloutContainer>
 
 ## Next Steps
-
-Now that zMenu is installed, learn how to:
 
 1. [Understand the configuration system](./configurations/informations)
 2. [Create your first inventory](./configurations/inventories/create-inventory)

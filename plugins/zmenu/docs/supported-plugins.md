@@ -5,7 +5,12 @@ description: List of all plugins officially supported by zMenu
 
 # Supported Plugins
 
-zMenu integrates with many popular Minecraft plugins to extend its functionality. This page lists all officially supported plugins and what features they enable.
+zMenu works with many popular plugins. You don't need to configure anything: install the plugin, restart your server, and zMenu enables what it adds. This page lists every supported plugin and what it enables in zMenu 1.2.0.0.
+
+Most custom item plugins add two things:
+
+- a **material prefix**, to use their items as the `material` of a menu item;
+- an **[item rule](./configurations/item-rules)**, to match their items (in the `item_drag` button, for example).
 
 ## Placeholder Plugins
 
@@ -13,50 +18,34 @@ zMenu integrates with many popular Minecraft plugins to extend its functionality
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/placeholderapi.6245/)
 
-PlaceholderAPI is highly recommended for zMenu. It allows you to display dynamic values in your inventories, such as player statistics, economy balances, and much more.
+PlaceholderAPI is highly recommended. It lets you show dynamic values in your inventories, such as player statistics and economy balances.
 
 **Features enabled:**
-- Use `%placeholder%` syntax in item names, lore, and messages
-- Thousands of available expansions
+- `%placeholder%` in item names, lores, titles and messages
+- zMenu's own `%zmenu_...%` placeholders (see [Placeholders](./configurations/placeholders))
 - Cached placeholder parsing for performance
 
 **Example:**
 ```yaml
 item:
   material: DIAMOND
-  name: "&6%player_name%'s Menu"
+  name: "<gold>%player_name%'s Menu"
   lore:
-    - "&7Balance: &a$%vault_eco_balance%"
-    - "&7Playtime: &e%statistic_hours_played%h"
+    - "<gray>Balance: <green>$%vault_eco_balance%"
+    - "<gray>Playtime: <yellow>%statistic_hours_played%h"
 ```
 
 ---
 
 ## Economy Plugins
 
-### Vault
-
-**Download**: [SpigotMC](https://www.spigotmc.org/resources/vault.34315/)
-
-Vault provides a unified economy API that zMenu uses for currency-based actions.
+zMenu's economy actions and requirement work with these plugins: **Vault**, **PlayerPoints**, **BeastTokens**, **ElementalTokens**, **ElementalGems**, **zEssentials**, **EcoBits**, **CoinsEngine**, **ExcellentEconomy**, **VotingPlugin**, **RedisEconomy** and **RoyaleEconomy**.
 
 **Features enabled:**
-- `deposit` action
-- `withdraw` action
-- Economy placeholders
+- `deposit` and `withdraw` actions
+- `money` requirement
 
----
-
-### ExcellentEconomy
-
-**Download**: [SpigotMC](https://www.spigotmc.org/resources/excellenteconomy-%E2%AD%90-economy-and-custom-currencies.84121/)
-
-ExcellentEconomy provides a multi-currency economy system with custom currencies support.
-
-**Features enabled:**
-- `deposit` action
-- `withdraw` action
-- Multi-currency support via `economy` parameter
+The plugin is chosen with the `currency` key (Vault by default). See [Actions](./configurations/buttons/actions) and [Requirements](./configurations/requirements).
 
 ---
 
@@ -66,12 +55,9 @@ ExcellentEconomy provides a multi-currency economy system with custom currencies
 
 **Download**: [https://luckperms.net/](https://luckperms.net/)
 
-LuckPerms integration allows for advanced permission-based features.
-
 **Features enabled:**
-- `luckperm` requirement type
-- `luckperm-set` action to modify player groups
-- Group-based view requirements
+- `luckperm` requirement: checks the primary group of the player (`group`)
+- `permission-set` action: gives or removes a permission (`permission`, `value`, `expiration`, `time-unit`)
 
 **Example:**
 ```yaml
@@ -82,10 +68,10 @@ click-requirement:
     requirements:
       - type: luckperm
         group: vip
-        deny:
-          - type: message
-            messages:
-             - "&cYou need VIP rank to use this!"
+    deny:
+      - type: message
+        messages:
+          - "<red>You need the VIP rank to use this!"
 ```
 
 ---
@@ -96,12 +82,53 @@ click-requirement:
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/itemsadder.73355/)
 
-ItemsAdder allows you to use custom items with textures in your menus.
+<CalloutContainer type="info">
 
-**Usage:**
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+zMenu supports **ItemsAdder 4** only. ItemsAdder 3 is no longer supported.
+</CalloutDescription>
+
+</CalloutContainer>
+
+**Features enabled:**
+- Material prefix `itemsadder:`
+- `itemsadder` item rule
+- Font images (`:name:`) in every text zMenu formats (item names, lores, titles, messages, dialogs...)
+- Font images in [dialog canvases](./configurations/dialogues)
+
 ```yaml
 item:
-  material: ITEMSADDER:namespace:item_id
+  material: itemsadder:namespace:item_id
+```
+
+---
+
+### Nexo
+
+**Features enabled:**
+- Material prefix `nexo:`
+- `nexo` item rule
+- Glyphs in texts and in [dialog canvases](./configurations/dialogues)
+
+```yaml
+item:
+  material: nexo:<item_id>
+```
+
+---
+
+### CraftEngine
+
+**Features enabled:**
+- Material prefix `craftengine:`
+- `craftengine` item rule (also `craft_engine`, `ce`)
+- Images in [dialog canvases](./configurations/dialogues)
+
+```yaml
+item:
+  material: craftengine:<namespace>:<item_id>
 ```
 
 ---
@@ -110,12 +137,14 @@ item:
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/oraxen.72448/)
 
-Oraxen support for custom items and models.
+**Features enabled:**
+- Material prefix `oraxen:`
+- `oraxen` item rule
+- Font images in texts
 
-**Usage:**
 ```yaml
 item:
-  material: ORAXEN:item_id
+  material: oraxen:<item_id>
 ```
 
 ---
@@ -124,23 +153,14 @@ item:
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/head-database.14280/)
 
-HeadDatabase provides thousands of custom player head textures.
+**Features enabled:**
+- Material prefix `hdb:`
+- `hdb` item rule (also `head_database`, `headdatabase`)
 
-**Usage:**
 ```yaml
 item:
   material: hdb:12345
 ```
-
-<CalloutContainer type="warning">
-
-<CalloutTitle>Correct prefix</CalloutTitle>
-
-<CalloutDescription>
-The material prefix is `hdb:` (case-insensitive). The previously documented `HEAD_DATABASE:` prefix is **incorrect** and will not resolve.
-</CalloutDescription>
-
-</CalloutContainer>
 
 ---
 
@@ -148,12 +168,13 @@ The material prefix is `hdb:` (case-insensitive). The previously documented `HEA
 
 **Download**: [GitHub](https://github.com/Slimefun/Slimefun4)
 
-Use Slimefun items in your menus.
+**Features enabled:**
+- Material prefix `slimefun:`
+- `slimefun` item rule (also `sf`, `slime_fun`)
 
-**Usage:**
 ```yaml
 item:
-  material: SLIMEFUN:ITEM_ID
+  material: slimefun:ITEM_ID
 ```
 
 ---
@@ -162,23 +183,23 @@ item:
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/mythicmobs.5702/)
 
-MythicMobs integration for custom items.
+**Features enabled:**
+- Material prefix `mythicmobs:`: the item is built from its MythicMobs configuration, exactly as MythicMobs gives it
+- `zMenuPlayerData` mechanic: changes a zMenu [player data](./configurations/player-data) value from a MythicMobs skill
 
-**Usage:**
 ```yaml
 item:
-  material: mythicmobs:item_id
+  material: mythicmobs:<item_id>
 ```
-
-The item is fully generated from its MythicMobs configuration (display name, lore, enchantments, NBT...), exactly as MythicMobs would give it.
 
 ---
 
 ### MMOItems
 
-MMOItems integration for RPG items.
+**Features enabled:**
+- Material prefix `mmoitems:`
+- `mmoitems` item rule (also `mmo_items`)
 
-**Usage:**
 ```yaml
 item:
   material: mmoitems:<type>:<item_id>
@@ -186,35 +207,12 @@ item:
 
 ---
 
-### Nexo
-
-Nexo integration for custom items (successor to Oraxen).
-
-**Usage:**
-```yaml
-item:
-  material: nexo:<item_name>
-```
-
----
-
-### CraftEngine
-
-CraftEngine integration for custom items.
-
-**Usage:**
-```yaml
-item:
-  material: craftengine:<item_id>
-```
-
----
-
 ### Nova
 
-Nova integration for custom items.
+**Features enabled:**
+- Material prefix `nova:`
+- `nova` item rule
 
-**Usage:**
 ```yaml
 item:
   material: nova:<item_or_block_name>
@@ -222,11 +220,25 @@ item:
 
 ---
 
+### eco
+
+**Features enabled:**
+- Material prefix `eco:`, read with eco's item lookup system (items of EcoItems, Talismans...)
+- `eco` item rule
+
+```yaml
+item:
+  material: eco:<item_lookup>
+```
+
+---
+
 ### NextGens
 
-NextGens generator integration.
+**Features enabled:**
+- Material prefix `nextgens_generators:`
+- `nextgens` item rule
 
-**Usage:**
 ```yaml
 item:
   material: nextgens_generators:<generator_id>
@@ -238,9 +250,8 @@ item:
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/zitems.118638/)
 
-zItems integration by the same developer as zMenu.
+zItems is made by the same developer as zMenu.
 
-**Usage:**
 ```yaml
 item:
   material: zitems:<item_id>
@@ -252,23 +263,14 @@ item:
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/executableitems.77578/)
 
-ExecutableItems support for special items.
+**Features enabled:**
+- Material prefix `ei:`
+- `ei` item rule (also `executable_items`, `executableitems`)
 
-**Usage:**
 ```yaml
 item:
-  material: ei:item_id
+  material: ei:<item_id>
 ```
-
-<CalloutContainer type="warning">
-
-<CalloutTitle>Correct prefix</CalloutTitle>
-
-<CalloutDescription>
-The material prefix is `ei:` (case-insensitive). The previously documented `EXECUTABLE_ITEM:` prefix is **incorrect** and will not resolve.
-</CalloutDescription>
-
-</CalloutContainer>
 
 ---
 
@@ -276,12 +278,13 @@ The material prefix is `ei:` (case-insensitive). The previously documented `EXEC
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/executableblocks.96914/)
 
-ExecutableBlocks support for special blocks as items.
+**Features enabled:**
+- Material prefix `eb:`
+- `eb` item rule (also `executable_blocks`, `executableblocks`)
 
-**Usage:**
 ```yaml
 item:
-  material: eb:block_id
+  material: eb:<block_id>
 ```
 
 ---
@@ -290,12 +293,9 @@ item:
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/breweryx.114777/)
 
-BreweryX integration for brewing system items.
-
-**Usage:**
 ```yaml
 item:
-  material: BREWERYX:recipe_name
+  material: breweryx:<recipe_name>
 ```
 
 ---
@@ -304,9 +304,8 @@ item:
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/denizen.21039/)
 
-Denizen integration is available through the [item rules system](./configurations/item-rules). You can match Denizen items by their script name using the `denizen` rule type (for example with the `item_drag` button).
+Denizen items are matched with the `denizen` [item rule](./configurations/item-rules), by their script name.
 
-**Usage:**
 ```yaml
 rule:
   type: denizen
@@ -322,47 +321,30 @@ rule:
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/zhead.115717/)
 
-Another head texture plugin by the same developer.
-
-**Usage:**
 ```yaml
 item:
-  material: zhd:category:head_name
+  material: zhd:<head_id>
 ```
 
-<CalloutContainer type="warning">
-
-<CalloutTitle>Correct prefix</CalloutTitle>
-
-<CalloutDescription>
-The material prefix is `zhd:` (case-insensitive). The previously documented `ZHEAD:` prefix is **incorrect** and will not resolve.
-</CalloutDescription>
-
-</CalloutContainer>
-
 ---
+
+## Cosmetic Plugins
 
 ### HMCCosmetics
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/hmccosmetics.100107/)
 
-HMCCosmetics integration for cosmetic items.
-
-**Usage:**
 ```yaml
 item:
   material: hmc_cosmetics:<type>
   # or for a specific player's cosmetic:
-  material: hmc_cosmetics:<type>-<player>
+  # material: hmc_cosmetics:<type>-<player>
 ```
 
 ---
 
 ### MagicCosmetics
 
-MagicCosmetics integration for cosmetic items.
-
-**Usage:**
 ```yaml
 item:
   material: magic_cosmetics:<cosmetic_id>
@@ -376,12 +358,9 @@ item:
 
 **Download**: [SpigotMC](https://www.spigotmc.org/resources/jobs-reborn.4216/)
 
-Jobs Reborn integration for job-based requirements.
-
 **Features enabled:**
-- `job` requirement type to check job levels
+- `job` requirement: the player has the job named in `job`
 
-**Example:**
 ```yaml
 click-requirement:
   job-check:
@@ -390,70 +369,80 @@ click-requirement:
     requirements:
       - type: job
         job: Miner
-        level: 10
 ```
 
 ---
 
-## Shopkeeper Plugins
+## Shop Plugins
 
 ### Shopkeepers
 
-Integration with Shopkeepers plugin.
-
 **Features enabled:**
-- `shopkeeper` action type
+- `shopkeeper` action
 
 ---
 
 ## Bedrock Compatibility
 
-### Geyser / Floodgate
+### Floodgate (Geyser)
 
 **Download**: [GeyserMC](https://geysermc.org/)
 
-Geyser and Floodgate allow Bedrock Edition players to join Java Edition servers. When detected, zMenu enables the Bedrock Forms system, which provides native Bedrock UI forms instead of chest-based inventories.
+Geyser lets Bedrock Edition players join your Java server. With **Floodgate** installed, zMenu enables the Bedrock forms: native Bedrock windows instead of chest inventories. Geyser without Floodgate is not enough: zMenu logs a warning and the Bedrock forms stay disabled.
 
 **Features enabled:**
-- Native Bedrock forms (Simple, Modal, Custom)
-- `bedrock` action type to open forms
-- Automatic inventory replacement for Bedrock players
+- Native Bedrock forms (simple, modal, custom) in the `bedrock/` folder
+- `bedrock` action to open a form
+- Inventories replaced by a form for Bedrock players
 - `/zm bedrock` commands
-- `zmenu.open.bedrock` and `zmenu.reload.bedrock` permissions
 
-**Example:**
 ```yaml
-# In a button action
 actions:
   - type: bedrock
     bedrock: "feedback-form"
 ```
 
-See [Bedrock Forms](./configurations/bedrock) for complete documentation.
+See [Bedrock Forms](./configurations/bedrock).
 
 ---
 
-## Packet Plugins
+## Packet and Version Plugins
 
 ### PacketEvents
 
-**Download**: [SpigotMC](https://www.spigotmc.org/resources/packetevents-api.80279/)
-
-PacketEvents is required for the Dialog system (Minecraft 1.20.5+).
+**Download**: [Modrinth](https://modrinth.com/plugin/packetevents)
 
 **Features enabled:**
-- Dialog system support
-- Advanced UI features
+- `packet-events` [title animation](./configurations/inventories/inventory) (animated inventory titles sent by packets)
+- `change-title` action (alias `change-title-name`): changes the title of the open menu
+- `clear-inventory-type: PACKET_EVENT`: the player's items stay in their inventory while the menu shows an empty one
+- Click limiter (`enable-packet-event-click-limiter` in `config.yml`)
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Dialogs do not use PacketEvents: they need Paper 1.21.7+. To hide the player inventory without PacketEvents, use `clear-inventory-type: nms`, which zMenu recommends and which works on every supported server.
+</CalloutDescription>
+
+</CalloutContainer>
+
+---
+
+### ViaVersion / ProtocolSupport
+
+When one of them is installed, zMenu reads the version of each player's client. A player whose client is too old for dialogs gets the fallback of the dialog instead.
 
 ---
 
 ## Built-in Material Loaders
 
-These loaders are built into zMenu and do not require any external plugin.
+These loaders are part of zMenu and need no other plugin.
 
 ### armor
 
-Returns the item the player currently has equipped in the specified armor slot.
+Returns the item the player has equipped in an armor slot.
 
 ```yaml
 item:
@@ -465,7 +454,7 @@ item:
 
 ### base64
 
-Deserialises a Base64-encoded `ItemStack` (Bukkit serialisation format).
+Reads an item written in Base64 (as `/zm save <name> BASE64` writes it).
 
 ```yaml
 item:
@@ -479,43 +468,38 @@ item:
 | Plugin | Category | Material Prefix | Feature |
 |--------|----------|-----------------|---------|
 | PlaceholderAPI | Placeholders | - | Dynamic values |
-| Vault | Economy | - | Currency actions |
-| ExcellentEconomy | Economy | - | Multi-currency actions |
-| LuckPerms | Permissions | - | Group requirements |
-| ItemsAdder | Custom Items | `itemsadder:` | Custom items/textures |
-| Oraxen | Custom Items | `oraxen:` | Custom items/models |
-| Nexo | Custom Items | `nexo:` | Custom items/models |
-| CraftEngine | Custom Items | `craftengine:` | Custom items |
-| HeadDatabase | Heads | `hdb:` | Custom heads |
-| Slimefun | Custom Items | `slimefun:` | Slimefun items |
-| MythicMobs | Custom Items | `mythicmobs:` | MythicMobs items |
-| MMOItems | Custom Items | `mmoitems:` | RPG items |
-| ExecutableItems | Custom Items | `ei:` | EI items |
-| ExecutableBlocks | Custom Items | `eb:` | EB items |
+| Vault and other economies | Economy | - | `deposit`, `withdraw`, `money` |
+| LuckPerms | Permissions | - | `luckperm` requirement, `permission-set` action |
+| ItemsAdder 4 | Custom Items | `itemsadder:` | Items, item rule, font images, canvas images |
+| Nexo | Custom Items | `nexo:` | Items, item rule, glyphs, canvas images |
+| CraftEngine | Custom Items | `craftengine:` | Items, item rule, canvas images |
+| Oraxen | Custom Items | `oraxen:` | Items, item rule, font images |
+| HeadDatabase | Heads | `hdb:` | Heads, item rule |
+| Slimefun | Custom Items | `slimefun:` | Items, item rule |
+| MythicMobs | Custom Items | `mythicmobs:` | Items, `zMenuPlayerData` mechanic |
+| MMOItems | Custom Items | `mmoitems:` | Items, item rule |
+| Nova | Custom Items | `nova:` | Items, item rule |
+| eco | Custom Items | `eco:` | Items, item rule |
+| NextGens | Custom Items | `nextgens_generators:` | Generator items, item rule |
+| zItems | Custom Items | `zitems:` | Items |
+| ExecutableItems | Custom Items | `ei:` | Items, item rule |
+| ExecutableBlocks | Custom Items | `eb:` | Items, item rule |
 | BreweryX | Custom Items | `breweryx:` | Brewing items |
 | Denizen | Item Rules | - | `denizen` item rule |
-| zHead | Heads | `zhd:` | Custom heads |
-| zItems | Custom Items | `zitems:` | Custom items |
-| Nova | Custom Items | `nova:` | Nova items |
-| NextGens | Custom Items | `nextgens_generators:` | Generator items |
+| zHead | Heads | `zhd:` | Heads |
 | HMCCosmetics | Cosmetics | `hmc_cosmetics:` | Cosmetic items |
 | MagicCosmetics | Cosmetics | `magic_cosmetics:` | Cosmetic items |
-| Jobs Reborn | Jobs | - | Job requirements |
-| Geyser/Floodgate | Bedrock | - | Native Bedrock forms |
-| PacketEvents | Packets | - | Dialog system / click limiter |
+| Jobs Reborn | Jobs | - | `job` requirement |
+| Shopkeepers | Shops | - | `shopkeeper` action |
+| Floodgate | Bedrock | - | Native Bedrock forms |
+| PacketEvents | Packets | - | Title animation, `change-title`, `PACKET_EVENT` clear inventory, click limiter |
+| ViaVersion / ProtocolSupport | Versions | - | Client version for dialogs |
 | *(built-in)* | Material | `armor:` | Player's equipped item |
-| *(built-in)* | Material | `base64:` | Base64-encoded ItemStack |
+| *(built-in)* | Material | `base64:` | Base64-encoded item |
 
 ## Using Custom Materials
 
-When using custom item plugins, the material format typically follows this pattern:
-
-```yaml
-item:
-  material: PLUGIN_PREFIX:item_identifier
-```
-
-### Examples:
+The material of a custom item is written `prefix:identifier`:
 
 ```yaml
 # ItemsAdder
@@ -559,6 +543,4 @@ item:
 
 ## Plugin Detection
 
-zMenu automatically detects installed plugins and enables their features. You don't need to configure anything - just install the plugins and restart your server.
-
-To verify which plugins zMenu detected, check the console output when the server starts or use the `/zm version` command.
+zMenu detects the installed plugins at startup and enables their features. Nothing needs to be configured: install the plugin and restart your server.

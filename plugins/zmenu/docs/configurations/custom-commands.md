@@ -5,507 +5,423 @@ description: Create custom commands to open your inventories
 
 # Custom Commands
 
-zMenu allows you to create custom commands that open your inventories. Instead of using `/zm open shop`, players can simply type `/shop`.
+zMenu lets you create your own commands that open inventories and run actions. Instead of `/zm open shop`, players simply type `/shop`.
 
-## Configuration File
+Custom commands are real Brigadier commands, like the vanilla ones: the client checks and completes every argument while the player types, and shows the vanilla error for a wrong value.
 
-Custom commands are defined in `plugins/zMenu/commands/commands.yml`.
+<CalloutContainer type="info">
 
-## Basic Structure
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Command files have a new format. Files of the previous format keep working: zMenu converts them when it loads them, rewrites the file in the new format and keeps the original next to it as `<name>.yml.old`. The console lists what could not be kept exactly. See [Converting old files](#converting-old-files).
+</CalloutDescription>
+
+</CalloutContainer>
+
+## Command Files
+
+Commands are defined in `plugins/zMenu/commands/`, in `commands.yml` and in any other `.yml` file of the folder or its sub folders. zMenu generates `commands.yml` and the example `commands/punish/punish.yml`.
+
+```
+plugins/zMenu/commands/
+├── commands.yml
+├── punish/
+│   └── punish.yml
+└── shop/
+    └── shop_commands.yml
+```
+
+Each file has a `commands` section:
 
 ```yaml
 commands:
   shop:
-    command: shop
-    inventory: shop_menu
+    executes:
+      inventory: shop_menu
 ```
 
-This creates the `/shop` command that opens the `shop_menu` inventory.
+This creates `/shop`, which opens the `shop_menu` inventory.
 
-## Configuration Options
+## Command Options
 
-### Summary Table
+Every command, and every sub-command, has the same keys. Unknown keys are errors, so a typo such as `permision` is reported in the console.
 
-| Key                    | Type    | Required | Description                                                               |
-|------------------------|---------|----------|---------------------------------------------------------------------------|
-| `command`              | String  | Yes      | Main command players will type                                            |
-| `inventory`            | String  | Yes      | Name of the inventory to open                                             |
-| `permission`           | String  | No       | Permission required to use the command                                    |
-| `deny-message`         | String  | No       | Message shown when user lacks permission                                  |
-| `aliases`              | List    | No       | Alternative command names                                                 |
-| `arguments`            | List    | No       | Command arguments with validation                                         |
-| `actions`              | List    | No       | Actions executed when command runs                                        |
-| `actions-requirements` | List    | No       | Requirements checked before executing actions; blocks execution on fail   |
-| `console-can-use`      | Boolean | No       | Defaults to `false`. If `true`, allows the console to execute the command |
+| Key | Description |
+|-----|-------------|
+| `name` | The command (default: the section name). Lower case |
+| `aliases` | Other names |
+| `description` | Shown in `/help` |
+| `permission` | Needed to see and run the command |
+| `deny-message` | Keeps the command visible to players without the permission and sends them this message |
+| `sender` | Who can run it: `any` (default), `player` or `console` |
+| `arguments` | Typed arguments, see [Arguments](#arguments) |
+| `flags` | `--name` options, see [Flags](#flags) |
+| `executes` | What the command does: `inventory`, `actions`, `requirements` |
+| `sub-commands` | Commands typed after this one |
+| `usage` | The usage message, replacing the generated one |
 
----
-
-### command
-
-**Required.** The command players will type.
+### permission and deny-message
 
 ```yaml
-command: shop
+commands:
+  shop:
+    permission: "server.shop"
+    deny-message: "<red>You need to be a member to access the shop!"
+    executes:
+      inventory: shop
 ```
 
----
+A player without the permission of a command that has no `deny-message` gets "Unknown or incomplete command" and does not see the command. With a `deny-message`, the command stays visible and the message is sent, for its sub-commands too.
 
-### inventory
+### sender
 
-**Required.** The inventory to open when the command is used. You can optionally prefix with the plugin name.
+| Value | Who can run the command |
+|-------|-------------------------|
+| `any` | Players and the console (default) |
+| `player` | Players only |
+| `console` | The console only |
+
+When the console runs a command, the actions run for, and the inventory opens to, the first player given as an argument. Without one, the command fails.
+
+### executes
 
 ```yaml
-inventory: "shop"  # Opens inventories/shop.yml
-
-# Or with plugin prefix
-inventory: "MyPlugin:shop"  # Opens shop inventory from MyPlugin
+executes:
+  inventory: shop_main           # an inventory, or plugin:inventory
+  requirements:                  # each runs its success or deny actions
+    member:
+      requirements:
+        - type: permission
+          permission: "server.member"
+      deny:
+        - type: message
+          messages:
+            - "<gray>Become a member to unlock more items."
+  actions:
+    - type: sound
+      sound: BLOCK_CHEST_OPEN
 ```
 
----
-
-### permission
-
-Optional permission required to use the command.
-
-```yaml
-permission: "myserver.shop"
-```
-
----
-
-### deny-message
-
-Custom message displayed when a player doesn't have the required permission.
-
-```yaml
-deny-message: "&cYou don't have access to the shop!"
-```
-
----
+The `requirements` run first (each runs its `success` or `deny` actions, and the command goes on either way), then the `actions`, then the inventory opens. See [Requirements](./requirements) and [Actions](./buttons/actions).
 
 ### aliases
-
-Alternative command names.
 
 ```yaml
 aliases:
   - store
   - market
-  - buy
 ```
 
-This allows `/store`, `/market`, and `/buy` to work the same as `/shop`.
+Command names, aliases and sub-commands are lower case and matched with their case: `/shop BUY` does not run `buy`.
 
----
+### sub-commands
 
-### actions
-
-Actions to execute when the command is used (before opening the inventory).
+A sub-command takes the same keys as a command. A command with only `sub-commands` sends their usage.
 
 ```yaml
-actions:
-  - type: message
-    messages:
-      - "&aOpening the shop..."
-  - type: sound
-    sound: BLOCK_CHEST_OPEN
+commands:
+  shop:
+    executes:
+      inventory: shop_main
+    sub-commands:
+      weapons:
+        executes:
+          inventory: shop_weapons
+      armor:
+        permission: "server.shop.armor"
+        executes:
+          inventory: shop_armor
 ```
 
----
+This gives `/shop`, `/shop weapons` and `/shop armor`.
 
-### actions-requirements
+## Arguments
 
-Requirements that must be satisfied before the command's actions (and inventory) are executed. If a requirement fails, its `deny` actions run instead.
-
-```yaml
-actions-requirements:
-  requirements:
-    - type: permission
-      permission: "server.shop"
-      deny:
-        - type: message
-          messages:
-            - "&cYou don't have access to the shop!"
-```
-
-See [Requirements](./requirements) for all available requirement types.
-
----
-
-### arguments
-
-Define command arguments with validation and auto-completion.
+Arguments are typed. They are required unless `optional: true`. Put the optional arguments last: an argument can only be typed after the ones before it.
 
 ```yaml
 arguments:
-  - name: "category"
-    isRequired: false
-    auto-completion:
-      - "weapons"
-      - "armor"
-      - "tools"
-```
-
-#### Argument Options
-
-| Key | Type | Description |
-|-----|------|-------------|
-| `name` | String | **Required.** Identifier for the argument |
-| `type` | String | Validator type for the argument (see below) |
-| `isRequired` | Boolean | Whether the argument must be provided (default: `false`) |
-| `performMainAction` | Boolean | Whether to execute main command actions when this argument is used (default: `true`) |
-| `auto-completion` | List | Suggested values for tab-completion |
-| `actions` | List | Actions to execute specific to this argument |
-
-#### Argument Type Validators
-
-| Type | Description |
-|------|-------------|
-| `online-player` | Validates that the argument is an online player name |
-| `player` | Validates that the argument is a player (online or offline) |
-| `integer` | Validates that the argument is a whole number |
-| `double` | Validates that the argument is a decimal number |
-| `boolean` | Validates that the argument is true/false |
-| `material` | Validates that the argument is a valid Minecraft material |
-| `world` | Validates that the argument is a valid world name |
-| `entity-type` | Validates that the argument is a valid entity type |
-| `location` | Validates that the argument is a valid location |
-
-#### Argument Example with Type Validation
-
-```yaml
-arguments:
-  - name: "player"
-    type: online-player
-    isRequired: true
-    auto-completion: "@players"
-  - name: "amount"
+  - name: target
+    type: player
+  - name: amount
     type: integer
-    isRequired: false
-    auto-completion:
-      - "1"
-      - "10"
-      - "64"
+    min: 1
+    max: 64
+    optional: true
+    default: "1"
+  - name: reason
+    type: word
+    optional: true
+    default: other
+    suggestions:
+      cheat: "Hacked client"
+      chat: "Chat abuse"
+      other: ""
 ```
 
-## Examples
+| Key | Description |
+|-----|-------------|
+| `name` | The name, also the placeholder `%<name>%` |
+| `type` | The argument type (default `word`), see below |
+| `optional` | `true` to make it optional (arguments are required by default) |
+| `default` | The value used when an optional argument is not given |
+| `suggestions` | Completions: a list, or `value: tooltip` |
+| `executes` | Runs when this is the last argument given; its `inventory` replaces the command's |
+| `main-executes` | `false` to skip the command's own `executes` when this is the last argument given (default `true`) |
+| `min`, `max`, `values`, `registry`, `center-integers` | Options of some types, see below |
 
-### Simple Shop Command
+### Argument types
+
+| Type | Value | Options |
+|------|-------|---------|
+| `word` | One word | |
+| `string` | One word, or a quoted text | |
+| `greedy` | The rest of the line (last argument only) | |
+| `message` | The rest of the line (last argument only) | |
+| `integer`, `long` | A whole number | `min`, `max` |
+| `double`, `float` | A decimal number | `min`, `max` |
+| `bool` | `true` or `false` | |
+| `choice` | One of a list | `values` |
+| `player` | An online player | |
+| `players` | One or several online players (selectors allowed) | |
+| `offline-player` | A player who already joined | |
+| `bedrock-player` | An online Bedrock player (Geyser/Floodgate), completing only them | |
+| `entity`, `entities` | One or several entities (selectors) | |
+| `world` | A world | |
+| `location` | Three numbers, `~` allowed | `center-integers` |
+| `block-position` | A block position | |
+| `item` | An item | |
+| `resource` | An entry of a game registry | `registry`: `enchantment`, `entity-type`, `effect`, `sound`, `biome`, `item`, `block`, `attribute` |
+| `component` | A JSON text component | |
+| `time` | A duration (`1d`, `20t`…) | `min` |
+| `uuid` | A UUID | |
 
 ```yaml
-commands:
-  shop:
-    command: shop
-    inventory: shop
-    permission: "server.shop"
-    deny-message: "&cYou need to be a member to access the shop!"
-    aliases:
-      - store
-      - market
+arguments:
+  - name: mode
+    type: choice
+    values: [survival, creative, adventure]
+  - name: mob
+    type: resource
+    registry: entity-type
 ```
 
-### Warps Command
+Addons can add argument types: they are listed in their own documentation.
 
-```yaml
-commands:
-  warps:
-    command: warps
-    inventory: warps_menu
-    permission: "server.warps"
-    deny-message: "&cYou don't have permission to use warps!"
-    aliases:
-      - warp
-      - teleport
-    actions:
-      - type: message
-        messages:
-          - "&7Opening warps menu..."
-```
+### Arguments as placeholders
 
-### Admin Menu
+Every argument and flag is a placeholder with its name: `%target%`, `%amount%`. The value is also saved as an argument of the player for menus, read with `%zmenu_argument_<name>%` in the inventory the command opens. A value typed by a player is shown exactly as typed: its colour codes, MiniMessage tags and placeholders are never read.
 
-```yaml
-commands:
-  adminmenu:
-    command: adminmenu
-    inventory: admin_panel
-    permission: "server.admin.menu"
-    aliases:
-      - admin
-      - apanel
-```
-
-### Menu with Categories
-
-```yaml
-commands:
-  menu:
-    command: menu
-    inventory: main_menu
-    aliases:
-      - gui
-      - m
-
-  help:
-    command: help
-    inventory: help_menu
-    permission: "server.help"
-
-  rules:
-    command: rules
-    inventory: rules_menu
-```
-
-### Server Information
-
-```yaml
-commands:
-  info:
-    command: /info
-    inventory: server_info
-    aliases:
-      - serverinfo
-      - about
-    actions:
-      - type: sound
-        sound: ENTITY_EXPERIENCE_ORB_PICKUP
-```
-
-## Multiple Command Files
-
-You can organize commands in multiple files:
-
-```
-plugins/zMenu/commands/
-├── commands.yml
-├── shop/
-│   └── shop_commands.yml
-├── admin/
-│   └── admin_commands.yml
-└── social/
-    └── social_commands.yml
-```
-
-Each file follows the same format:
-
-```yaml
-# commands/shop/shop_commands.yml
-commands:
-  shop:
-    command: shop
-    inventory: shop_main
-
-  buyweapons:
-    command: /buyweapons
-    inventory: shop_weapons
-```
-
-## Command Arguments
-
-### Basic Arguments
-
-```yaml
-commands:
-  give-menu:
-    command: /givemenu
-    inventory: give_menu
-    permission: "server.admin"
-    arguments:
-      - name: "player"
-        type: online-player
-        isRequired: true
-        auto-completion: "@players"  # Auto-complete with online players
-```
-
-### Multiple Arguments
-
-```yaml
-commands:
-  category:
-    command: /category
-    inventory: category_menu
-    arguments:
-      - name: "type"
-        isRequired: true
-        auto-completion:
-          - "weapons"
-          - "armor"
-          - "tools"
-          - "food"
-      - name: "page"
-        type: integer
-        isRequired: false
-        auto-completion:
-          - "1"
-          - "2"
-          - "3"
-```
-
-### Arguments with performMainAction
-
-Use `performMainAction: false` to create commands that process arguments without opening the main inventory.
-
-```yaml
-commands:
-  pay:
-    command: /pay
-    inventory: payment_confirm
-    arguments:
-      - name: "player"
-        type: online-player
-        isRequired: true
-        auto-completion: "@players"
-      - name: "amount"
-        type: integer
-        isRequired: true
-        performMainAction: true  # Opens inventory after validation
-        actions:
-          - type: message
-            messages:
-              - "&aPreparing payment of %args_1% to %args_0%..."
-```
-
-### Arguments with Specific Actions
-
-Each argument can have its own actions that execute when that argument is provided.
+### Arguments with their own actions
 
 ```yaml
 commands:
   teleport:
-    command: /tp
     permission: "server.teleport"
+    sender: player
     arguments:
-      - name: "player"
-        type: online-player
-        isRequired: true
-        performMainAction: false  # Don't open inventory
-        actions:
-          - type: console_command
-            commands:
-              - "tp %player% %args_0%"
-          - type: message
-            messages:
-              - "&aTeleported to %args_0%!"
+      - name: target
+        type: player
+        main-executes: false
+        executes:
+          actions:
+            - type: player-command
+              commands:
+                - "tp %target%"
+    executes:
+      inventory: teleport_menu
 ```
 
-## Conflicting Commands
+`/teleport` opens `teleport_menu`; `/teleport Steve` only runs the argument's actions.
 
-If your command conflicts with another plugin:
+## Flags
 
-1. **Change the command name** to something unique
-2. **Use aliases** as the main entry point
-3. **Check plugin load order** in server configuration
+Flags are optional `--name` options typed after the arguments, in any order. When the last argument is `greedy` or `message`, they are typed before the arguments.
 
-<CalloutContainer type="info">
-
-<CalloutDescription>
-If a command like `/shop` is taken by another plugin, use a unique command like `/zmshop` and add `/shop` as an alias. zMenu will try to register the alias.
-</CalloutDescription>
-
-</CalloutContainer>
-
-## Permission Examples
-
-### With LuckPerms
-
-```bash
-# Give permission to use shop
-/lp group default permission set server.shop true
-
-# Admin menu for admins only
-/lp group admin permission set server.admin.menu true
+```yaml
+flags:
+  - name: silent
+    aliases: [s]          # -s works too
+  - name: days
+    type: integer
+    min: 1
+    default: "7"
 ```
 
-### Deny Message
-
-Players without permission see the default "no permission" message. Customize this in your messages configuration.
-
-## Reloading Commands
-
-After modifying command files:
+A flag without `type` is a switch: `%silent%` is `true` when it is typed, `false` otherwise. A flag with a type takes a value, with `default` and `suggestions` like an argument.
 
 ```
-/zm reload command           # Reload all commands
-/zm reload command shop      # Reload specific command
+/punish Steve                    -> %reason% = other, %silent% = false, %days% = 7
+/punish Steve cheat --silent     -> %silent% = true
+/punish Steve chat -s --days 30  -> %silent% = true, %days% = 30
 ```
 
 ## Complete Example
 
+The bundled `commands/punish/punish.yml`:
+
 ```yaml
-# commands/commands.yml
 commands:
-  # Main server menu
-  menu:
-    command: menu
-    inventory: main_menu
+  punish:
+    permission: "admin.punish"
     aliases:
-      - gui
-      - server
-    actions:
-      - type: sound
-        sound: BLOCK_CHEST_OPEN
-
-  # Shop with permission
-  shop:
-    command: shop
-    inventory: shop_main
-    permission: "server.shop"
-    aliases:
-      - store
-      - market
-      - buy
-
-  # VIP shop
-  vipshop:
-    command: /vipshop
-    inventory: vip_shop
-    permission: "server.vip.shop"
-    aliases:
-      - vs
-
-  # Warps menu
-  warps:
-    command: warps
-    inventory: warps_menu
-    permission: "server.warps"
-    aliases:
-      - warp
-      - w
-
-  # Player profile
-  profile:
-    command: /profile
-    inventory: player_profile
-    aliases:
-      - stats
-      - me
-
-  # Help menu
-  help:
-    command: /serverhelp
-    inventory: help_menu
-    aliases:
-      - faq
-      - info
-
-  # Admin panel
-  admin:
-    command: /adminpanel
-    inventory: admin_menu
-    permission: "server.admin"
-    aliases:
-      - ap
-      - adminmenu
+      - sanction
+    sender: player
+    arguments:
+      - name: target
+        type: player
+      - name: reason
+        type: word
+        optional: true
+        default: other
+        suggestions:
+          cheat: "Hacked client"
+          chat: "Chat abuse"
+          skin: "Inappropriate skin"
+          other: ""
+    flags:
+      - name: silent
+        aliases: [s]
+      - name: days
+        type: integer
+        min: 1
+        default: "7"
+    executes:
+      inventory: example_punish
+      requirements:
+        announce:
+          requirements:
+            - type: placeholder
+              placeholder: "%silent%"
+              value: "false"
+              action: EQUALS_STRING
+          success:
+            - type: broadcast
+              messages:
+                - "&c%target% &7is being punished for &f%reason% &7(%days% days)."
+      actions:
+        - type: message
+          messages:
+            - "&7You will put a punishment to the player &f&n%target%&r &7with the reason&8: &f%reason% &7for &f%days% &7days."
 ```
+
+A server menu set:
+
+```yaml
+commands:
+  menu:
+    aliases: [gui, server]
+    executes:
+      inventory: main_menu
+      actions:
+        - type: sound
+          sound: BLOCK_CHEST_OPEN
+  shop:
+    permission: "server.shop"
+    aliases: [store, market]
+    executes:
+      inventory: shop_main
+    sub-commands:
+      vip:
+        permission: "server.vip.shop"
+        executes:
+          inventory: vip_shop
+  warps:
+    permission: "server.warps"
+    aliases: [warp]
+    executes:
+      inventory: warps_menu
+```
+
+## Converting Old Files
+
+zMenu converts a file of the previous format when it loads it. The table shows what changed, for files written by hand:
+
+| Before | Now |
+|---|---|
+| `command` | `name` (default: the section name) |
+| `console-can-use: true` | `sender: any` (the default) |
+| `console-can-use` left out (players only) | `sender: player` |
+| `inventory`, `actions`, `actions-requirements` | `executes.inventory`, `executes.actions`, `executes.requirements` |
+| argument `is-required: false` | `optional: true` (arguments are required by default) |
+| argument `default-value` | `default` |
+| argument `auto-completion` | `suggestions` |
+| argument `inventory`, `actions` | the argument's `executes.inventory`, `executes.actions` |
+| argument `perform-main-action: false` | `main-executes: false` |
+| `"name,required,inventory"` arguments | `- name: <name>` sections |
+| an optional argument followed by a required one | required |
+| type `online-player` | `player` |
+| type `player` (any name) | `offline-player` or `word` |
+| `int`, `boolean`, `material` | `integer`, `bool`, `item` |
+| `entity-type`, `block` | `resource` with `registry: entity-type` / `registry: block` |
+| `location` (`x,y,z` in one word) | `location` (three numbers) |
+| `string`, no type, or an unknown type | `word`, or `greedy` for the last argument |
+
+```yaml
+# Before
+commands:
+  punish:
+    command: punish
+    permission: admin.punish
+    inventory: example_punish
+    arguments:
+      - name: target
+        type: online-player
+      - name: reason
+        auto-completion: [cheat, chat]
+        actions:
+          - type: message
+            messages: ["%target% for %reason%"]
+
+# After
+commands:
+  punish:
+    permission: admin.punish
+    sender: player
+    arguments:
+      - name: target
+        type: player
+      - name: reason
+        suggestions: [cheat, chat]
+    executes:
+      inventory: example_punish
+      actions:
+        - type: message
+          messages: ["%target% for %reason%"]
+```
+
+Comments inside a converted command are not kept. In a file of the new format, an old key is an error naming the key that replaces it.
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Argument messages removed</CalloutTitle>
+
+<CalloutDescription>
+A wrong value is refused by the client with the vanilla error, so the old argument messages of `messages.yml` (`COMMAND_ARGUMENT_INTEGER`, `COMMAND_ARGUMENT_PLAYER`…) are gone.
+</CalloutDescription>
+
+</CalloutContainer>
+
+## Conflicting Commands
+
+A command named `zm` or `zmenu` is refused. With two zMenu commands of the same name, the last one loaded wins. If another plugin already uses a name, pick a unique name and add the short one as an alias.
+
+## Reloading Commands
+
+```
+/zm reload command           # Reload all commands
+/zm reload command shop      # Reload one command
+```
+
+`/zm reload` also updates the commands for online players: their completions change at once.
 
 ## Best Practices
 
-1. **Use intuitive names**: `/shop` not `/spm`
-2. **Add useful aliases**: Common variations and shortcuts
-3. **Set appropriate permissions**: Restrict sensitive menus
-4. **Keep it organized**: Use subfolders for large setups
-5. **Document commands**: Comment your YAML files
-6. **Test thoroughly**: Verify commands work as expected
+1. **Use intuitive names**: `/shop`, not `/spm`.
+2. **Type your arguments** so players get completions and errors as they type.
+3. **Set permissions** on sensitive commands.
+4. **Keep it organized** with sub folders and sub-commands.
 
 ## Next Steps
 

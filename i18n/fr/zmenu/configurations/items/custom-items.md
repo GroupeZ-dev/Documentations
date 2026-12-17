@@ -1,42 +1,61 @@
 ---
-title: Items personnalises
-description: Definissez des items personnalises dans le dossier items et donnez-les aux joueurs
+title: Items personnalisés
+description: Définissez des items personnalisés dans le dossier items et donnez-les aux joueurs
 ---
 
-# Items personnalises
+# Items personnalisés
 
-En plus des items affiches dans les menus, zMenu peut gerer des **items personnalises autonomes** — de vrais items qui se trouvent dans l'inventaire d'un joueur. Ils sont definis dans le dossier `items/`, distribues via une commande (ou depuis un bouton de menu), et peuvent porter des [mecaniques](./mechanics) comme etre donnes a la premiere connexion.
+En plus des items affichés dans les menus, zMenu peut gérer des **items personnalisés autonomes** : de vrais items qui vivent dans l'inventaire d'un joueur. Ils sont définis dans le dossier `items/`, donnés avec une commande (ou depuis un bouton de menu), et peuvent avoir des [mécaniques](./mechanics), par exemple être donnés à la première connexion.
 
-Comme ils sont stockes avec un id cache, zMenu peut aussi les **reconnaitre plus tard** et les **garder a jour** : modifiez le nom ou le lore d'un item, rechargez, et chaque exemplaire deja present dans les inventaires est reconstruit automatiquement.
+Comme ils portent un identifiant caché, zMenu peut aussi **les reconnaître plus tard** et **les garder à jour** : modifiez le nom ou la description d'un item, rechargez, et chaque exemplaire déjà présent dans les inventaires est reconstruit.
+
+## Activer ou désactiver les items personnalisés
+
+Les items personnalisés sont une **fonctionnalité** de `config.yml`, activée par défaut :
+
+```yaml
+features:
+  custom-items: true
+```
+
+Avec `custom-items: false`, zMenu n'enregistre rien pour eux : le dossier `items/` n'est pas chargé, les mécaniques (`itemjoin`, `on-click`) ne font rien, les items ne sont pas mis à jour à la connexion ni au rechargement, et `/zm giveitem` n'est pas enregistrée.
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Redémarrage nécessaire</CalloutTitle>
+
+<CalloutDescription>
+Les fonctionnalités sont lues au démarrage du serveur. Redémarrez le serveur après les avoir changées : `/zm reload` indique seulement qu'une fonctionnalité a changé. Voir [config.yml](../config-yml).
+</CalloutDescription>
+
+</CalloutContainer>
 
 ## Le dossier `items/`
 
-Les items personnalises sont charges depuis :
+Les items personnalisés sont chargés depuis :
 
 ```
 plugins/zMenu/items/
 ```
 
-Ce dossier est **toujours actif** — il n'existe aucune option pour l'activer ou le desactiver dans `config.yml`. Il est cree automatiquement au premier demarrage avec un exemple `default-items.yml` a l'interieur.
+Il est créé au premier démarrage avec un exemple `default-items.yml`.
 
-- Vous pouvez creer **autant de fichiers `.yml`** que vous voulez (par ex. `weapons.yml`, `tools.yml`, `events.yml`) pour organiser vos items.
-- Les **sous-dossiers sont supportes** : chaque fichier `.yml` trouve n'importe ou sous `items/` est charge.
-- Chaque item est identifie par un **id d'item** — la cle YAML de premier niveau. Les ids doivent etre uniques a travers tous les fichiers.
+- Vous pouvez créer **autant de fichiers `.yml`** que vous voulez (par exemple `weapons.yml`, `tools.yml`, `events.yml`) pour organiser vos items.
+- **Les sous-dossiers sont pris en charge** : chaque fichier `.yml` trouvé sous `items/` est chargé.
+- Chaque item est identifié par un **id d'item** : la clé YAML de premier niveau. Les ids doivent être uniques dans tous les fichiers.
 
-## Definir un item
+## Définir un item
 
-Chaque cle de premier niveau est un id d'item, et son contenu utilise le **meme format exact que les items de menu** (voir [Configuration d'item](./item)). Vous pouvez utiliser des materiaux de plugins connectes, des [composants](./components), des enchantements, des placeholders, des noms traduits, et tout ce que le loader d'item supporte.
+Chaque clé de premier niveau est un id d'item, et son contenu utilise **le même format que les items de menu** (voir [Configuration d'item](./item)) : matériaux des plugins compatibles, [composants](./components), enchantements, placeholders, et tout ce que le chargeur d'items prend en charge.
 
 ```yaml
 # plugins/zMenu/items/weapons.yml
 
-# "legendary-sword" est l'id de l'item
 legendary-sword:
   material: DIAMOND_SWORD
-  name: "&b&lLegendary Sword"
+  name: "<aqua><bold>Legendary Sword"
   lore:
-    - "&7Une lame d'une puissance pure."
-  amount: 1
+    - "<gray>A blade of pure power."
   enchantments:
     - SHARPNESS,5
   flags:
@@ -44,15 +63,15 @@ legendary-sword:
   glow: true
 ```
 
-Le fichier par defaut fourni avec le plugin montre la structure minimale :
+Le fichier par défaut fourni avec le plugin montre la structure minimale :
 
 ```yaml
 # plugins/zMenu/items/default-items.yml
 #<item-id>:
-#  name: ... # Meme format que pour les items dans les menus
+#  name: ... # Same format use for items in menu
 #  mechanics:
 #    <mechanic-id>:
-#      ... # Depend de la mecanique
+#      ... # Depending on the mechanic
 
 first-item:
   name: "&aFirst Item"
@@ -61,91 +80,90 @@ first-item:
     - "&7in the default items file."
 ```
 
-### Options de l'item
+### Options d'item
 
-En plus de toutes les options d'item standard, les items personnalises acceptent deux options supplementaires placees directement sous l'id de l'item.
+Les items personnalisés acceptent deux options en plus, placées directement sous l'id de l'item.
 
-| Option              | Type    | Defaut  | Description                                                                                       |
-|---------------------|---------|---------|---------------------------------------------------------------------------------------------------|
-| `save-owner-in-pdc` | Boolean | `true`  | Enregistre le receveur comme **proprietaire** de l'item. Les placeholders du nom/lore sont alors toujours resolus pour ce proprietaire (voir [Proprietaire & placeholders](#proprietaire--placeholders)). |
-| `skip-item-update`  | Boolean | `false` | Si `true`, les exemplaires deja dans les inventaires ne sont **jamais reconstruits** au join/reload. A utiliser pour des items que les joueurs peuvent personnaliser et conserver tels quels. |
+| Option              | Type    | Défaut  | Description |
+|---------------------|---------|---------|-------------|
+| `save-owner-in-pdc` | Booléen | `true`  | Enregistre le joueur qui reçoit l'item comme **propriétaire**. Les placeholders du nom et de la description sont alors toujours rendus pour ce propriétaire (voir [Propriétaire et placeholders](#propriétaire-et-placeholders)). |
+| `skip-item-update`  | Booléen | `false` | Avec `true`, les exemplaires déjà dans les inventaires ne sont **jamais reconstruits** à la connexion ou au rechargement. Utile pour des items que les joueurs peuvent personnaliser et garder tels quels. |
 
 ```yaml
 legendary-sword:
   material: DIAMOND_SWORD
-  name: "&b&lLegendary Sword"
+  name: "<aqua><bold>Legendary Sword"
   save-owner-in-pdc: true
   skip-item-update: false
 ```
 
 ## Donner des items
 
-### `/zmenu giveitem`
-
-Donnez un item personnalise a un joueur avec :
+### `/zm giveitem`
 
 ```
-/zmenu giveitem <item-id> [player]
+/zm giveitem <item-id> [player]
 ```
 
-- `<item-id>` — l'id defini dans vos fichiers `items/` (auto-complete automatiquement).
-- `[player]` — cible optionnelle ; par defaut vous-meme quand la commande est executee en jeu.
+- `<item-id>` : l'id défini dans vos fichiers `items/` (auto-complété).
+- `[player]` : joueur connecté visé, facultatif ; vous-même par défaut en jeu.
 
 | | |
 |-|-|
 | **Permission** | `zmenu.give.item` |
-| **Se donner l'item** | `/zmenu giveitem legendary-sword` |
-| **Donner a quelqu'un d'autre** | `/zmenu giveitem legendary-sword Notch` |
+| **Se donner l'item** | `/zm giveitem legendary-sword` |
+| **Donner à un autre joueur** | `/zm giveitem legendary-sword Notch` |
 
 ### Depuis un bouton de menu
 
-Il n'existe pas d'action dediee "donner un item personnalise" — vous distribuez l'item avec une [action](../buttons/actions) de commande classique qui execute `zmenu giveitem` :
+Il n'existe pas d'action dédiée pour donner un item personnalisé : lancez `zm giveitem` avec une [action](../buttons/actions) `console_command`.
 
 ```yaml
 buttons:
   claim-reward:
     material: CHEST
-    name: "&aRecuperez votre epee"
+    name: "<green>Claim your sword"
     slot: 13
     actions:
-      - click: LEFT
-        type: console_command
+      - type: console_command
         commands:
-          - "zmenu giveitem legendary-sword %player%"
+          - "zm giveitem legendary-sword %player%"
 ```
 
-Utiliser une action `console_command` signifie que la commande est executee depuis la console, donc le joueur qui clique n'a pas besoin de la permission `zmenu.give.item` lui-meme.
+La commande est lancée par la console : le joueur qui clique n'a pas besoin de la permission `zmenu.give.item`.
 
-## Garder les items a jour
+## Garder les items à jour
 
-Les items personnalises sont marques avec un id cache, ce qui permet a zMenu de gerer les exemplaires deja presents dans les inventaires des joueurs. Cette verification s'execute **quand un joueur se connecte** et **quand vous executez `/zmenu reload`** (pour chaque joueur en ligne) :
+Les items personnalisés portent un id caché. zMenu vérifie les exemplaires de l'inventaire d'un joueur **quand il se connecte** et **quand vous lancez `/zm reload`** (pour chaque joueur connecté) :
 
-- **L'item existe toujours** → il est reconstruit a partir de la configuration actuelle, donc les modifications du nom, du lore, des enchantements, etc. sont appliquees automatiquement aux exemplaires existants (sauf `skip-item-update: true`).
-- **L'id de l'item n'existe plus** (vous l'avez supprime des fichiers) → les marqueurs caches sont retires et l'item reste dans l'inventaire comme un item normal.
+- **L'id de l'item est chargé** : l'exemplaire est reconstruit depuis la configuration actuelle (en gardant sa quantité). Les changements de nom, de description, d'enchantements, etc. arrivent donc sur les exemplaires existants, sauf avec `skip-item-update: true`.
+- **L'id de l'item n'est pas chargé** (supprimé, ou erreur dans son fichier) : l'exemplaire reste tel quel et garde son id, il sera de nouveau mis à jour quand l'item reviendra.
 
 <CalloutContainer type="info">
 
+<CalloutTitle>Changé en 1.2.0.0</CalloutTitle>
+
 <CalloutDescription>
-Modifiez un item, executez `/zmenu reload`, et les joueurs en ligne voient la version mise a jour sans avoir a recevoir un nouvel item.
+Un exemplaire dont l'id n'est pas chargé n'est plus transformé en item normal : une erreur dans `items/*.yml` n'enlève plus l'id de tous les exemplaires. Corrigez le fichier et rechargez.
 </CalloutDescription>
 
 </CalloutContainer>
 
-### Proprietaire & placeholders
+### Propriétaire et placeholders
 
-Le comportement des placeholders dans le nom/lore depend de `save-owner-in-pdc` :
+Les placeholders du nom et de la description dépendent de `save-owner-in-pdc` :
 
-- **`save-owner-in-pdc: true`** (defaut) — l'item est lie au joueur a qui il a ete donne. Les placeholders sont toujours resolus pour ce **proprietaire**, et les mises a jour n'ont lieu que lorsque le proprietaire est en ligne.
-- **`save-owner-in-pdc: false`** — l'item est generique. Les placeholders sont resolus pour celui qui le **tient actuellement**, et les mises a jour utilisent le porteur.
+- **`save-owner-in-pdc: true`** (défaut) : l'item est lié au joueur qui l'a reçu. Les placeholders sont rendus pour ce **propriétaire**, et l'exemplaire n'est mis à jour que lorsque le propriétaire est connecté.
+- **`save-owner-in-pdc: false`** : l'item est générique. Les placeholders sont rendus pour le joueur dont l'inventaire le contient.
 
-## Mecaniques
+## Mécaniques
 
-Un item peut recevoir des **mecaniques** — des comportements reutilisables attaches sous une section `mechanics:`. Celle disponible de base est `itemjoin` (donner a la premiere connexion, verrouiller a un slot, empecher la modification) :
+Un item peut avoir des **mécaniques** : des comportements ajoutés dans une section `mechanics:`. zMenu fournit `itemjoin` (donner à la connexion, bloquer dans un slot) et `on-click` (lancer des actions quand l'item est utilisé) :
 
 ```yaml
 starter-map:
   material: FILLED_MAP
-  name: "&eServer Guide"
+  name: "<yellow>Server Guide"
   mechanics:
     itemjoin:
       give-first-join: true
@@ -153,10 +171,10 @@ starter-map:
       prevent-inventory-modification: true
 ```
 
-Consultez la page dediee [Mecaniques d'Item](./mechanics) pour la liste complete des mecaniques et leurs options.
+Voir [Mécaniques d'item](./mechanics) pour chaque mécanique et ses options.
 
-## Prochaines etapes
+## Étapes suivantes
 
-- Configurez l'item lui-meme avec [Configuration d'item](./item)
-- Donnez un comportement aux items avec [Mecaniques d'Item](./mechanics)
-- Ajoutez des [Actions](../buttons/actions) a un bouton pour donner des items au clic
+- Configurez l'item lui-même avec [Configuration d'item](./item)
+- Donnez un comportement aux items avec [Mécaniques d'item](./mechanics)
+- Ajoutez des [Actions](../buttons/actions) à un bouton pour donner des items au clic

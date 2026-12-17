@@ -1,11 +1,11 @@
 ---
 title: Bouton NEXT
-description: Bouton qui navigue vers la page suivante
+description: Bouton qui passe à la page suivante
 ---
 
 # Type de bouton NEXT
 
-Le type de bouton `NEXT` navigue vers la page suivante dans un inventaire pagine.
+Le type de bouton `NEXT` passe à la page suivante d'un inventaire paginé.
 
 ## Utilisation
 
@@ -16,90 +16,62 @@ items:
     slot: 53
     item:
       material: ARROW
-      name: "&a&lPage suivante →"
+      name: "<green><bold>Next Page →"
       lore:
-        - "&7Aller a la page %zmenu_player_next_page%"
+        - "<gray>Go to page %zmenu_player_next_page%"
 ```
 
-## Fonctionnement de la pagination
+## Fonctionnement
 
-La pagination est automatique lorsqu'un bouton utilise plusieurs slots et qu'il y a plus de contenu que de slots disponibles :
+- Un clic gauche (ou shift + clic gauche) ouvre la page suivante. Tout autre type de clic autorisé dans le menu (clic droit…) ouvre la dernière page.
+- Sur la dernière page, le bouton est masqué. S'il a un `else`, le `else` est affiché à la place.
+- Les boutons `NEXT` sont permanents par défaut : ils s'affichent sur toutes les pages sans `is-permanent: true`. Écrivez `is-permanent: false` pour désactiver cela.
+- Changer de page conserve l'historique du joueur : un bouton [BACK](./back) fonctionne toujours ensuite.
+
+## Fonctionnement des pages
+
+Un menu a autant de pages que ses boutons en demandent :
+
+- un bouton avec `page: 3` (ou `slot: "3-13"`) donne au menu au moins 3 pages ;
+- un bouton de pagination (`PAGINATION` de zMenu+, ou un bouton ajouté par un autre plugin) ajoute les pages dont ses éléments ont besoin.
 
 ```yaml
 items:
-  shop-items:
-    slots:
-      - 10-16
-      - 19-25
-      - 28-34
-    # Cela cree 21 slots par page
-    # Si vous avez 42 items, cela cree 2 pages
+  first-page-item:
+    slot: 13
+    item:
+      material: DIAMOND
+
+  second-page-item:
+    slot: 13
+    page: 2
+    item:
+      material: EMERALD
+
+  next:
+    type: NEXT
+    slot: 53
+    item:
+      material: ARROW
+      name: "<green>Next"
 ```
 
-Le bouton `NEXT` n'apparait/fonctionne que lorsqu'il y a plus de pages disponibles.
+## Propriétés
 
-<CalloutContainer type="info">
-
-<CalloutDescription>
-Les boutons `NEXT` sont permanents par defaut. Ils seront automatiquement affiches sur toutes les pages d'un inventaire pagine, meme si `is-permanent: true` n'est pas explicitement defini dans la configuration.
-</CalloutDescription>
-
-</CalloutContainer>
-
-## Proprietes
-
-| Propriete | Description |
-|-----------|-------------|
-| `slot` / `slots` | Position dans l'inventaire |
-| `item` | Apparence visuelle |
-| `sound` | Son au clic |
-| `is-permanent` | Afficher sur toutes les pages (recommande) |
+`NEXT` n'a pas de clé propre. Il accepte toutes les [clés de bouton](../button).
 
 ## Exemples
 
-### Bouton suivant basique
-
-```yaml
-items:
-  next:
-    type: NEXT
-    slot: 53
-    is-permanent: true
-    item:
-      material: ARROW
-      name: "&a&lSuivant →"
-    sound: UI_BUTTON_CLICK
-```
-
-### Bouton suivant stylise
-
-```yaml
-items:
-  next:
-    type: NEXT
-    slot: 53
-    is-permanent: true
-    item:
-      material: PLAYER_HEAD
-      url: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMmE2ZDE1YTUyNzNlNjE0YjY0YTQ4ZjE2OTIxMzYyMmZjNGRkOTJlMWVhMTc4YzJiZDY1NzI3NDVhYWE2NTRiIn19"
-      name: "&a&lPage suivante →"
-      lore:
-        - "&7Actuelle : &f%page%"
-        - "&7Aller a : &f%zmenu_player_next_page%"
-    sound: ITEM_BOOK_PAGE_TURN
-```
-
-### Paire de navigation (Precedent & Suivant)
+### Paire de navigation (précédent et suivant)
 
 ```yaml
 items:
   previous:
     type: PREVIOUS
     slot: 45
-    is-permanent: true
     item:
       material: ARROW
-      name: "&c&l← Precedent"
+      name: "<red><bold>← Previous"
     sound: UI_BUTTON_CLICK
 
   page-info:
@@ -107,154 +79,64 @@ items:
     is-permanent: true
     item:
       material: PAPER
-      name: "&e&lPage %page%/%max-page%"
-      lore:
-        - "&7Naviguez entre les pages"
+      name: "<yellow><bold>Page %page%/%max-page%"
 
   next:
     type: NEXT
     slot: 53
-    is-permanent: true
     item:
       material: ARROW
-      name: "&a&lSuivant →"
+      name: "<green><bold>Next →"
+      lore:
+        - "<gray>Left click: next page"
+        - "<gray>Right click: last page"
     sound: UI_BUTTON_CLICK
 ```
 
-### Masquer quand il n'y a plus de pages
+### Remplacement sur la dernière page
 
 ```yaml
 items:
   next:
     type: NEXT
     slot: 53
-    is-permanent: true
-    view-requirement:
-      requirements:
-        - type: placeholder
-          value: "%zmenu_player_page%"
-          action: INFERIOR
-          number_placeholder: "%zmenu_player_max_page%"
     item:
       material: ARROW
-      name: "&a&lSuivant →"
+      name: "<green><bold>Next →"
     else:
       item:
         material: GRAY_STAINED_GLASS_PANE
-        name: "&8"
+        name: " "
 ```
 
-## Exemple complet d'inventaire pagine
+Sur la dernière page, la vitre grise s'affiche à la place de la flèche.
 
-```yaml
-name: "&6&lBoutique &8(&7Page %page%/%max-page%&8)"
-size: 54
-enable: true
-
-fillItem:
-  material: BLACK_STAINED_GLASS_PANE
-  name: "&8"
-
-items:
-  # Bordure superieure
-  top-border:
-    slots:
-      - 0-8
-    item:
-      material: BLUE_STAINED_GLASS_PANE
-      name: "&8"
-
-  # Articles de la boutique - ceux-ci seront pagines
-  shop-items:
-    slots:
-      - 10-16
-      - 19-25
-      - 28-34
-    # Definissez plusieurs items qui remplissent ces slots
-    # S'il y a plus d'items que de slots, des pages sont creees
-
-  # Bordure inferieure
-  bottom-border:
-    slots:
-      - 36-44
-    is-permanent: true
-    item:
-      material: BLUE_STAINED_GLASS_PANE
-      name: "&8"
-
-  # Navigation
-  previous:
-    type: PREVIOUS
-    slot: 45
-    is-permanent: true
-    item:
-      material: ARROW
-      name: "&c&l← Precedent"
-    sound: UI_BUTTON_CLICK
-
-  back:
-    type: BACK
-    slot: 48
-    is-permanent: true
-    item:
-      material: DARK_OAK_DOOR
-      name: "&7&lRetour au menu"
-    sound: UI_BUTTON_CLICK
-
-  page-info:
-    slot: 49
-    is-permanent: true
-    item:
-      material: BOOK
-      name: "&e&lPage %page%/%max-page%"
-
-  close:
-    slot: 50
-    is-permanent: true
-    close-inventory: true
-    item:
-      material: BARRIER
-      name: "&c&lFermer"
-    sound: UI_BUTTON_CLICK
-
-  next:
-    type: NEXT
-    slot: 53
-    is-permanent: true
-    item:
-      material: ARROW
-      name: "&a&lSuivant →"
-    sound: UI_BUTTON_CLICK
-```
-
-## Placeholders pour la pagination
+## Placeholders de pagination
 
 | Placeholder | Description |
 |-------------|-------------|
-| `%page%` | Numero de la page actuelle |
-| `%maxPage%` | Nombre total de pages |
-| `%max-page%` | Identique a maxPage |
-| `%zmenu_player_page%` | Page actuelle (PAPI) |
-| `%zmenu_player_max_page%` | Pages maximum (PAPI) |
-| `%zmenu_player_next_page%` | Numero de la page suivante |
-| `%zmenu_player_previous_page%` | Numero de la page precedente (`0` sur la premiere page) |
+| `%page%` | Numéro de la page actuelle |
+| `%maxPage%` / `%max-page%` | Nombre de pages |
+| `%zmenu_player_page%` | Page actuelle (PlaceholderAPI) |
+| `%zmenu_player_max_page%` | Nombre de pages (PlaceholderAPI) |
+| `%zmenu_player_next_page%` | Numéro de la page suivante |
+| `%zmenu_player_previous_page%` | Numéro de la page précédente (`0` sur la première page) |
 
 ## Bonnes pratiques
 
-1. **Utilisez `is-permanent: true`** pour que la navigation apparaisse sur toutes les pages
-2. **Ajoutez les infos de page** entre les boutons Precedent/Suivant
-3. **Utilisez des sons** pour le retour lors du changement de page
-4. **Envisagez de masquer** les boutons sur la premiere/derniere page
-5. **Placez de maniere coherente** sur la ligne du bas (slots 45 et 53)
+1. **Affichez la page** entre les boutons précédent et suivant
+2. **Utilisez des sons** au changement de page
+3. **Utilisez `else`** pour garder la barre remplie sur la dernière page
+4. **Placez-les toujours au même endroit**, sur la ligne du bas (slots 45 et 53)
 
-## Types de boutons associes
+## Types de boutons liés
 
-- [PREVIOUS](./previous) - Naviguer vers la page precedente
-- [JUMP](./jump) - Aller directement a une page specifique
-- [BACK](./back) - Retourner a l'inventaire precedent
+- [PREVIOUS](./previous) - Page précédente
+- [JUMP](./jump) - Aller à une page donnée
+- [PAGINATION_NEXT / PAGINATION_PREVIOUS](./pagination-next-previous) - Paginer une seule liste du menu
 
-## Prochaines etapes
+## Prochaines étapes
 
-- Decouvrez les boutons [PREVIOUS](./previous)
-- Consultez [JUMP](./jump) pour la navigation directe de page
+- Découvrez les boutons [PREVIOUS](./previous)
+- Voir [JUMP](./jump) pour aller directement à une page
 - Voir tous les [types de boutons](./none)
