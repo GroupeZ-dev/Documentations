@@ -358,7 +358,7 @@ Configure comment un item est consomme.
 | `animation` | String | `EAT` | Type d'animation |
 | `consume-sound` | String | `entity.generic.eat` | Son joue lors de la consommation |
 | `has-consume-particles` | Boolean | `true` | Afficher les particules lors de la consommation |
-| `on-consume-effects` | List | `[]` | Effets à appliquer lors de la consommation |
+| `on-consume-effects` | List | aucun | Effets à appliquer lors de la consommation ; obligatoire : absent ou vide, le composant est ignoré |
 
 ```yaml
 components:
@@ -370,10 +370,12 @@ components:
     on-consume-effects:
       - type: APPLY_EFFECTS
         probability: 1.0
-        effects:
-          - type: speed
-            amplifier: 1
+        potion-effects:
+          - id: speed
             duration: 600
+            amplified: true   # level II (the only levels are I and II)
+            show-particles: true
+            show-icon: true
       - type: PLAY_SOUND
         sound: entity.player.burp
       - type: TELEPORT_RANDOMLY

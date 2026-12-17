@@ -258,18 +258,18 @@ Affiche un titre et un sous-titre au joueur.
 - type: title
   title: "<gold><bold>Bienvenue !"
   subtitle: "<gray>Bon séjour parmi nous"
-  start: 20    # Apparition, en ticks
-  duration: 60 # Temps à l'écran, en ticks
-  end: 20      # Disparition, en ticks
+  start: 1000    # Apparition, en millisecondes
+  duration: 3000 # Temps à l'écran, en millisecondes
+  end: 1000      # Disparition, en millisecondes
 ```
 
 | Option     | Type   | Défaut | Description                     |
 |------------|--------|--------|---------------------------------|
 | `title`    | Texte  | -      | La ligne du titre               |
 | `subtitle` | Texte  | -      | La ligne du sous-titre          |
-| `start`    | Nombre | `0`    | Durée d'apparition, en ticks    |
-| `duration` | Nombre | `0`    | Temps à l'écran, en ticks       |
-| `end`      | Nombre | `0`    | Durée de disparition, en ticks  |
+| `start`    | Nombre | `0`    | Durée d'apparition, en millisecondes |
+| `duration` | Nombre | `0`    | Temps à l'écran, en millisecondes    |
+| `end`      | Nombre | `0`    | Durée de disparition, en millisecondes |
 
 ---
 
@@ -1230,7 +1230,7 @@ Remplace l'item d'un slot de l'inventaire du joueur.
 
 ```yaml
 - type: item_edit
-  slot: "5"
+  slot: "player:5"
   item:
     material: DIAMOND_SWORD
     name: "<gold>Épée améliorée"
@@ -1238,7 +1238,7 @@ Remplace l'item d'un slot de l'inventaire du joueur.
 
 | Option | Type  | Description                           |
 |--------|-------|---------------------------------------|
-| `slot` | Texte | Le slot de l'inventaire du joueur     |
+| `slot` | Texte | `<source>:<slot>` : `player:5` (un slot de l'inventaire du joueur), `armor:helmet`… Un nombre seul ne modifie rien |
 | `item` | Item  | Le nouvel item                        |
 
 Alias : `item_edit`, `item-edit`.
