@@ -40,7 +40,7 @@ That's it. Every menu of `plugins/DeluxeMenus/gui_menus/` is converted, and you 
 <CalloutTitle>Combine it with the hot reload</CalloutTitle>
 
 <CalloutDescription>
-Enable the [hot reload](./hot-reload) before converting: the converted menus are then loaded as soon as they are written, and every fix you make while reviewing them is applied instantly, without `/zm reload`.
+With [zMenu+](./zmenu-plus), enable the [hot reload](./hot-reload) before converting: the converted menus are then loaded as soon as they are written, and every fix you make while reviewing them is applied instantly, without `/zm reload`.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -104,13 +104,14 @@ open_command:
 # plugins/zMenu/commands/converted/deluxemenu/shop.yml
 commands:
   shop:
-    command: shop
+    name: shop
     aliases:
       - store
-    inventory: shop
+    executes:
+      inventory: shop
 ```
 
-The first command becomes the zMenu command, the others become its aliases.
+The first command becomes the zMenu command, the others become its aliases. The command has no permission, like the DeluxeMenus one: add a `permission` key to restrict it.
 
 ## What is converted
 
@@ -119,7 +120,7 @@ The first command becomes the zMenu command, the others become its aliases.
 | DeluxeMenus | zMenu | Notes |
 |-------------|-------|-------|
 | `menu_title` (or `name` / `title`) | `name` | When a list is used, the first line is kept |
-| `inventory_type` | `type` | An invalid type falls back to a chest (warning) |
+| `inventory_type` | `type` | Kept (hopper, dispenser...); an invalid type falls back to a chest (warning) |
 | `size` | `size` | Rounded to a valid chest size, from 9 to 54 (warning when changed) |
 | `update_interval` (seconds) | `update-interval` | Converted to milliseconds |
 | `open_command` | [custom command](./configurations/custom-commands) | First entry = command, others = aliases |
@@ -250,7 +251,7 @@ The converter does the heavy lifting, but your server is unique. Open each conve
 Yes. Delete the converted file in `inventories/converted/deluxemenu/` (and its command in `commands/converted/deluxemenu/` if you want it regenerated), then run the command again.
 
 **Can I move the converted files?**
-Yes. They are regular zMenu inventories: move or rename them anywhere in `inventories/`. Remember that the inventory name used by `/zm open` and by the command file is the file name.
+Yes. They are regular zMenu inventories: move or rename them anywhere in `inventories/`. Remember that the inventory name used by `/zm open` and by the command file is the file name. With `enable-inventory-paths: true` in `config.yml`, an inventory is named by its path instead (`converted/deluxemenu/shop`): change `executes.inventory` in the command file to match.
 
 **Do I need to keep DeluxeMenus installed?**
 No. The converter only reads the files of `plugins/DeluxeMenus/gui_menus/`. Once converted, remove DeluxeMenus: if it stays enabled, zMenu warns you that its open commands conflict with the converted ones.
@@ -260,6 +261,6 @@ Yes. PlaceholderAPI placeholders are kept as-is and resolved by zMenu.
 
 ## Next Steps
 
-- Enable the [hot reload](./hot-reload) to polish your converted menus in real time
+- With zMenu+, enable the [hot reload](./hot-reload) to polish your converted menus in real time
 - Discover what zMenu adds: [button types](./configurations/buttons/button), [actions](./configurations/buttons/actions), [patterns](./configurations/patterns)
 - Learn the [inventory format](./configurations/inventories/inventory) to go further

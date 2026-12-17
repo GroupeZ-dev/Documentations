@@ -1,6 +1,6 @@
 ---
 title: Bouton PAGINATION
-description: Affichez du contenu pagine dans vos menus
+description: Afficher du contenu paginé dans vos menus
 ---
 
 # Type de bouton PAGINATION
@@ -10,12 +10,12 @@ description: Affichez du contenu pagine dans vos menus
 <CalloutTitle>zMenu+ requis</CalloutTitle>
 
 <CalloutDescription>
-Ce type de bouton necessite [zMenu+](../../../zmenu-plus) pour fonctionner.
+Ce type de bouton nécessite [zMenu+](../../../zmenu-plus) pour fonctionner.
 </CalloutDescription>
 
 </CalloutContainer>
 
-Le type de bouton `PAGINATION` vous permet d'afficher du contenu pagine dans vos menus. Il gere automatiquement la pagination des elements sur plusieurs pages.
+Le type de bouton `PAGINATION` affiche une liste d'éléments sur les pages du menu. Chaque élément est dessiné avec l'`item` du bouton, en utilisant les valeurs de l'élément comme placeholders. Quand il y a plus d'éléments que de slots, le menu obtient plus de pages : utilisez [NEXT](./next) et [PREVIOUS](./previous) pour passer de l'une à l'autre.
 
 ## Utilisation
 
@@ -28,40 +28,41 @@ items:
       - 19-25
       - 28-34
     elements:
-      - display_name: "Diamant"
-      - display_name: "Emeraude"
+      - display_name: "Diamond"
+      - display_name: "Emerald"
     item:
       material: STONE
-      name: "&7%display_name%"
+      name: "<gray>%display_name%"
 ```
 
 ## Configuration
 
-| Propriete | Description | Requis |
-|-----------|-------------|--------|
-| `type` | Doit etre `PAGINATION` | Oui |
-| `slots` | Slots ou les elements pagines apparaissent | Oui |
-| `elements` | Liste des donnees pour chaque entree | Oui |
-| `item` | Modele d'item pour chaque entree | Oui |
+| Propriété | Description | Obligatoire |
+|-----------|-------------|-------------|
+| `type` | Doit être `PAGINATION` | Oui |
+| `slots` | Slots où les éléments apparaissent | Oui |
+| `elements` | Liste d'éléments ; chaque clé d'un élément est un placeholder | Oui |
+| `item` | Item dessiné pour chaque élément | Oui |
+
+Chaque élément peut aussi avoir un `view-requirement` : un élément dont l'exigence échoue est ignoré et ne compte pas dans le nombre de pages.
 
 <CalloutContainer type="info">
 
 <CalloutDescription>
-Si une cle dans `elements` contient une liste (par exemple pour le lore), les valeurs seront jointes par des retours a la ligne. Vous pouvez utiliser ces cles comme placeholders dans la configuration de votre `item`.
+Si une valeur d'un élément est une liste (par exemple pour la lore), ses lignes sont jointes par des retours à la ligne. Une ligne de lore contenant ce placeholder devient plusieurs lignes.
 </CalloutDescription>
 
 </CalloutContainer>
 
-## Exemple
+Un bouton `PAGINATION` est permanent : il s'affiche sur toutes les pages.
 
-### Pagination basique
+## Exemple
 
 ```yaml
 size: 54
-name: "&8Menu pagine"
+name: "<dark_gray>Paginated Menu"
 
 items:
-  # Zone de contenu pagine
   content:
     type: PAGINATION
     slots:
@@ -69,43 +70,49 @@ items:
       - 19-25
       - 28-34
     elements:
-      - display_name: "Diamant"
-        lore_value: "Precieux"
-      - display_name: "Emeraude"
-        lore_value: "Echangeable"
+      - display_name: "Diamond"
+        lore_value: "Valuable"
+      - display_name: "Emerald"
+        lore_value: "Traded"
+      - display_name: "Netherite"
+        lore_value: "Rare"
+        view-requirement:
+          requirements:
+            - type: permission
+              permission: "shop.netherite"
     item:
       material: PAPER
-      name: "&e&l%display_name%"
+      name: "<yellow><bold>%display_name%"
       lore:
-        - "&7Cet objet est %lore_value%"
+        - "<gray>This item is %lore_value%"
+        - "<dark_gray>#%current%"
 
-  # Boutons de navigation
   previous:
     type: PREVIOUS
     slot: 48
-    is-permanent: true
     item:
       material: ARROW
-      name: "&c&lPage precedente"
+      name: "<red><bold>Previous Page"
 
   next:
     type: NEXT
     slot: 50
-    is-permanent: true
     item:
       material: ARROW
-      name: "&a&lPage suivante"
+      name: "<green><bold>Next Page"
 ```
 
 ## Placeholders
 
 | Placeholder | Description |
 |-------------|-------------|
-| `%index%` | Index de l'element actuel |
-| `%page%` | Numero de la page actuelle |
-| `%max_page%` | Nombre total de pages |
+| `%index%` | Position de l'élément dans la liste, à partir de 0 |
+| `%current%` | Position de l'élément dans la liste, à partir de 1 |
+| `%<clé>%` | Chaque clé de l'élément |
+| `%page%` | Numéro de la page actuelle |
+| `%max-page%` | Nombre de pages |
 
-## Prochaines etapes
+## Prochaines étapes
 
-- Decouvrez [DYNAMIC_PAGINATION](./dynamic-pagination) pour du contenu dynamique
-- Consultez [NEXT](./next) et [PREVIOUS](./previous) pour les boutons de navigation
+- Découvrez [DYNAMIC_PAGINATION](./dynamic-pagination) pour une plage de nombres
+- Voir [NEXT](./next) et [PREVIOUS](./previous) pour les boutons de navigation

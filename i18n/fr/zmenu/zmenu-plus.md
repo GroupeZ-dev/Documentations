@@ -1,51 +1,82 @@
 ---
 title: zMenu+
-description: L'addon premium pour zMenu avec des fonctionnalites avancees
+description: L'addon premium de zMenu avec des fonctionnalités avancées
 ---
 
 # zMenu+
 
-**zMenu+** est l'addon premium pour zMenu qui ajoute de puissantes fonctionnalites avancees pour ameliorer votre experience de creation d'inventaires.
+**zMenu+** est l'addon premium de zMenu. Il ajoute des fonctionnalités avancées au plugin gratuit.
 
 ## Qu'est-ce que zMenu+ ?
 
-zMenu+ etend les capacites du plugin gratuit zMenu avec des fonctionnalites supplementaires concues pour les proprietaires de serveurs qui veulent encore plus de controle et de fonctionnalites dans leurs menus.
-
-## Fonctionnalites
-
-zMenu+ inclut des fonctionnalites exclusives qui ne sont pas disponibles dans la version gratuite :
-
-### Types de boutons avances
-Types de boutons supplementaires pour des comportements de menu plus complexes.
-
-### Actions ameliorees
-Types d'actions supplementaires pour des menus plus interactifs.
-
-### Support premium
-Support prioritaire pour les clients zMenu+.
-
-### Acces anticipe
-Obtenez l'acces aux nouvelles fonctionnalites avant leur sortie dans la version gratuite.
-
-## Achat
-
-Vous pouvez acheter zMenu+ depuis :
-
-**Minecraft Inventory Builder** : [https://minecraft-inventory-builder.com/resources/zmenu-addon](https://minecraft-inventory-builder.com/resources/zmenu-addon)
-
-## Installation
-
-1. Achetez et telechargez zMenu+ depuis le lien ci-dessus
-2. Assurez-vous que zMenu est deja installe sur votre serveur
-3. Placez le fichier JAR de zMenu+ dans votre dossier `plugins/`
-4. Redemarrez votre serveur
+zMenu+ est un plugin à part qui fonctionne à côté de zMenu. Vos menus existants continuent de fonctionner tels quels : zMenu+ ajoute seulement de nouvelles options, de nouveaux boutons et de nouvelles actions.
 
 <CalloutContainer type="info">
 
-<CalloutTitle>Necessite zMenu</CalloutTitle>
+<CalloutTitle>Soutenez le développement gratuit</CalloutTitle>
 
 <CalloutDescription>
-zMenu+ est un addon et necessite le plugin de base zMenu pour fonctionner. Assurez-vous d'avoir installe zMenu en premier.
+En achetant zMenu+, vous aidez zMenu à rester **gratuit pour tous**. Votre soutien finance le développement de la version gratuite utilisée par des milliers de serveurs.
+</CalloutDescription>
+
+</CalloutContainer>
+
+## Fonctionnalités
+
+### Rechargement à chaud
+
+Enregistrez un fichier de menu, le menu est mis à jour en jeu, sans `/zm reload`. L'option se trouve dans le `config.yml` de zMenu (`hot-reload.enable`), mais elle ne démarre que si zMenu+ est sur le serveur. Voir [Rechargement à chaud](./hot-reload).
+
+### Animations de slots
+
+Les menus révèlent leurs items l'un après l'autre à l'ouverture et les retirent à la fermeture, et les boutons peuvent faire défiler leurs items tant que le menu reste ouvert. Avec zMenu+, les menus utilisent :
+
+- `open-animation` et `close-animation` sur un inventaire,
+- `animation` et `idle-animation` sur un bouton,
+- l'action `animation`, qui joue une animation sur le menu ouvert,
+- les fichiers du dossier `animations/` de zMenu (`fancy_open`, `glint`, `heartbeat`, `pulse`, `sparkle`, `wave_in`).
+
+zMenu joue les animations, et `/zm resetanimation` permet à une animation jouée une seule fois de se rejouer. Sans zMenu+, les fichiers de `animations/` ne sont pas lus et les clés d'animation de vos menus n'ont aucun effet.
+
+### Boutons
+
+- `pagination` et `dynamic_pagination` : boutons de [pagination](./configurations/buttons/types/pagination) et de [pagination dynamique](./configurations/buttons/types/dynamic-pagination)
+- `input` : bouton de [saisie](./configurations/buttons/types/input), pour demander au joueur de taper une valeur
+
+### Options d'inventaire
+
+- `player-inventory` : des boutons placés dans l'inventaire du joueur
+- `conditional-name` : change le titre d'un inventaire selon des conditions
+
+### Actions et conditions
+
+- Actions `random_player_command` et `random_console_command`
+- Conditions `and` et `or`, pour construire des conditions complexes
+
+### Support premium
+
+Support prioritaire pour les clients de zMenu+.
+
+## Achat
+
+Vous pouvez acheter zMenu+ sur :
+
+- **Minecraft Inventory Builder** : [https://minecraft-inventory-builder.com/resources/zmenu-addon](https://minecraft-inventory-builder.com/resources/zmenu-addon)
+- **SpigotMC** : [https://www.spigotmc.org/resources/zmenu-premium-zmenu-addon.115533/](https://www.spigotmc.org/resources/zmenu-premium-zmenu-addon.115533/)
+
+## Installation
+
+1. Achetez et téléchargez zMenu+
+2. Vérifiez que zMenu est installé sur votre serveur
+3. Placez le jar de zMenu+ dans votre dossier `plugins/`
+4. Redémarrez le serveur
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Demande zMenu</CalloutTitle>
+
+<CalloutDescription>
+zMenu+ est un addon et a besoin de zMenu pour fonctionner. Mettez à jour zMenu+ quand vous mettez à jour zMenu, pour que les deux versions correspondent.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -55,45 +86,36 @@ zMenu+ est un addon et necessite le plugin de base zMenu pour fonctionner. Assur
 Pour le support de zMenu+ :
 
 - **Discord** : [https://discord.groupez.dev](https://discord.groupez.dev)
-- Creez un ticket sur le serveur Discord pour un support prioritaire
+- Ouvrez un ticket sur le serveur Discord pour un support prioritaire
 
-## Pourquoi obtenir zMenu+ ?
+## Comparaison gratuit / zMenu+
 
-Si vous utilisez zMenu pour un serveur professionnel et avez besoin de :
-- Fonctionnalites plus avancees
-- Support prioritaire
-- Acces anticipe aux nouvelles fonctionnalites
-- Soutenir le developpement continu de zMenu
-
-Alors zMenu+ est fait pour vous !
-
-## Comparaison Gratuit vs zMenu+
-
-| Fonctionnalite | zMenu (Gratuit) | zMenu+ |
-|----------------|-----------------|--------|
-| Types de boutons basiques | Oui | Oui |
-| Types de boutons avances | Limite | Tous |
-| Actions | 28+ types | Etendu |
-| Systeme de patterns | Oui | Oui |
-| Support base de donnees | Oui | Oui |
-| Support | Communaute | Prioritaire |
-| Mises a jour | Regulieres | Acces anticipe |
+| Fonctionnalité | zMenu (gratuit) | zMenu+ |
+|---------|--------------|--------|
+| Menus, boutons, actions, conditions | Oui | Oui |
+| Patterns, données joueur, dialogues, formulaires Bedrock | Oui | Oui |
+| Rechargement à chaud | Non | Oui |
+| Animations de slots dans les menus | Non | Oui |
+| Boutons de pagination, pagination dynamique et saisie | Non | Oui |
+| Boutons dans l'inventaire du joueur, titres conditionnels | Non | Oui |
+| Conditions `and` / `or`, commandes aléatoires | Non | Oui |
+| Support | Communauté | Prioritaire |
 | Prix | Gratuit | Payant |
 
-## Questions frequentes
+## Questions fréquentes
 
-### zMenu+ est-il requis pour utiliser zMenu ?
+### zMenu+ est-il obligatoire pour utiliser zMenu ?
 
-Non, zMenu est entierement fonctionnel en tant que plugin gratuit. zMenu+ est optionnel et ajoute des fonctionnalites supplementaires.
+Non, zMenu est entièrement fonctionnel en tant que plugin gratuit. zMenu+ est facultatif et ajoute des fonctionnalités.
 
-### Puis-je essayer zMenu+ avant d'acheter ?
+### Puis-je essayer zMenu+ avant de l'acheter ?
 
-Rejoignez le serveur Discord pour voir des exemples et poser des questions sur ce que zMenu+ offre.
+Rejoignez le serveur Discord pour voir des exemples et poser vos questions sur zMenu+.
 
 ### Y a-t-il une politique de remboursement ?
 
-Veuillez consulter le site Minecraft Inventory Builder pour leur politique de remboursement.
+Consultez le site Minecraft Inventory Builder pour sa politique de remboursement.
 
 ### Mes inventaires fonctionneront-ils avec zMenu+ ?
 
-Oui ! zMenu+ est entierement compatible avec vos configurations zMenu existantes. Il ajoute seulement de nouvelles fonctionnalites - il ne change pas le fonctionnement des fonctionnalites existantes.
+Oui. zMenu+ est compatible avec vos configurations zMenu existantes : il ajoute seulement des fonctionnalités.

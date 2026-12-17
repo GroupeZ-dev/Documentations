@@ -6,7 +6,7 @@ description: Complete reference for all action types in zMenu
 
 # Actions
 
-Actions are commands executed when a player interacts with a button. zMenu provides 30+ action types for various purposes.
+Actions are what zMenu does when a player interacts with a button: send a message, run a command, open another menu, give an item... The same actions are used everywhere: button `actions`, `success` and `deny` blocks of [requirements](../requirements), `open-actions` and `close-actions` of menus and dialogs, [custom commands](../custom-commands), and [patterns](../patterns).
 
 ## Basic Usage
 
@@ -19,264 +19,285 @@ items:
     actions:
       - type: message
         messages:
-          - "&aHello, %player%!"
+          - "<green>Hello, %player%!"
       - type: sound
         sound: UI_BUTTON_CLICK
 ```
 
+### Writing the type
+
+The `type` ignores the case, and `-`, `_` and spaces are the same: `console-command`, `console_command`, `Console Command` and `CONSOLE_COMMAND` are one type. The aliases listed on this page are therefore only different words, not different spellings.
+
+An unknown `type` is skipped with an error in the console naming the file.
+
+### Text format
+
+Every text of an action (messages, titles, action bars, books, toasts) is written in [MiniMessage](https://docs.advntr.dev/minimessage/format.html): `<green>`, `<bold>`, `<gradient:gold:yellow>`, `<newline>`... Legacy `&` colour codes are still read, so existing files keep working, but MiniMessage is recommended.
+
+The text is compiled once when the file is loaded, then rendered for each player with the menu's values and PlaceholderAPI placeholders.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+The legacy formatter is removed: zMenu always formats text with MiniMessage. A message holding `\n` is sent as **one** message with a line break instead of several messages.
+</CalloutDescription>
+
+</CalloutContainer>
+
 ## Common Options
 
-All actions support the following optional parameters:
+Every action accepts these optional keys:
+
+| Option                | Type    | Default | Description                                                                 |
+|-----------------------|---------|---------|-----------------------------------------------------------------------------|
+| `delay`               | Integer | `0`     | Delay in ticks before the action runs (20 ticks = 1 second)                 |
+| `chance`              | Number  | `100`   | Chance, from `0` to `100`, that the action runs. Decimals are allowed (`12.5`) |
+| `deny-chance-actions` | List    | -       | Actions run instead when the chance check fails                             |
+| `debug`               | Boolean | `false` | Print debug lines in the console while the action runs (used by `take-item`) |
 
 ### delay
-
-Add a delay (in ticks) before the action is executed. 20 ticks = 1 second.
 
 ```yaml
 actions:
   - type: refresh
-    delay: 10  # Wait 10 ticks before refreshing
+    delay: 10 # Wait 10 ticks before refreshing
 ```
 
----
+A delayed action that would write into a menu the player has already closed does nothing.
 
-### chance
-
-Set a percentage chance for the action to execute. Combined with `deny-chance-actions` to define fallback actions when the chance fails.
+### chance and deny-chance-actions
 
 ```yaml
 actions:
   - type: console-command
     commands:
       - "give %player% diamond 1"
-    chance: 50  # 50% chance to execute
-    deny-chance-actions:  # Actions to execute if chance fails
+    chance: 50 # 50% chance to run
+    deny-chance-actions: # Run when the chance fails
       - type: message
         messages:
-          - "&cNo luck this time!"
+          - "<red>No luck this time!"
 ```
 
-**Options:**
-
-| Option                | Type    | Description                                           |
-|-----------------------|---------|-------------------------------------------------------|
-| `delay`               | Integer | Delay in ticks before execution (20 ticks = 1 second) |
-| `chance`              | Integer | Percentage chance (0-100) for the action to execute   |
-| `deny-chance-actions` | List    | Actions to execute if the chance check fails          |
-
-**Example with both options:**
-
-```yaml
-actions:
-  - type: refresh
-    delay: 20  # Wait 1 second
-    chance: 75  # 75% chance
-    deny-chance-actions:
-      - type: message
-        messages:
-          - "&cThe refresh failed!"
-```
+A `chance` below `0` or above `100` is read as `100`.
 
 ## Message Actions
 
+### message
+
+Send one or more chat messages to the player.
+
 <Tabs items={["message","messages (Alias)"]}>
-    <Tab value="message">
-
-        ```yaml
-        - type: message
-          messages:
-          - "&aLine 1"
-          - "&bLine 2"
-          minimessage: true  # Optional: Use MiniMessage format default: true
-        ```
-
-    </Tab>
-    <Tab value="messages (Alias)">
+<Tab value="message">
 
 ```yaml
-        - type: messages
-          messages:
-          - "&aMultiple lines"
-          - "&bOf text"
-        ```
+- type: message
+  messages:
+    - "<green>Line 1"
+    - "<aqua>Line 2"
+```
 
-    </Tab>
+</Tab>
+<Tab value="messages (Alias)">
+
+```yaml
+- type: messages
+  message: "<green>A single line"
+```
+
+</Tab>
 </Tabs>
+
+| Option        | Type           | Default | Description                                                                 |
+|---------------|----------------|---------|-----------------------------------------------------------------------------|
+| `messages`    | List or String | -       | The lines to send                                                           |
+| `message`     | String         | -       | A single line (used instead of `messages` when present)                     |
+| `minimessage` | Boolean        | `true`  | Set to `false` to send the text with legacy colours only. Alias: `mini-message` |
+
+Aliases: `message`, `messages`.
 
 ---
 
 ### message-to
 
-Send a message to a specific player.
+Send a message to another player, chosen by name.
 
 ```yaml
 - type: message-to
-  target-player: "Notch"
+  target-player: "%zmenu_argument_target%"
   messages:
-    - "&aHello from %player%!"
+    - "<green>%player% says hello!"
 ```
+
+| Option          | Type           | Default | Description                                     |
+|-----------------|----------------|---------|-------------------------------------------------|
+| `target-player` | String         | -       | Name of the player who receives the message (placeholders allowed) |
+| `messages`      | List or String | -       | The lines to send (`message` for a single line) |
+| `minimessage`   | Boolean        | `true`  | Same as for `message`. Alias: `mini-message`    |
+
+Aliases: `message-to`, `messages-to`.
 
 ---
 
 ### broadcast
 
-Send a message to all online players.
+Send a message to every online player. Placeholders are resolved **again for each recipient**, and a `requirements` list can filter who receives it.
 
 ```yaml
 - type: broadcast
   messages:
-    - "&6[Announcement] &f%player% purchased a special item!"
-  minimessage: true  # Optional: Use MiniMessage format (default: true)
+    - "<gold>[Announcement] <white>%sender% bought a special item!"
+  requirements:
+    - type: permission
+      permission: "server.announcements"
 ```
+
+| Option         | Type    | Default | Description                                                              |
+|----------------|---------|---------|--------------------------------------------------------------------------|
+| `messages`     | List    | -       | The lines to send (must be a YAML list)                                  |
+| `minimessage`  | Boolean | `true`  | Same as for `message`. Alias: `mini-message`                             |
+| `requirements` | List    | -       | [Requirements](../requirements#requirement-types) a recipient must meet to receive the message |
+
+`%sender%` is the name of the player who ran the action, `%receiver%` the name of each recipient.
 
 ---
 
-### broadcast-message
+### broadcast_message
 
-Send a list of chat lines to every online player.
+Send chat lines to every online player. Placeholders are resolved **once**, for the player who ran the action, and the same text goes to everyone (only `%receiver%` changes).
 
 <Tabs items={["broadcast_message","broadcast message (Alias)"]}>
-    <Tab value="broadcast_message">
+<Tab value="broadcast_message">
 
-        ```yaml
-        - type: broadcast_message
-          messages:
-            - "&6[Shop] &f%sender% &7just bought a rank!"
-          minimessage: true # Optional, default: true
-        ```
+```yaml
+- type: broadcast_message
+  messages:
+    - "<gold>[Shop] <white>%sender% <gray>just bought a rank!"
+```
 
-    </Tab>
-    <Tab value="broadcast message (Alias)">
+</Tab>
+<Tab value="broadcast message (Alias)">
 
-        ```yaml
-        - type: "broadcast message"
-          messages:
-            - "&6[Shop] &f%sender% &7just bought a rank!"
-        ```
+```yaml
+- type: "broadcast message"
+  messages:
+    - "<gold>[Shop] <white>%sender% <gray>just bought a rank!"
+```
 
-    </Tab>
+</Tab>
 </Tabs>
 
-**Options:**
-
-| Option        | Type    | Required | Description                                                                                       |
-|---------------|---------|----------|---------------------------------------------------------------------------------------------------|
-| `messages`    | List    | Yes      | The lines sent to every online player. Must be written as a YAML list.                              |
-| `minimessage` | Boolean | No       | Parse each line as MiniMessage. Default `true`. Set to `false` to send it as-is. Alias: `mini-message`. |
-
-**Placeholders:** `%sender%` is replaced by the name of the player who triggered the action, `%receiver%` by the name of each player receiving the line.
+| Option        | Type    | Required | Description                                                         |
+|---------------|---------|----------|---------------------------------------------------------------------|
+| `messages`    | List    | Yes      | The lines sent to every online player. Must be a YAML list.         |
+| `minimessage` | Boolean | No       | Default `true`. Alias: `mini-message`.                              |
 
 <CalloutContainer type="info">
 
 <CalloutTitle>Difference with `broadcast`</CalloutTitle>
 
 <CalloutDescription>
-`broadcast_message` resolves its placeholders **once**, for the player who triggered it, then sends that same result to everyone — only `%receiver%` varies. [`broadcast`](#broadcast) resolves them **again for each recipient** and supports a `requirements` list to filter who receives the message.
-
-Use `broadcast` when the text must differ per recipient or be filtered, `broadcast_message` for a plain announcement about the player who clicked.
-</CalloutDescription>
-
-</CalloutContainer>
-
-<CalloutContainer type="warning">
-
-<CalloutDescription>
-Unlike the `message` action, the singular `message` key and a single inline string are **not** accepted: `messages` must be a YAML list. `%player%` substitution and `\n` line splitting are not applied either.
+Use [`broadcast`](#broadcast) when the text must differ per recipient or be filtered by requirements, `broadcast_message` for a plain announcement about the player who clicked. Neither accepts the single `message` key.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ---
 
-### action-bar
+### actionbar
 
-Display an action bar message.
+Display a message in the action bar.
 
 <Tabs items={["action","actionbar (Alias)"]}>
-    <Tab value="action">
+<Tab value="action">
 
-        ```yaml
-        - type: action
-          message: "&aWelcome to the shop!"
-        ```
+```yaml
+- type: action
+  message: "<green>Welcome to the shop!"
+```
 
-    </Tab>
-    <Tab value="actionbar (Alias)">
+</Tab>
+<Tab value="actionbar (Alias)">
 
-        ```yaml
-        - type: actionbar
-          message: "&aWelcome to the shop!"
-        ```
+```yaml
+- type: actionbar
+  message: "<green>Welcome to the shop!"
+```
 
-    </Tab>
+</Tab>
 </Tabs>
+
+| Option        | Type    | Default | Description                     |
+|---------------|---------|---------|---------------------------------|
+| `message`     | String  | -       | The text to display             |
+| `minimessage` | Boolean | `true`  | Same as for `message`           |
+
+Aliases: `action`, `actionbar`.
 
 ---
 
 ### title
 
-Display a title and subtitle.
+Display a title and a subtitle to the player.
 
 ```yaml
 - type: title
-  title: "&6&lWelcome!"
-  subtitle: "&7Enjoy your stay"
-  start: 20      # Ticks
-  duration: 60   # Ticks
-  end: 20        # Ticks
+  title: "<gold><bold>Welcome!"
+  subtitle: "<gray>Enjoy your stay"
+  start: 20    # Fade-in, in ticks
+  duration: 60 # Time on screen, in ticks
+  end: 20      # Fade-out, in ticks
 ```
+
+| Option     | Type   | Default | Description                    |
+|------------|--------|---------|--------------------------------|
+| `title`    | String | -       | The title line                 |
+| `subtitle` | String | -       | The subtitle line              |
+| `start`    | Number | `0`     | Fade-in duration, in ticks     |
+| `duration` | Number | `0`     | Time on screen, in ticks       |
+| `end`      | Number | `0`     | Fade-out duration, in ticks    |
 
 ---
 
-### broadcast-title
+### broadcast_title
 
-Display a title and a subtitle to every online player at once. It takes the same options as [`title`](#title), which only targets the clicking player.
+Display a title and a subtitle to every online player. It takes the same options as [`title`](#title). Placeholders are resolved once, for the player who ran the action.
 
 <Tabs items={["broadcast_title","broadcast title (Alias)"]}>
-    <Tab value="broadcast_title">
+<Tab value="broadcast_title">
 
-        ```yaml
-        - type: broadcast_title
-          title: "&6&lEVENT"
-          subtitle: "&7Started by &f%player%"
-          start: 20      # Ticks
-          duration: 60   # Ticks
-          end: 20        # Ticks
-        ```
+```yaml
+- type: broadcast_title
+  title: "<gold><bold>EVENT"
+  subtitle: "<gray>Started by <white>%player%"
+  start: 20
+  duration: 60
+  end: 20
+```
 
-    </Tab>
-    <Tab value="broadcast title (Alias)">
+</Tab>
+<Tab value="broadcast title (Alias)">
 
-        ```yaml
-        - type: "broadcast title"
-          title: "&6&lEVENT"
-          subtitle: "&7Started by &f%player%"
-          start: 20
-          duration: 60
-          end: 20
-        ```
+```yaml
+- type: "broadcast title"
+  title: "<gold><bold>EVENT"
+  subtitle: "<gray>Started by <white>%player%"
+  start: 20
+  duration: 60
+  end: 20
+```
 
-    </Tab>
+</Tab>
 </Tabs>
-
-**Options:**
-
-| Option     | Type   | Required | Description                                       |
-|------------|--------|----------|---------------------------------------------------|
-| `title`    | String | Yes      | The title line. See the warning below.            |
-| `subtitle` | String | Yes      | The subtitle line. See the warning below.         |
-| `start`    | Number | No       | Fade-in duration, in ticks. Default `0`.          |
-| `duration` | Number | No       | Time the title stays on screen, in ticks. Default `0`. |
-| `end`      | Number | No       | Fade-out duration, in ticks. Default `0`.         |
-
-Placeholders are resolved **once, for the player who triggered the action**, so `%player_name%` refers to that player and not to each recipient — which is usually what an announcement wants.
 
 <CalloutContainer type="warning">
 
 <CalloutTitle>Always write both lines, and all three timings</CalloutTitle>
 
 <CalloutDescription>
-`title` and `subtitle` have no default value: omitting one sends the literal text `null` to every player. The three timings default to `0`, which makes the title appear and disappear immediately on most clients. Set them explicitly, as in the examples above.
+For `title` and `broadcast_title`, write both `title` and `subtitle`. The three timings default to `0`, which makes the title appear and disappear immediately on most clients: set them explicitly.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -285,85 +306,53 @@ Placeholders are resolved **once, for the player who triggered the action**, so 
 
 ### change-title
 
-Change the inventory title.
+Change the title of the open inventory.
 
 <CalloutContainer type="warning">
 
 <CalloutTitle>Requires PacketEvents</CalloutTitle>
 
 <CalloutDescription>
-This action is only available when the [PacketEvents](https://github.com/retrooper/packetevents) plugin is installed on your server. Without it, the action is simply not registered and will silently do nothing.
+This action is only registered when [PacketEvents](https://github.com/retrooper/packetevents) is installed. Without it, the type is unknown.
 </CalloutDescription>
 
 </CalloutContainer>
 
-<Tabs items={["change-title","change-title-name (Alias)"]}>
-    <Tab value="change-title">
+```yaml
+- type: change-title
+  inventory-name: "<dark_gray>My new title"
+```
 
-        ```yaml
-        - type: change-title
-          inventory-name: "My New Inventory Title"
-        ```
+| Option           | Type   | Default | Description                    |
+|------------------|--------|---------|--------------------------------|
+| `inventory-name` | String | `menu`  | The new inventory title        |
 
-    </Tab>
-    <Tab value="change-title-name (Alias)">
-
-        ```yaml
-        - type: change-title-name
-          inventory-name: "My New Inventory Title"
-        ```
-
-    </Tab>
-</Tabs>
-
-**Options:**
-
-| Option           | Type   | Required | Description                        |
-|------------------|--------|----------|------------------------------------|
-| `inventory-name` | String | Yes      | The new inventory title to display |
-
-Available aliases: `change-title`, `change-title-name`.
+Aliases: `change-title`, `change-title-name`.
 
 ---
 
 ### toast
 
-Display a toast notification (achievement popup).
+Display a toast notification (advancement popup).
 
-<Tabs items={["toast","send-toast (Alias)"]}>
-    <Tab value="toast">
+```yaml
+- type: toast
+  material: DIAMOND
+  message: "<green>Achievement unlocked!"
+  toast-type: CHALLENGE
+  model-id: "0"
+  glowing: false
+```
 
-        ```yaml
-        - type: "toast"
-          material: DIAMOND       # Material for the toast icon (default: PAPER)
-          message: "&aAchievement Unlocked!"
-          toast-type: CHALLENGE   # TASK, GOAL, or CHALLENGE (default: CHALLENGE)
-          model-id: "0"          # Optional: custom model data
-          glowing: false         # Optional: glowing effect (default: false)
-        ```
+| Option       | Type    | Default           | Description                                       |
+|--------------|---------|-------------------|---------------------------------------------------|
+| `material`   | String  | `PAPER`           | Material of the icon                              |
+| `message`    | String  | `Default message` | The toast text                                    |
+| `toast-type` | String  | `CHALLENGE`       | Frame style: `TASK`, `GOAL` or `CHALLENGE`        |
+| `model-id`   | String  | `0`               | Custom model data of the icon                     |
+| `glowing`    | Boolean | `false`           | Make the icon glow                                |
 
-    </Tab>
-    <Tab value="send-toast (Alias)">
-
-        ```yaml
-        - type: "send toast"
-          material: DIAMOND
-          message: "&aAchievement Unlocked!"
-          toast-type: CHALLENGE   # TASK, GOAL, or CHALLENGE (default: CHALLENGE)
-        ```
-
-    </Tab>
-</Tabs>
-
-**Options:**
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `material` | String | `PAPER` | Material for the toast icon |
-| `message` | String | `Default message` | The toast notification text |
-| `toast-type` | String | `CHALLENGE` | Toast frame style: `TASK`, `GOAL`, or `CHALLENGE` |
-| `model-id` | String | `0` | Custom model data for the icon item |
-| `glowing` | Boolean | `false` | Whether the icon item has a glowing effect |
+Aliases: `toast`, `send toast`. Toasts can be turned off with `enable-toast: false` in `config.yml`, or in the `settings` section of a menu.
 
 ## Sound Actions
 
@@ -374,197 +363,127 @@ Play a sound to the player.
 ```yaml
 - type: sound
   sound: ENTITY_EXPERIENCE_ORB_PICKUP
-  pitch: 1.0    # 0.5 to 2.0
-  volume: 1.0   # Distance
-  sound-category: MASTER  # Optional sound category
+  pitch: 1.0
+  volume: 1.0
+  sound-category: MASTER
 ```
 
-**Common Sounds:**
-- `UI_BUTTON_CLICK`
-- `ENTITY_EXPERIENCE_ORB_PICKUP`
-- `ENTITY_PLAYER_LEVELUP`
-- `ENTITY_VILLAGER_YES`
-- `ENTITY_VILLAGER_NO`
-- `BLOCK_NOTE_BLOCK_PLING`
-- `BLOCK_CHEST_OPEN`
-- `BLOCK_CHEST_CLOSE`
+| Option           | Type   | Default  | Description                                               |
+|------------------|--------|----------|-----------------------------------------------------------|
+| `sound`          | String | -        | A Minecraft sound name, or a custom sound of a resource pack |
+| `pitch`          | Number | `1.0`    | Pitch, from `0.5` to `2.0`                                |
+| `volume`         | Number | `1.0`    | Volume (distance at which the sound is heard)             |
+| `sound-category` | String | `MASTER` | Sound category. Alias: `category`                         |
+
+**Common sounds:** `UI_BUTTON_CLICK`, `ENTITY_EXPERIENCE_ORB_PICKUP`, `ENTITY_PLAYER_LEVELUP`, `ENTITY_VILLAGER_YES`, `ENTITY_VILLAGER_NO`, `BLOCK_NOTE_BLOCK_PLING`, `BLOCK_CHEST_OPEN`, `BLOCK_CHEST_CLOSE`.
 
 <CalloutContainer type="info">
 
 <CalloutTitle>Sound Reference</CalloutTitle>
 
 <CalloutDescription>
-View the complete list of available sounds in the [Bukkit Sound JavaDocs](https://hub.spigotmc.org/javadocs/bukkit/org/bukkit/Sound.html).
+See the complete list of sounds in the [Paper Sound JavaDocs](https://jd.papermc.io/paper/1.21.4/org/bukkit/Sound.html).
 </CalloutDescription>
 
 </CalloutContainer>
 
 ---
 
-### broadcast-sound
+### broadcast_sound
 
-Play a sound to all online players.
+Play a sound to every online player. Same options as [`sound`](#sound).
 
-<Tabs items={["broadcast_sound","broadcast sound"]}>
-    <Tab value="broadcast_sound">
+```yaml
+- type: broadcast_sound
+  sound: ENTITY_ENDER_DRAGON_DEATH
+  pitch: 1.0
+  volume: 1.0
+```
 
-        ```yaml
-        - type: broadcast_sound
-          sound: ENTITY_ENDER_DRAGON_DEATH
-          pitch: 1.0
-          volume: 1.0
-          sound-category: MASTER # Optional
-        ```
-
-    </Tab>
-    <Tab value="broadcast sound">
-
-        ```yaml
-        - type: "broadcast sound"
-          sound: ENTITY_ENDER_DRAGON_DEATH
-          pitch: 1.0
-          volume: 1.0
-          sound-category: MASTER # Optional
-        ```
-
-    </Tab>
-</Tabs>
+Aliases: `broadcast_sound`, `broadcast sound`.
 
 ## Command Actions
 
+<CalloutContainer type="info">
+
+<CalloutTitle>Typed values in commands</CalloutTitle>
+
+<CalloutDescription>
+In `console-command`, `player-command`, `player-command-as-op` and `chat`, the line breaks of a value typed by a player (a multiline dialog input) become spaces, so a player cannot add commands of their own. Values with `enable-placeholders` and canvas values (`%canvas_…%`) are not covered: check them with a [`regex` requirement](../requirements#regex) first.
+</CalloutDescription>
+
+</CalloutContainer>
+
 ### player-command
 
-Execute a command as the player.
+Run commands as the player.
 
-<Tabs items={["player-command","player command (Alias)"]}>
-    <Tab value="player-command">
+```yaml
+- type: player-command
+  commands:
+    - "spawn"
+    - "kit starter"
+  command-in-chat: false
+```
 
-        ```yaml
-        - type: player-command
-          commands:
-            - "spawn"
-            - "kit starter"
-          command-in-chat: false  # Optional: execute via chat instead of dispatch (default: false)
-        ```
+| Option            | Type    | Default | Description                                                         |
+|-------------------|---------|---------|---------------------------------------------------------------------|
+| `commands`        | List    | -       | The commands, without `/`                                           |
+| `command-in-chat` | Boolean | `false` | Send the command through the chat instead of running it directly. Alias: `commandInChat` |
 
-    </Tab>
-    <Tab value="player command (Alias)">
-
-        ```yaml
-        - type: "player command"
-          commands:
-            - "spawn"
-            - "kit starter"
-          command-in-chat: false  # Optional: execute via chat instead of dispatch (default: false)
-        ```
-
-        **Options:**
-
-        | Option            | Type    | Required | Description                                           |
-        |-------------------|---------|----------|-------------------------------------------------------|
-        | `commands`        | List    | Yes      | List of commands to execute                         |
-        | `command-in-chat` | Boolean | No       | Execute via chat instead of dispatch (default: false)|
-
-        **Note:** This action supports multiple aliases for flexibility.
-
-        Available aliases: `player-command`, `player_command`, `player_commands`, `player command`, `player commands`, `player-commands`.
-
-    </Tab>
-</Tabs>
+Aliases: `player-command`, `player-commands`, `player command`, `player commands`.
 
 ---
 
 ### player-command-as-op
 
-Execute a command as the player with OP permissions.
+Run commands as the player, with temporary elevated permissions.
 
-<Tabs items={["player-commands-as-op","player command as op (Alias)"]}>
-    <Tab value="player-commands-as-op">
+```yaml
+- type: player-command-as-op
+  commands:
+    - "gamemode creative"
+```
 
-        ```yaml
-        - type: player-command-as-op
-          commands:
-            - "gamemode creative"
-        ```
+| Option     | Type | Description                  |
+|------------|------|------------------------------|
+| `commands` | List | The commands to run          |
 
-    </Tab>
-    <Tab value="player command as op (Alias)">
-
-        ```yaml
-        - type: "player command as op"
-          commands:
-            - "gamemode creative"
-        ```
-
-        **Options:**
-
-        | Option     | Type  | Required | Description                                              |
-        |------------|-------|----------|----------------------------------------------------------|
-        | `commands` | List  | Yes      | Commands to execute as OP                                |
-        
-        **Note:** Remember to enable this action in your configuration.
-
-        Available aliases: `player-command-as-op`, `player commands as op`, `player command as op`, `player_commands_as_op`, and `player_command_as_op`.
-
-    </Tab>
-</Tabs>
+Aliases: `player-command-as-op`, `player-commands-as-op`, `player command as op`, `player commands as op`.
 
 <CalloutContainer type="warning">
 
+<CalloutTitle>Disabled by default</CalloutTitle>
+
 <CalloutDescription>
-Use with caution! This gives the player temporary OP-level access.
+This action only exists when `enable-player-commands-as-op-action: true` is set in `config.yml` (restart needed). `op-grant-method` chooses how the permissions are given: `ATTACHMENT` (permission `*`, default), `SET_OP` or `BOTH`. Use it with caution.
 </CalloutDescription>
 
 </CalloutContainer>
-
-You need to enable it in the configuration file:
-
-```yaml
-enable-player-commands-as-op-action: true
-```
 
 ---
 
 ### console-command
 
-Execute a command from the console.
+Run commands from the console.
 
-<Tabs items={["console-command","console command (Alias)"]}>
-    <Tab value="console-command">
+```yaml
+- type: console-command
+  commands:
+    - "give %player% diamond 64"
+    - "eco give %player% 1000"
+```
 
-        ```yaml
-        - type: console-command
-          commands:
-            - "give %player% diamond 64"
-            - "eco give %player% 1000"
-        ```
+| Option            | Type    | Default | Description                                                                 |
+|-------------------|---------|---------|-----------------------------------------------------------------------------|
+| `commands`        | List    | -       | The commands to run                                                         |
+| `stop-on-failure` | Boolean | `false` | Stop the remaining commands as soon as one reports a failure. Alias: `stop_on_failure` |
 
-    </Tab>
-    <Tab value="console command (Alias)">
-
-        ```yaml
-        - type: "console command"
-          commands:
-            - "give %player% diamond 64"
-            - "eco give %player% 1000"
-        ```
-
-        **Options:**
-
-        | Option             | Type    | Required | Description                                                                     |
-        |--------------------|---------|----------|---------------------------------------------------------------------------------|
-        | `commands`         | List    | Yes      | Commands to execute as the console user                                          |
-        | `stop-on-failure`  | Boolean | No       | Stop the remaining commands as soon as one reports a failure. Default `false`. Alias: `stop_on_failure`. |
-
-        **Note:** Supports flexible aliasing for varied command syntax.
-
-        Available aliases: `console-command`, `console-commands`, `commands`, `command`, `console command`, `console commands`, `console_commands` and `console_command`.
-    </Tab>
-</Tabs>
+Aliases: `console-command`, `console-commands`, `console command`, `console commands`, `command`, `commands`.
 
 **Stopping a chain that failed**
 
-By default every command in the list runs, whatever the previous ones did. With `stop-on-failure` enabled, the first command that reports a failure stops the ones after it — so a chain such as "take the money" followed by "grant the rank" can no longer grant the rank when the charge failed.
+With `stop-on-failure: true`, the first command that reports a failure stops the ones after it, so a chain such as "take the money" then "grant the rank" no longer grants the rank when the charge failed.
 
 ```yaml
 - type: console-command
@@ -579,7 +498,7 @@ By default every command in the list runs, whatever the previous ones did. With 
 <CalloutTitle>Why it is off by default</CalloutTitle>
 
 <CalloutDescription>
-Bukkit returns a failure both for a command that does not exist **and** for a command whose executor returned `false` — which many plugins do simply to print their usage. Enabling this option blindly can therefore stop a chain that was working. Test each chain before turning it on.
+The server reports a failure both for a command that does not exist **and** for a command that only printed its usage. Enabling this option blindly can stop a chain that was working: test each chain before turning it on.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -588,7 +507,7 @@ Bukkit returns a failure both for a command that does not exist **and** for a co
 
 ### chat
 
-Force the player to send a chat message.
+Make the player send chat messages.
 
 ```yaml
 - type: chat
@@ -596,11 +515,9 @@ Force the player to send a chat message.
     - "Hello everyone!"
 ```
 
-**Options:**
-
-| Option     | Type  | Required | Description                       |
-|------------|-------|----------|-----------------------------------|
-| `messages` | List  | Yes      | The list of messages for the player to send |
+| Option     | Type | Description                          |
+|------------|------|--------------------------------------|
+| `messages` | List | The messages the player sends        |
 
 ---
 
@@ -611,12 +528,12 @@ Force the player to send a chat message.
 <CalloutTitle>zMenu+</CalloutTitle>
 
 <CalloutDescription>
-This action requires [zMenu+](https://minecraft-music-inventory.com/resources/zmenu.music.331).
+This action requires [zMenu+](../../zmenu-plus).
 </CalloutDescription>
 
 </CalloutContainer>
 
-Execute a random selection of commands as the player from a list. The commands are selected **without replacement** (no duplicates in a single execution).
+Run a random selection of commands as the player. The commands are picked **without replacement** (no duplicate in one run).
 
 ```yaml
 - type: random_player_command
@@ -624,20 +541,17 @@ Execute a random selection of commands as the player from a list. The commands a
     - "say I got option 1!"
     - "say I got option 2!"
     - "say I got option 3!"
-    - "say I got option 4!"
-  amount: 1               # Number of commands to randomly execute (default: 1)
-  command-in-chat: false   # Optional: execute via chat instead of dispatch (default: false)
+  amount: 1
+  command-in-chat: false
 ```
 
-**Options:**
+| Option            | Type    | Default  | Description                                    |
+|-------------------|---------|----------|------------------------------------------------|
+| `commands`        | List    | Required | The commands to pick from                      |
+| `amount`          | Integer | `1`      | Number of commands to run                      |
+| `command-in-chat` | Boolean | `false`  | Send the commands through the chat             |
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `commands` | List | Required | List of commands to randomly select from |
-| `amount` | Integer | `1` | Number of random commands to execute |
-| `command-in-chat` | Boolean | `false` | If `true`, sends via `player.chat()`; if `false`, dispatches as command |
-
-**Aliases:** `random_player_command`, `random_player_commands`, `random-player-command`, `random-player-commands`
+Aliases: `random_player_command`, `random_player_commands`.
 
 ---
 
@@ -648,12 +562,12 @@ Execute a random selection of commands as the player from a list. The commands a
 <CalloutTitle>zMenu+</CalloutTitle>
 
 <CalloutDescription>
-This action requires [zMenu+](https://minecraft-music-inventory.com/resources/zmenu.music.331).
+This action requires [zMenu+](../../zmenu-plus).
 </CalloutDescription>
 
 </CalloutContainer>
 
-Execute a random selection of console commands from a list. The commands are selected **without replacement** (no duplicates in a single execution). Supports the `%player%` placeholder.
+Run a random selection of console commands, picked **without replacement**.
 
 ```yaml
 - type: random_console_command
@@ -661,32 +575,70 @@ Execute a random selection of console commands from a list. The commands are sel
     - "give %player% diamond 1"
     - "give %player% emerald 1"
     - "give %player% gold_ingot 1"
-    - "give %player% iron_ingot 1"
-  amount: 2    # Execute 2 random commands from the list
+  amount: 2
 ```
 
-**Options:**
+| Option     | Type    | Default  | Description                         |
+|------------|---------|----------|-------------------------------------|
+| `commands` | List    | Required | The console commands to pick from   |
+| `amount`   | Integer | `1`      | Number of commands to run           |
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `commands` | List | Required | List of console commands to randomly select from |
-| `amount` | Integer | `1` | Number of random commands to execute |
-
-**Aliases:** `random_console_command`, `random_console_commands`, `random-console-command`, `random-console-commands`, `random-command`, `random-commands`
+Aliases: `random_console_command`, `random_console_commands`, `random-command`, `random-commands`.
 
 ## Inventory Actions
 
 ### inventory
 
-Open another inventory.
+Open a zMenu inventory.
 
 ```yaml
 - type: inventory
   inventory: "shop"
-  page: 1          # Optional: specific page
-  arguments:       # Optional: pass arguments
-    - "arg1"
+  page: 1
+  arguments:
+    - "weapons"
+  data:
+    target: "%player_name%"
 ```
+
+| Option      | Type    | Default | Description                                                                 |
+|-------------|---------|---------|-----------------------------------------------------------------------------|
+| `inventory` | String  | -       | Name of the inventory (with `enable-inventory-paths`, its path such as `admin/shop`) |
+| `plugin`    | String  | -       | Plugin that owns the inventory, when it is not zMenu                        |
+| `page`      | Integer | `1`     | Page to open (placeholders allowed)                                         |
+| `arguments` | List    | -       | Arguments given to the player, read with `%zmenu_argument_<name>%`          |
+| `data`      | Map     | -       | Values for this opening only, read in the opened menu as `%open_<key>%`     |
+
+Aliases: `inventory`, `inv`.
+
+#### Values for one opening (`data`)
+
+<CalloutContainer type="info">
+
+<CalloutTitle>New in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+The `inventory` and `dialog` actions take a `data` section. Each key is read in the opened menu as `%open_<key>%`: in its title, items and actions (and in a dialog, its canvas, bodies, inputs and buttons).
+</CalloutDescription>
+
+</CalloutContainer>
+
+```yaml
+# In the player list menu
+- type: inventory
+  inventory: "player-profile"
+  data:
+    target: "%player_name%"
+    home: "spawn"
+
+# In player-profile.yml
+name: "<dark_gray>Profile of %open_target%"
+```
+
+- The values are rendered when the action runs (placeholders work in them), then shown **as written**: they are never read as colours, MiniMessage tags or placeholders, so a player name or a home name is safe there.
+- They stay through pages, refreshes and canvas clicks. `back` and `home` give a menu back the values it was opened with.
+- `%zmenu_open_<key>%` reads them for the menu the player has open, from anywhere else (a scoreboard, another plugin).
+- Unlike `arguments`, which are kept for the player in every menu, `data` belongs to this opening only.
 
 ---
 
@@ -698,21 +650,35 @@ Close the current inventory.
 - type: close
 ```
 
+In a dialog or a Bedrock form, `close` closes it.
+
 ---
 
 ### back
 
-Go back to the previous inventory.
+Open the previous inventory again.
 
 ```yaml
 - type: back
 ```
 
+From a dialog or a Bedrock form opened from a menu, `back` returns to that menu.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`close`, `back` and `inventory` now work in dialogs and Bedrock forms. `refresh`, `refresh_slot` and `set_item` do nothing there instead of failing.
+</CalloutDescription>
+
+</CalloutContainer>
+
 ---
 
 ### refresh
 
-Refresh the current button.
+Rebuild the button that ran the action. It does not stop the button's own refresh timer (`update`).
 
 ```yaml
 - type: refresh
@@ -722,116 +688,169 @@ Refresh the current button.
 
 ### refresh-inventory
 
-Refresh the entire inventory (redraw all buttons).
+Rebuild every button of the inventory.
 
-<Tabs items={["refresh-inventory","refresh inventory (Alias)"]}>
-    <Tab value="refresh-inventory">
+```yaml
+- type: refresh-inventory
+```
 
-        ```yaml
-        - type: refresh-inventory
-        ```
+Aliases: `refresh-inventory`, `refresh inventory`, `ri`.
 
-    </Tab>
-    <Tab value="refresh inventory (Alias)">
+---
 
-        ```yaml
-        - type: "refresh inventory"
-        ```
+### refresh_slot
 
-        **Options:**
+Rebuild only the given slots.
 
-        | Option | Type | Required | Description               |
-        |--------|------|----------|---------------------------|
-        | None   | N/A  | N/A      | No additional parameters. |
+```yaml
+- type: refresh_slot
+  slots: [13, 14, 15]
+  in-player-inventory: false
+```
 
-        **Note:** Used to redraw all inventory buttons.
+| Option                | Type    | Default | Description                                              |
+|-----------------------|---------|---------|----------------------------------------------------------|
+| `slots`               | List    | -       | The slots to rebuild                                     |
+| `in-player-inventory` | Boolean | `false` | Rebuild slots of the player inventory instead of the menu |
 
-        Available aliases: `refresh-inventory`, `refresh inventory` and `ri`.
-    </Tab>
-</Tabs>
+Aliases: `refresh_slot`, `refresh-slot`.
+
+---
+
+### reset-pagination
+
+Reset the page of one or more pagination contexts for the player, or of all of them.
+
+```yaml
+# Reset specific contexts
+- type: reset-pagination
+  reset-type: context
+  context-id: "my_list"
+  # context-ids: ["list1", "list2"]
+
+# Reset every context of the player
+- type: reset-pagination
+  reset-type: all
+```
+
+| Option        | Type   | Default   | Description                                                      |
+|---------------|--------|-----------|------------------------------------------------------------------|
+| `reset-type`  | String | `context` | `context` (the IDs below) or `all` (every context)               |
+| `context-id`  | String | -         | One context ID to reset                                          |
+| `context-ids` | List   | -         | Several context IDs to reset (used before `context-id`)          |
+
+With `reset-type: context` and no ID, the action is not loaded.
+
+<CalloutContainer type="warning">
+
+<CalloutDescription>
+The mode is written `reset-type`, not `type`: `type` is already the type of the action.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ## Player Actions
 
 ### teleport
 
-Teleport the player to coordinates.
+Teleport the player.
 
-<Tabs items={["teleport","tp (Alias)"]}>
-    <Tab value="teleport">
+```yaml
+- type: teleport
+  world: "world"
+  x: 0
+  y: 100
+  z: 0
+  yaw: 0
+  pitch: 0
+```
 
-        ```yaml
-        - type: teleport
-          world: "world"
-          x: 0
-          y: 100
-          z: 0
-          yaw: 0       # Optional
-          pitch: 0     # Optional
-        ```
+| Option  | Type   | Default | Description           |
+|---------|--------|---------|-----------------------|
+| `world` | String | `world` | World name            |
+| `x`, `y`, `z` | Number | `0.0` | Coordinates      |
+| `yaw`   | Number | `0.0`   | Horizontal rotation   |
+| `pitch` | Number | `0.0`   | Vertical rotation     |
 
-    </Tab>
-    <Tab value="tp (Alias)">
-
-        ```yaml
-        - type: tp
-          world: "world"
-          x: 0
-          y: 100
-          z: 0
-          yaw: 0       # Optional
-          pitch: 0     # Optional
-        ```
-
-    </Tab>
-</Tabs>
+Aliases: `teleport`, `tp`.
 
 ---
 
 ### connect
 
-Connect the player to another server (BungeeCord/Velocity).
+Send the player to another server of your BungeeCord or Velocity network.
 
 ```yaml
 - type: connect
   server: "lobby"
 ```
 
+| Option   | Type   | Default | Description             |
+|----------|--------|---------|-------------------------|
+| `server` | String | `hub`   | Name of the server      |
+
 ## Data Actions
 
 ### data
 
-Modify player data values.
+Change a stored value: a player value, a server variable or a global variable. See [Player Data](../player-data).
 
 ```yaml
 - type: data
-  action: SET       # SET, ADD, SUBTRACT, MULTIPLY, DIVIDE, REMOVE
+  action: ADD
   key: "coins"
-  value: "100"
-  math: true        # Optional: enable math expressions
+  value: 2.5
+  scope: player
 ```
 
-**Options:**
+| Option    | Type    | Default  | Description                                                                 |
+|-----------|---------|----------|-----------------------------------------------------------------------------|
+| `action`  | String  | `SET`    | `SET`, `ADD`, `SUBTRACT` or `REMOVE`                                        |
+| `key`     | String  | -        | The key of the value                                                        |
+| `value`   | Any     | -        | The value (placeholders allowed). Not needed for `REMOVE`                   |
+| `math`    | Boolean | `false`  | Read `value` as a math expression                                           |
+| `seconds` | Number  | `0`      | The value expires after this many seconds. `0` or negative: never (placeholders allowed) |
+| `scope`   | String  | `player` | `player`, `server` or `global`                                              |
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `action` | String | The operation to perform (see table below) |
-| `key` | String | The player data key to operate on |
-| `value` | String | The value to use (supports placeholders) |
-| `math` | Boolean | Enable math expression evaluation in `value` (default: `false`) |
-| `seconds` | Long | If set, store the value for only this many seconds before it expires |
+| `action`   | Description                                          |
+|------------|------------------------------------------------------|
+| `SET`      | Set the value                                        |
+| `ADD`      | Add to the current value                             |
+| `SUBTRACT` | Subtract from the current value                      |
+| `REMOVE`   | Delete the key                                       |
 
-**Actions:**
+#### Scopes
 
-| Action | Description | Example |
-|--------|-------------|---------|
-| `SET` | Set to specific value | `value: "100"` |
-| `ADD` | Add to current value | `value: "50"` |
-| `SUBTRACT` | Subtract from current | `value: "25"` |
-| `MULTIPLY` | Multiply current value | `value: "2"` |
-| `DIVIDE` | Divide current value | `value: "2"` |
-| `REMOVE` | Remove the key entirely | - |
+<CalloutContainer type="info">
 
-**Math expressions:**
+<CalloutTitle>New in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`scope` stores the value for the player (default), for this server, or for every server using the same database.
+</CalloutDescription>
+
+</CalloutContainer>
+
+| `scope`  | Stored for                                                               | Placeholder                        |
+|----------|--------------------------------------------------------------------------|------------------------------------|
+| `player` | The player who ran the action                                            | `%zmenu_player_value_<key>%`       |
+| `server` | This server (named by `server-id` in `config.yml`)                       | `%zmenu_server_value_<key>%`       |
+| `global` | Every server using the same database                                     | `%zmenu_global_value_<key>%`       |
+
+Server and global variables are also managed with `/zm variables`.
+
+```yaml
+- type: data
+  scope: global
+  action: ADD
+  key: "event_kills"
+  value: 1
+```
+
+#### Numbers and decimals
+
+Numbers are stored as numbers: `ADD` and `SUBTRACT` accept decimals (`2.5`), and a `math` result keeps its decimals. Adding to a value that is not a number replaces it with the amount. A `seconds` larger than 100 years is capped at 100 years.
+
 ```yaml
 - type: data
   action: ADD
@@ -840,193 +859,142 @@ Modify player data values.
   math: true
 ```
 
-**Temporary data (expires after N seconds):**
+**Temporary value (expires after 24 hours):**
+
 ```yaml
 - type: data
   action: SET
   key: "cooldown"
-  value: "1"
-  seconds: 86400   # Expires after 24 hours
+  value: 1
+  seconds: 86400
 ```
 
 ## Economy Actions
 
 ### deposit
 
-Add money to player's balance.
+Add money to the player's balance.
 
-<Tabs items={["deposit","money add (Alias)"]}>
-    <Tab value="deposit">
+```yaml
+- type: deposit
+  currency: VAULT
+  amount: 50
+  reason: "Purchase"
+```
 
-        ```yaml
-        - type: deposit
-          currency: "vault"  # Optional: specify currency plugin
-          #economy:   # When a economy plugin allows multiple currencies, you can specify which one to use.
-          amount: 50
-          reason: "Purchase"  # Optional
-        ```
+| Option     | Type   | Default     | Description                                                                 |
+|------------|--------|-------------|-----------------------------------------------------------------------------|
+| `amount`   | Number | -           | The amount (placeholders allowed)                                           |
+| `currency` | String | `VAULT`     | The economy plugin ([list of currencies](../../../currenciesapi/currencies)) |
+| `economy`  | String | -           | The currency name, for plugins with several currencies                      |
+| `reason`   | String | `no reason` | Reason given to the economy plugin                                          |
 
-    </Tab>
-    <Tab value="money add (Alias)">
-
-        ```yaml
-        - type: "money add"
-          currency: "vault"  # Optional: specify currency plugin
-          #economy:   # When a economy plugin allows multiple currencies, you can specify which one to use.
-          amount: 50
-          reason: "Purchase"  # Optional
-        ```
-
-    </Tab>
-</Tabs>
-
-[See the full list of supported currencies here.](../../../currenciesapi/currencies)
+Aliases: `deposit`, `money add`.
 
 ---
 
 ### withdraw
 
-Remove money from player's balance.
+Remove money from the player's balance. Same options as [`deposit`](#deposit).
 
-<Tabs items={["withdraw","money remove (Alias)"]}>
-    <Tab value="withdraw">
+```yaml
+- type: withdraw
+  currency: VAULT
+  amount: 50
+  reason: "Purchase"
+```
 
-        ```yaml
-        - type: withdraw
-          currency: "vault"  # Optional: specify currency plugin
-          #economy:   # When a economy plugin allows multiple currencies, you can specify which one to use.
-          amount: 50
-          reason: "Purchase"  # Optional
-        ```
+Aliases: `withdraw`, `money remove`.
 
-    </Tab>
-    <Tab value="money remove (Alias)">
-
-        ```yaml
-        - type: "money remove"
-          currency: "vault"  # Optional: specify currency plugin
-          #economy:   # When a economy plugin allows multiple currencies, you can specify which one to use.
-          amount: 50
-          reason: "Purchase"  # Optional
-        ```
-
-    </Tab>
-</Tabs>
-
-[See the full list of supported currencies here.](../../../currenciesapi/currencies)
 ## Book Action
 
 ### book
 
-Open a written book for the player.
+Open a written book.
 
 ```yaml
 - type: book
   author: "Server"
-  title: "&6Welcome Book"
+  title: "<gold>Welcome Book"
   lines:
     1:
-      - "&6Welcome!"
-      - "&7This is page 1"
-      - "of our welcome book."
+      - "<gold>Welcome!"
+      - "<gray>This is page 1"
     2:
-      - "&6Page 2"
-      - "&7More content here."
+      - "<gold>Page 2"
+      - "<gray>More content here."
 ```
+
+| Option   | Type   | Description                                                     |
+|----------|--------|-----------------------------------------------------------------|
+| `title`  | String | Title of the book                                               |
+| `author` | String | Author of the book                                              |
+| `lines`  | Map    | One entry per page, each a list of lines                        |
+
+The book also reads the menu's values (`%page%`...).
 
 ## Dialog Action
 
 ### dialog
 
-Open a dialog popup. Dialogs provide a modern UI experience with forms, confirmations, and interactive buttons.
+Open a dialog. See [Dialogues](../dialogues).
 
 <CalloutContainer type="warning">
 
 <CalloutTitle>Requirements</CalloutTitle>
 
 <CalloutDescription>
-Dialogs require **Paper 1.21.7+** installed on your server.
+Dialogs need **Paper 1.21.7+**. On older servers, the `dialog` type does not exist.
 </CalloutDescription>
 
 </CalloutContainer>
 
-```yaml
-- type: dialog
-  dialog: "confirmation"
-```
-
-**With arguments:**
 ```yaml
 - type: dialog
   dialog: "purchase-confirm"
   arguments:
     - "diamond_sword"
-    - "500"
+  data:
+    price: "500"
 ```
 
-**From external plugin:**
-```yaml
-- type: dialog
-  dialog: "custom-dialog"
-  plugin: "MyPlugin"
-```
+| Option      | Type   | Description                                                            |
+|-------------|--------|------------------------------------------------------------------------|
+| `dialog`    | String | Name of the dialog file (without `.yml`)                               |
+| `plugin`    | String | Plugin that owns the dialog, when it is not zMenu                      |
+| `arguments` | List   | Arguments given to the player                                          |
+| `data`      | Map    | Values for this opening only, read as `%open_<key>%` ([see above](#values-for-one-opening-data)) |
 
-**Options:**
-
-| Option | Type | Description |
-|--------|------|-------------|
-| `dialog` | String | Name of the dialog file (without .yml) |
-| `plugin` | String | Plugin name if using external dialog |
-| `arguments` | List | Arguments to pass to the dialog |
-
-See [Dialogues](../dialogues) for complete dialog configuration documentation.
+Dialog canvases also have their own `canvas-set`, `canvas-toggle`, `canvas-cycle`, `canvas-add`, `canvas-remove` and `canvas-refresh` actions, described in [Dialogues](../dialogues).
 
 ## Bedrock Action
 
 ### bedrock
 
-Open a native Bedrock form for players connected via Geyser/Floodgate.
+Open a Bedrock form for players connected through Geyser/Floodgate. See [Bedrock Forms](../bedrock).
 
 <CalloutContainer type="warning">
 
 <CalloutTitle>Requirements</CalloutTitle>
 
 <CalloutDescription>
-Bedrock forms require **Geyser** or **Floodgate** installed on your server.
+Bedrock forms need **Geyser** or **Floodgate**. Without them, the `bedrock` type does not exist.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ```yaml
 - type: bedrock
-  bedrock: "simple-form"
-```
-
-**With arguments:**
-```yaml
-- type: bedrock
   bedrock: "feedback-form"
   arguments:
     - "arg1"
-    - "arg2"
 ```
 
-**From external plugin:**
-```yaml
-- type: bedrock
-  bedrock: "custom-form"
-  plugin: "MyPlugin"
-```
-
-**Options:**
-
-| Option | Type | Description |
-|--------|------|-------------|
-| `bedrock` | String | Name of the Bedrock form file (without .yml) |
-| `plugin` | String | Plugin name if using external form |
-| `arguments` | List | Arguments to pass to the form |
-
-See [Bedrock Forms](../bedrock) for complete Bedrock form configuration documentation.
+| Option      | Type   | Description                                       |
+|-------------|--------|---------------------------------------------------|
+| `bedrock`   | String | Name of the form file (without `.yml`)            |
+| `plugin`    | String | Plugin that owns the form, when it is not zMenu   |
+| `arguments` | List   | Arguments given to the player                     |
 
 ## Discord Actions
 
@@ -1034,367 +1002,223 @@ See [Bedrock Forms](../bedrock) for complete Bedrock form configuration document
 
 Send a message to a Discord webhook.
 
-<Tabs items={["discord","send discord (Alias)"]}>
-    <Tab value="discord">
+```yaml
+- type: discord
+  webhook: "https://discord.com/api/webhooks/..."
+  message: "%player% made a purchase!"
+  username: "Shop Bot"
+  avatar: "https://example.com/avatar.png"
+  embeds:
+    - title: "New Purchase"
+      description: "%player% bought an item"
+      color: "#00FF00"
+      url: "https://example.com/purchase"
+      footer:
+        text: "Powered by zMenu"
+        icon-url: "https://example.com/icon.png"
+      thumbnail:
+        url: "https://example.com/thumbnail.png"
+      image:
+        url: "https://example.com/image.png"
+      author:
+        name: "zMenu Bot"
+        url: "https://example.com/bot"
+        icon-url: "https://example.com/bot-icon.png"
+      fields:
+        - name: "Item"
+          value: "Diamond Sword"
+          inline: true
+```
 
-        ```yaml
-        - type: discord
-          webhook: "https://discord.com/api/webhooks/..."
-          message: "%player% made a purchase!"
-          username: "Shop Bot"          # Optional
-          avatar: "https://..."         # Optional
-          embeds:
-            - title: "New Purchase"
-              description: "%player% bought an item"
-              color: "#00FF00"
-              url: "https://example.com/purchase"
-              footer:
-              text: "Powered by zMenu"
-              icon-url: "https://example.com/icon.png"
-              thumbnail:
-              url: "https://example.com/thumbnail.png"
-              image:
-              url: "https://example.com/image.png"
-              author:
-              name: "zMenu Bot"
-              url: "https://example.com/bot"
-              icon-url: "https://example.com/bot-icon.png"
-              fields:
-              - name: "Item"
-                value: "Diamond Sword"
-                inline: true
-              - name: "Price"
-                value: "$500"
-                inline: true
-        ```
+| Option     | Type   | Required | Description                          |
+|------------|--------|----------|--------------------------------------|
+| `webhook`  | String | Yes      | The webhook URL                      |
+| `message`  | String | No       | Plain text message                   |
+| `username` | String | No       | Display name of the webhook          |
+| `avatar`   | URL    | No       | Avatar URL of the webhook            |
+| `embeds`   | List   | No       | Discord embeds                       |
 
-    </Tab>
-    <Tab value="send discord (Alias)">
-
-        ```yaml
-        - type: "send discord"
-          webhook: "https://discord.com/api/webhooks/..."
-          message: "%player% made a purchase!"
-          username: "Shop Bot"          # Optional
-          avatar: "https://..."         # Optional
-        ```
-
-        **Options:**
-
-        | Option     | Type   | Required | Description                             |
-        |------------|--------|----------|-----------------------------------------|
-        | `webhook`  | String | Yes      | Webhook URL for the Discord server.     |
-        | `message`  | String | No       | Plain text message to send.             |
-        | `username` | String | No       | Override the webhook's display name.    |
-        | `avatar`   | URL    | No       | Override the webhook's avatar URL.      |
-        | `embeds`   | List   | No       | Discord embed objects.                  |
-
-        Available aliases: `discord`, `send discord`, `discord webhook`, `discordwebhook`.
-
-    </Tab>
-</Tabs>
+Aliases: `discord`, `send discord`, `discord webhook`, `discordwebhook`. Without `webhook`, the action is not loaded.
 
 ---
 
 ### discord_component
 
-Send a Discord message with buttons/components.
+Send a Discord message built with the [components](https://discord.com/developers/docs/components/reference) system.
 
-<Tabs items={["discord_component","Discord Component V2 (Aliases)"]}>
-    <Tab value="discord_component">
+```yaml
+- type: discord_component
+  webhook: "https://discord.com/api/webhooks/..."
+  username: "Shop Bot"
+  avatar-url: "https://example.com/avatar.png"
+  component:
+    - type: 10
+      content: "%player% bought an item"
+```
 
-        ```yaml
-        - type: discord_component
-          webhook: "https://discord.com/api/webhooks/..."
-          component:
-            - title: "New Purchase"
-              description: "%player% bought an item"
-              color: "#00FF00"
-        ```
+| Option       | Type   | Required | Description                                     |
+|--------------|--------|----------|-------------------------------------------------|
+| `webhook`    | String | Yes      | The webhook URL                                 |
+| `component`  | List   | Yes      | The components, written as Discord's JSON in YAML |
+| `username`   | String | No       | Display name of the webhook                     |
+| `avatar-url` | URL    | No       | Avatar URL of the webhook. Alias: `avatar_url`  |
 
-    </Tab>
-    <Tab value="Discord Component V2 (Aliases)">
-
-        ```yaml
-        - type: "discord component"
-          webhook: "https://discord.com/api/webhooks/..."
-          component:
-            - title: "New Purchase"
-              description: "%player% bought an item"
-              color: "#00FF00"
-        ```
-
-        Available aliases: `discord_component`, `discord component`, `discord webhook component`, `discordwebhookcomponent`.
-
-    </Tab>
-</Tabs>
+Aliases: `discord_component`, `discord component`, `discord webhook component`, `discordwebhookcomponent`.
 
 ## Integration Actions
 
-### luckperm-set
+### permission-set
 
-Modify LuckPerms permissions.
+Give or remove a permission with LuckPerms. Requires [LuckPerms](https://luckperms.net/).
 
-<Tabs items={["permission-set","permission set (Alias)","set permission (Alias)","set-permission (Alias)"]}>
-    <Tab value="permission-set">
+```yaml
+- type: permission-set
+  permission: "server.vip"
+  value: true
+  expiration: 30
+  time-unit: DAYS
+```
 
-        ```yaml
-        - type: permission-set
-          permission: "server.vip"
-          value: true         # Grant (true) or revoke (false), default: true
-          expiration: -1      # Seconds until expiry; -1 = permanent
-          time-unit: SECONDS  # Optional: SECONDS, MINUTES, HOURS, DAYS
-        ```
+| Option       | Type    | Default   | Description                                                   |
+|--------------|---------|-----------|---------------------------------------------------------------|
+| `permission` | String  | -         | The permission node                                           |
+| `value`      | Boolean | `true`    | `true` to give, `false` to remove                             |
+| `expiration` | Number  | `-1`      | Duration before the permission expires; `-1` = permanent      |
+| `time-unit`  | String  | `SECONDS` | Unit of `expiration`: `SECONDS`, `MINUTES`, `HOURS`, `DAYS`   |
 
-    </Tab>
-    <Tab value="permission set (Alias)">
-
-        ```yaml
-        - type: "permission set"
-          permission: "server.vip"
-          value: true
-        ```
-
-    </Tab>
-    <Tab value="set permission (Alias)">
-
-        ```yaml
-        - type: "set permission"
-          permission: "server.vip"
-          value: false  # Revoke the permission
-        ```
-
-    </Tab>
-    <Tab value="set-permission (Alias)">
-
-        ```yaml
-        - type: set-permission
-          permission: "server.vip"
-          value: true
-          expiration: 2592000  # 30 days in seconds
-        ```
-
-    </Tab>
-</Tabs>
-
-**Options:**
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `permission` | String | — | The LuckPerms permission node to grant or revoke |
-| `value` | Boolean | `true` | `true` to grant, `false` to revoke |
-| `expiration` | Long | `-1` | Duration before the permission expires; `-1` = permanent |
-| `time-unit` | String | `SECONDS` | Unit for `expiration`: `SECONDS`, `MINUTES`, `HOURS`, `DAYS` |
-
-Available aliases: `permission-set`, `permission set`, `set permission`, `set-permission`.
+Aliases: `permission-set`, `permission set`, `set permission`, `set-permission`.
 
 ---
 
 ### shopkeeper
 
-Interact with Shopkeepers plugin.
+Open a shop of the Shopkeepers plugin. Requires [Shopkeepers](https://www.spigotmc.org/resources/shopkeepers.80756/).
 
 ```yaml
 - type: shopkeeper
   name: "shop_name"
 ```
 
-## Item Actions
+| Option | Type   | Description             |
+|--------|--------|-------------------------|
+| `name` | String | Name of the shopkeeper  |
 
-These actions give or take items directly from the menu or the player's inventory. They are perfect for shops, kits or reward systems.
+## Item Actions
 
 ### set_item
 
-Place an item in one or several slots, either in the menu or in the player's inventory.
+Place an item in one or several slots, of the menu or of the player's inventory.
 
-<Tabs items={["set_item","set-item (Alias)"]}>
-    <Tab value="set_item">
+```yaml
+- type: set_item
+  slots: [13, 14]
+  in-player-inventory: false
+  dupe-protection: true
+  item:
+    material: DIAMOND
+    name: "<aqua>Reward"
+```
 
-        ```yaml
-        - type: set_item
-          slot: 13              # or slots: [13, 14, 15]
-          in-player-inventory: false  # false = menu (default), true = player inventory
-          dupe-protection: true       # default: true
-          item:
-            material: DIAMOND
-            name: "&bReward"
-        ```
+| Option                | Type    | Default | Description                                                   |
+|-----------------------|---------|---------|---------------------------------------------------------------|
+| `slot`                | Integer | -       | The slot (use `slots` for several)                            |
+| `slots`               | List    | -       | The slots                                                     |
+| `in-player-inventory` | Boolean | `false` | Place the item in the player's inventory instead of the menu  |
+| `dupe-protection`     | Boolean | `true`  | Mark the item as a menu item (anti-dupe)                      |
+| `item`                | Item    | -       | The item; it can also be written directly in the action       |
 
-    </Tab>
-    <Tab value="set-item (Alias)">
-
-        ```yaml
-        - type: set-item
-          slot: 13
-          item:
-            material: DIAMOND
-            name: "&bReward"
-        ```
-
-    </Tab>
-</Tabs>
-
-**Options:**
-
-| Option                | Type            | Default | Description                                                        |
-|-----------------------|-----------------|---------|--------------------------------------------------------------------|
-| `slot`                | Integer         | -       | The slot to set (use `slots` for several slots)                    |
-| `slots`               | List            | -       | The list of slots to set                                           |
-| `in-player-inventory` | Boolean         | `false` | Place the item in the player's inventory instead of the menu       |
-| `dupe-protection`     | Boolean         | `true`  | Protect the placed item against duplication                        |
-| `item`                | Item            | -       | The item to place (can also be defined inline at the action level) |
-
-Available aliases: `set_item`, `set-item`.
+Aliases: `set_item`, `set-item`. Without `slot` or `slots`, the action is not loaded.
 
 ---
 
 ### take_item
 
-Remove a number of matching items from the player's inventory.
+Take items from the player's inventory.
 
-<Tabs items={["take_item","take-item (Alias)"]}>
-    <Tab value="take_item">
+```yaml
+- type: take_item
+  amount: "%zmenu_player_value_price%"
+  verification: SIMILAR
+  item:
+    material: DIAMOND
+```
 
-        ```yaml
-        - type: take_item
-          amount: 1
-          verification: SIMILAR  # SIMILAR (default) or MODELID
-          use-cache: false       # default: false
-          item:
-            material: DIAMOND
-        ```
+| Option         | Type    | Default   | Description                                                               |
+|----------------|---------|-----------|---------------------------------------------------------------------------|
+| `amount`       | Number  | `1`       | How many items to take: a number or a placeholder                          |
+| `verification` | String  | `SIMILAR` | How items are matched: `SIMILAR`, `MATERIAL` or `MODELID` (any case)       |
+| `use-cache`    | Boolean | `false`   | Use the cached item when building the item to match                       |
+| `item`         | Item    | -         | The item to match; it can also be written directly in the action          |
 
-    </Tab>
-    <Tab value="take-item (Alias)">
+| `verification` | Matches                                                       |
+|----------------|---------------------------------------------------------------|
+| `SIMILAR`      | Same item (material, name, lore, meta), whatever the amount   |
+| `MATERIAL`     | Same material only                                            |
+| `MODELID`      | Same custom model data as the `model-id` of the item          |
 
-        ```yaml
-        - type: take-item
-          amount: 5
-          item:
-            material: DIAMOND
-        ```
+Aliases: `take_item`, `take-item`.
 
-    </Tab>
-</Tabs>
+<CalloutContainer type="warning">
 
-**Options:**
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
 
-| Option         | Type    | Default   | Description                                                            |
-|----------------|---------|-----------|------------------------------------------------------------------------|
-| `amount`       | Integer | `1`       | Number of items to remove from the player                              |
-| `verification` | String  | `SIMILAR` | How items are matched: `SIMILAR` or `MODELID` (custom model data)      |
-| `use-cache`    | Boolean | `false`   | Use the cached item stack when building the target item                |
-| `item`         | Item    | -         | The item to match and remove (can also be defined inline)              |
+<CalloutDescription>
+`take_item` now takes **nothing** unless the player holds the full amount, and then stops the actions written after it in the same list (the reward does not run). Before, it took what the player had and the reward still ran. Use `debug: true` to see in the console why it failed.
+</CalloutDescription>
 
-Available aliases: `take_item`, `take-item`.
+</CalloutContainer>
+
+```yaml
+actions:
+  - type: take_item
+    amount: 10
+    item:
+      material: DIAMOND
+  - type: console-command # Only runs when the 10 diamonds were taken
+    commands:
+      - "give %player% diamond_block 1"
+```
 
 ---
 
 ### item_give
 
-Give an item directly to the player's inventory. If the inventory is full, leftover items are dropped at the player's location.
+Give an item to the player. When the inventory is full, the rest is dropped at the player's feet.
 
 ```yaml
 - type: item_give
   item:
     material: DIAMOND
-    name: "&bFree Diamond"
+    name: "<aqua>Free Diamond"
     amount: 1
 ```
 
-**Options:**
+| Option | Type | Description        |
+|--------|------|--------------------|
+| `item` | Item | The item to give   |
 
-| Option | Type | Required | Description                                     |
-|--------|------|----------|-------------------------------------------------|
-| `item` | Item | Yes      | The item to give (supports all item configuration options) |
-
-Available aliases: `item_give`, `item-give`.
+Aliases: `item_give`, `item-give`.
 
 ---
 
 ### item_edit
 
-Replace or modify an item at a specific slot in the player's inventory.
+Replace the item of a slot of the player's inventory.
 
 ```yaml
 - type: item_edit
   slot: "5"
   item:
     material: DIAMOND_SWORD
-    name: "&6Upgraded Sword"
+    name: "<gold>Upgraded Sword"
 ```
 
-**Options:**
+| Option | Type   | Description                         |
+|--------|--------|-------------------------------------|
+| `slot` | String | The slot of the player's inventory  |
+| `item` | Item   | The new item                        |
 
-| Option | Type   | Required | Description                               |
-|--------|--------|----------|-------------------------------------------|
-| `slot` | String | Yes      | The inventory slot to edit                |
-| `item` | Item   | Yes      | The replacement item                      |
-
-Available aliases: `item_edit`, `item-edit`.
-
----
-
-### reset-pagination
-
-Reset the pagination state for one or more pagination context IDs, or for all contexts.
-
-```yaml
-# Reset specific context(s)
-- type: reset-pagination
-  type: context
-  context-id: "my_list"        # single context
-  # context-ids: ["list1", "list2"]  # or multiple
-
-# Reset all contexts for this player
-- type: reset-pagination
-  type: all
-```
-
-**Options:**
-
-| Option        | Type   | Default     | Description                                                    |
-|---------------|--------|-------------|----------------------------------------------------------------|
-| `type`        | String | `context`   | Reset mode: `context` (specific IDs) or `all` (every context) |
-| `context-id`  | String | —           | Single pagination context ID to reset (`type: context` only)  |
-| `context-ids` | List   | —           | Multiple pagination context IDs to reset                      |
-
-Available aliases: `reset-pagination`.
-
----
-
-### refresh_slot
-
-Refresh only the given slot(s) without redrawing the whole inventory.
-
-<Tabs items={["refresh_slot","refresh-slot (Alias)"]}>
-    <Tab value="refresh_slot">
-
-        ```yaml
-        - type: refresh_slot
-          slots: [13, 14, 15]
-          in-player-inventory: false  # default: false
-        ```
-
-    </Tab>
-    <Tab value="refresh-slot (Alias)">
-
-        ```yaml
-        - type: refresh-slot
-          slots: [13]
-        ```
-
-    </Tab>
-</Tabs>
-
-**Options:**
-
-| Option                | Type    | Default | Description                                             |
-|-----------------------|---------|---------|---------------------------------------------------------|
-| `slots`               | List    | -       | The list of slots to refresh                            |
-| `in-player-inventory` | Boolean | `false` | Refresh slots in the player's inventory instead of menu |
-
-Available aliases: `refresh_slot`, `refresh-slot`.
+Aliases: `item_edit`, `item-edit`.
 
 ## Complete Examples
 
@@ -1406,20 +1230,18 @@ items:
     slot: 13
     item:
       material: DIAMOND_SWORD
-      name: "&6&lDiamond Sword"
+      name: "<gold><bold>Diamond Sword"
       lore:
-        - "&7Price: &a$500"
+        - "<gray>Price: <green>$500"
     click-requirement:
       purchase:
         requirements:
-          - type: placeholder
-            placeholder: "%vault_eco_balance%"
-            action: SUPERIOR_OR_EQUAL
-            value: 500
+          - type: money
+            amount: 500
             deny:
               - type: message
                 messages:
-                  - "&cYou need $500!"
+                  - "<red>You need $500!"
               - type: sound
                 sound: ENTITY_VILLAGER_NO
         success:
@@ -1430,7 +1252,7 @@ items:
               - "give %player% diamond_sword 1"
           - type: message
             messages:
-              - "&aPurchase successful!"
+              - "<green>Purchase successful!"
           - type: sound
             sound: ENTITY_PLAYER_LEVELUP
           - type: close
@@ -1448,30 +1270,24 @@ items:
       "on":
         item:
           material: LIME_DYE
-          name: "&a&lSetting: ON"
+          name: "<green><bold>Setting: ON"
         actions:
           - type: data
             action: SET
             key: "setting"
             value: "off"
-          - type: message
-            messages:
-              - "&7Setting turned &cOFF"
           - type: sound
             sound: UI_BUTTON_CLICK
           - type: refresh
       "off":
         item:
           material: GRAY_DYE
-          name: "&7&lSetting: OFF"
+          name: "<gray><bold>Setting: OFF"
         actions:
           - type: data
             action: SET
             key: "setting"
             value: "on"
-          - type: message
-            messages:
-              - "&7Setting turned &aON"
           - type: sound
             sound: UI_BUTTON_CLICK
           - type: refresh
@@ -1485,7 +1301,7 @@ items:
     slot: 13
     item:
       material: CHEST
-      name: "&e&lDaily Reward"
+      name: "<yellow><bold>Daily Reward"
     actions:
       - type: console-command
         commands:
@@ -1497,19 +1313,22 @@ items:
         key: "last_reward"
         value: "%zmenu_time_unix_timestamp%"
       - type: title
-        title: "&6&lReward Claimed!"
-        subtitle: "&75 Diamonds + $1000"
+        title: "<gold><bold>Reward Claimed!"
+        subtitle: "<gray>5 Diamonds + $1000"
+        start: 10
+        duration: 60
+        end: 10
       - type: sound
         sound: ENTITY_PLAYER_LEVELUP
       - type: broadcast
         messages:
-          - "&6%player% &7claimed their daily reward!"
+          - "<gold>%sender% <gray>claimed their daily reward!"
       - type: close
 ```
 
 ## Action Order
 
-Actions execute in the order they're listed. If you need to close the inventory after a teleport, put `close` before `teleport`:
+Actions run in the order they are written. To close the inventory before a teleport, put `close` first:
 
 ```yaml
 actions:
@@ -1521,9 +1340,11 @@ actions:
     z: 0
 ```
 
+An action that fails in a way that must stop the rest (such as `take_item` without enough items) stops the actions after it in the same list.
+
 ## Using Actions in Requirements
 
-Actions can also be used in `deny` and `success` blocks of requirements:
+Actions are also used in the `deny` and `success` blocks of [requirements](../requirements):
 
 ```yaml
 click-requirement:
@@ -1534,67 +1355,60 @@ click-requirement:
         deny:
           - type: message
             messages:
-              - "&cYou need VIP!"
+              - "<red>You need VIP!"
     success:
       - type: message
         messages:
-          - "&aAccess granted!"
+          - "<green>Access granted!"
 ```
 
 ## Quick Reference Table
 
-### Common Options (all actions)
-
-| Option | Description |
-|--------|-------------|
-| `delay` | Delay in ticks before execution |
-| `chance` | Percentage chance to execute |
-| `deny-chance-actions` | Fallback actions if chance fails |
-
-### Action Types
-
 | Action | Description |
 |--------|-------------|
-| `message` | Send message to player |
-| `broadcast` | Send message to all, resolved per recipient and filterable |
-| `broadcast_message` | Send message to all, resolved once for the clicking player |
-| `action-bar` | Show action bar |
-| `title` | Show title/subtitle |
-| `broadcast_title` | Show title/subtitle to all players |
-| `toast` | Show achievement toast |
-| `sound` | Play sound |
-| `player-command` | Run command as player |
-| `console-command` | Run command as console |
-| `random-player-command` | Run random command(s) as player (zMenu+) |
-| `random-console-command` | Run random console command(s) (zMenu+) |
-| `inventory` | Open inventory |
-| `close` | Close inventory |
-| `back` | Go back |
-| `refresh` | Refresh the current button's appearance |
-| `teleport` | Teleport player |
-| `connect` | Change server (BungeeCord/Velocity integration) |
-| `data` | Modify player data |
+| `message` | Send a message to the player |
+| `message-to` | Send a message to another player |
+| `broadcast` | Send a message to everyone, resolved per recipient and filterable |
+| `broadcast_message` | Send a message to everyone, resolved once |
+| `actionbar` | Show an action bar |
+| `title` | Show a title and subtitle |
+| `broadcast_title` | Show a title and subtitle to everyone |
+| `change-title` | Change the inventory title (PacketEvents) |
+| `toast` | Show a toast |
+| `sound` | Play a sound |
+| `broadcast_sound` | Play a sound to everyone |
+| `player-command` | Run commands as the player |
+| `player-command-as-op` | Run commands as the player with elevated permissions (disabled by default) |
+| `console-command` | Run commands from the console |
+| `chat` | Make the player send chat messages |
+| `random_player_command` | Run random commands as the player (zMenu+) |
+| `random_console_command` | Run random console commands (zMenu+) |
+| `inventory` | Open an inventory |
+| `close` | Close the inventory, dialog or form |
+| `back` | Open the previous inventory |
+| `refresh` | Rebuild the current button |
+| `refresh-inventory` | Rebuild every button |
+| `refresh_slot` | Rebuild some slots |
+| `reset-pagination` | Reset pagination contexts |
+| `teleport` | Teleport the player |
+| `connect` | Send the player to another server |
+| `data` | Change a player, server or global value |
 | `deposit` | Add money |
 | `withdraw` | Remove money |
-| `broadcast_sound` | Play sound to all players |
-| `message-to` | Send message to specific player |
-| `change-title` | Change the inventory title |
-| `refresh-inventory` | Refresh entire inventory |
 | `book` | Open a written book |
-| `dialog` | Open dialog popup |
-| `discord` | Send a message to Discord |
-| `discord_component` | Send Discord message with buttons |
-| `permission-set` | Modify LuckPerms permissions |
-| `shopkeeper` | Interact with Shopkeepers plugin |
-| `set_item` | Place an item in menu/player slot(s) |
-| `take_item` | Remove matching items from the player |
-| `refresh_slot` | Refresh specific slot(s) only |
-| `item_give` | Give an item to the player's inventory |
-| `item_edit` | Replace item at a specific slot |
-| `reset-pagination` | Reset pagination context(s) for the player |
+| `dialog` | Open a dialog (Paper 1.21.7+) |
+| `bedrock` | Open a Bedrock form (Geyser/Floodgate) |
+| `discord` | Send a Discord webhook message |
+| `discord_component` | Send a Discord components message |
+| `permission-set` | Give or remove a permission (LuckPerms) |
+| `shopkeeper` | Open a Shopkeepers shop |
+| `set_item` | Place an item in slots |
+| `take_item` | Take items from the player |
+| `item_give` | Give an item to the player |
+| `item_edit` | Replace an item of the player's inventory |
 
 ## Next Steps
 
 - Learn about [Player Data](../player-data) for storing values
-- See [Requirements](./button#requirements) for conditional actions
+- See [Requirements](../requirements) for conditional actions
 - Create [Patterns](../patterns) with default actions

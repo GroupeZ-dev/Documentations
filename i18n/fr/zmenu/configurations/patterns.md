@@ -1,369 +1,764 @@
 ---
 title: Patterns
-description: Creer des modeles de boutons reutilisables pour vos inventaires
+description: Boutons réutilisables, modèles de boutons et actions par défaut partagés par vos inventaires
 ---
 
 # Patterns
 
-Les patterns sont des modeles de boutons reutilisables qui peuvent etre appliques a plusieurs inventaires. Ils aident a reduire la duplication et a maintenir la coherence dans vos menus.
+zMenu a trois types de patterns, chacun pour un besoin de réutilisation différent :
+
+| Type | Dossier | Rôle | Utilisé via |
+|---|---|---|---|
+| **Pattern d'inventaire** | `patterns/` | Boutons de décoration / mise en page partagés entre inventaires | `patterns: ["nom"]` dans l'inventaire |
+| **Pattern de bouton** | `patterns/` | Modèle d'un seul bouton, avec des variables | section `pattern:` dans un item |
+| **Pattern d'actions** | `actions_patterns/` | Actions par défaut ajoutées aux boutons d'un inventaire | `action-patterns: ["nom"]` dans l'inventaire |
+
+Les deux premiers sont dans le même dossier et se distinguent par la clé `type` du fichier.
 
 ## Emplacement des fichiers
 
-Les patterns sont stockes dans `plugins/zMenu/patterns/`.
-
-## Structure de base d'un pattern
-
-```yaml
-# patterns/mon_pattern.yml
-name: "mon_pattern"
-size: 54
-
-items:
-  bordure-haut:
-    slots:
-      - 0-8
-    item:
-      material: BLACK_STAINED_GLASS_PANE
-      name: "&8"
-
-  bordure-bas:
-    slots:
-      - 45-53
-    item:
-      material: BLACK_STAINED_GLASS_PANE
-      name: "&8"
+```
+plugins/zMenu/
+├── patterns/               # Patterns d'inventaire et patterns de bouton
+│   ├── my_decoration.yml   # type: INVENTORY (défaut)
+│   └── my_button.yml       # type: BUTTON
+└── actions_patterns/       # Patterns d'actions
+    └── default-actions.yml
 ```
 
-## Utiliser les patterns dans les inventaires
+Les sous-dossiers sont supportés : `patterns/borders/simple.yml` fonctionne. Les patterns d'inventaire et d'actions sont nommés par leur clé `name`, jamais par leur fichier ou leur dossier. Les noms sont lus sans tenir compte de la casse, et `-` et `_` sont équivalents.
 
-Referencez les patterns dans votre fichier d'inventaire :
+---
+
+## Patterns d'inventaire
+
+Un pattern d'inventaire définit un ensemble de boutons (décorations, navigation, etc.) que l'on peut ajouter à n'importe quel inventaire. Voyez-le comme une couche réutilisable.
+
+### Structure
 
 ```yaml
-# inventories/shop.yml
-name: "&6Boutique"
+name: "pattern_example"        # Nom unique utilisé pour référencer ce pattern
+size: 54                       # Taille de l'inventaire (multiple de 9)
+# type: INVENTORY              # Optionnel - INVENTORY est la valeur par défaut
+# enable-multi-page: false     # Placer les boutons par page, comme ceux de l'inventaire
+# matrix:                      # Matrice optionnelle (même syntaxe que les inventaires)
+# settings:                    # Réglages optionnels donnés à chaque inventaire qui utilise le pattern
+
+items:
+  example1:
+    isPermanent: true
+    item:
+      material: IRON_INGOT
+      name: "&fDecoration"
+    slots:
+      - 0
+      - 8
+      - 45
+      - 53
+```
+
+| Clé | Obligatoire | Description |
+|---|---|---|
+| `name` | Oui | Identifiant unique. Les inventaires utilisent ce nom. |
+| `size` | Non | `54` par défaut. Doit être un multiple de 9. |
+| `type` | Non | `INVENTORY` (défaut) ou `BUTTON`. Avec `BUTTON`, le fichier est chargé comme pattern de bouton. |
+| `enable-multi-page` | Non | Alias `enableMultiPage`. `false` (défaut) : chaque bouton du pattern est affiché sur chaque page de l'inventaire. `true` : les boutons du pattern sont placés par page (`page`, cases au-delà de la taille de l'inventaire), comme ceux de l'inventaire. |
+| `matrix` | Non | Matrice optionnelle, même format que dans les inventaires. |
+| `settings` | Non | Réglages donnés à chaque inventaire qui utilise le pattern (voir [settings](#settings)). |
+| `items` | Oui | Les boutons à placer. Même syntaxe que la section `items` d'un inventaire. Un pattern sans `items` n'est pas chargé. |
+
+### Utilisation dans un inventaire
+
+Référencez un ou plusieurs patterns d'inventaire par leur nom dans la liste `patterns` :
+
+```yaml
+name: "&6Shop"
 size: 54
 patterns:
-  - "mon_pattern"
+  - "pattern_example"
+  - "pagination"
 
 items:
-  # Vos items specifiques a l'inventaire...
+  # vos boutons propres à l'inventaire ...
 ```
 
-## Variables de pattern
+Les boutons des patterns sont placés en premier, dans l'ordre de la liste, puis ceux de l'inventaire : sur une même case, le bouton de l'inventaire l'emporte. Un inventaire qui utilise un pattern pas encore chargé l'attend, et se charge dès que le pattern est là.
 
-Les patterns peuvent utiliser des variables qui sont remplacees lors de l'application :
+### Exemple : décoration
 
-### Definir des slots variables
+Fichier `patterns/pattern_example.yml` (fourni avec zMenu) :
 
 ```yaml
-# patterns/template.yml
-name: "template"
+name: "pattern_example"
 size: 54
-
 items:
-  bouton-dynamique:
-    slot: "%slot%"
+  example1:
+    isPermanent: true
     item:
-      material: "%material%"
-      name: "%name%"
-      lore:
-        - "%description%"
+      material: IRON_INGOT
+      name: "&fExample of pattern"
+    slots:
+      - 0
+      - 8
+      - 45
+      - 53
 ```
 
-### Utiliser les variables dans l'inventaire
+Utilisation dans un inventaire :
 
 ```yaml
-# inventories/mon_menu.yml
-patterns:
-  - pattern:
-      file-name: "template"
-      slot: 13
-      material: "DIAMOND"
-      name: "&b&lMon Item"
-      description: "&7Ceci est mon item personnalise"
-```
-
-## Exemples
-
-### Pattern de barre de navigation
-
-```yaml
-# patterns/navigation.yml
-name: "navigation"
+name: "&eExample"
 size: 54
+patterns:
+  - "pattern_example"
 
 items:
-  nav-retour:
-    type: BACK
-    slot: 45
+  # ...
+```
+
+### Exemple : navigation avec pagination
+
+Fichier `patterns/pagination.yml` :
+
+```yaml
+name: "pagination"
+size: 54
+enableMultiPage: true
+items:
+  next:
+    type: NEXT
+    slot: 52
     is-permanent: true
     item:
-      material: ARROW
-      name: "&c&l← Retour"
-    sound: UI_BUTTON_CLICK
+      material: PAPER
+      name: "&fNext Page"
 
-  nav-precedent:
+  previous:
     type: PREVIOUS
-    slot: 48
-    is-permanent: true
-    item:
-      material: ARROW
-      name: "&7Precedent"
-    sound: UI_BUTTON_CLICK
-
-  nav-page:
     slot: 49
     is-permanent: true
     item:
       material: PAPER
-      name: "&e&lPage %page%/%max-page%"
-
-  nav-suivant:
-    type: NEXT
-    slot: 50
-    is-permanent: true
-    item:
-      material: ARROW
-      name: "&7Suivant"
-    sound: UI_BUTTON_CLICK
-
-  nav-fermer:
-    slot: 53
-    is-permanent: true
-    close-inventory: true
-    item:
-      material: BARRIER
-      name: "&c&lFermer"
-    sound: UI_BUTTON_CLICK
+      name: "&fPrevious Page"
 ```
 
-Utilisation :
+Avec `enable-multi-page: true`, les boutons du pattern suivent les pages de l'inventaire.
+
+### settings
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Nouveau en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Un pattern d'inventaire peut avoir une section `settings`, comme un [inventaire](./inventories/inventory#settings).
+</CalloutDescription>
+
+</CalloutContainer>
+
+Chaque inventaire qui utilise le pattern reprend ses réglages ; la section `settings` de l'inventaire lui-même l'emporte. Utilisez-la pour partager des options entre de nombreux menus :
+
 ```yaml
-# inventories/shop.yml
-name: "&6Boutique"
+name: "no_combat_close"
 size: 54
-patterns:
-  - "navigation"
-```
-
-### Pattern de bordure
-
-```yaml
-# patterns/bordure.yml
-name: "bordure"
-size: 54
-
+settings:
+  close-on-damage: false
+  close-on-move: false
 items:
-  bordure:
+  border:
+    is-permanent: true
     slots:
       - 0-8
-      - 9
-      - 17
-      - 18
-      - 26
-      - 27
-      - 35
-      - 36
-      - 44
-      - 45-53
     item:
-      material: GRAY_STAINED_GLASS_PANE
-      name: "&8"
+      material: BLACK_STAINED_GLASS_PANE
+      name: " "
 ```
 
-### Bordure en verre avec variable de couleur
+Les clés sont celles qu'un inventaire peut changer (`close-on-move`, `cooldown-click-milliseconds`, `all-clicks-type`...) ; voir [Réglages](./settings). Une valeur incorrecte ou une clé inconnue empêche le chargement du pattern. Un pattern qui utilise les réglages d'un addon (`settings.myaddon.max-claims`) attend l'addon, comme un inventaire. `/zm settings menu <menu>` affiche `[pattern <nom>]` à côté des valeurs qui viennent d'un pattern.
+
+---
+
+## Patterns de bouton
+
+Un pattern de bouton est un modèle pour **un seul bouton**. L'inventaire qui l'utilise donne des variables (placeholders `%clé%`) qui sont remplacées avant le chargement du bouton. C'est le type de pattern le plus puissant.
+
+### Structure
 
 ```yaml
-# patterns/bordure_coloree.yml
-name: "bordure_coloree"
-size: 54
+name: "pattern_cookies"       # Nom unique
+type: BUTTON                  # Doit être BUTTON
 
+button:                       # Tout ce qui est ici devient la définition du bouton
+  slot: '%slot%'
+  item:
+    material: '%material%'
+    name: "&a%name%"
+    lore:
+      - "&7Click to buy"
+  # click-requirement, actions, view_requirement, else ... vont ici
+```
+
+| Clé | Obligatoire | Description |
+|---|---|---|
+| `name` | Oui | Identifiant unique. |
+| `type` | Oui | Doit être `BUTTON`. Sans cette clé, le fichier est traité comme un pattern d'inventaire et `button:` est ignoré. |
+| `button` | Oui | La définition du bouton. Accepte toutes les propriétés d'un bouton normal (slot, item, actions, click-requirement, view_requirement, else, etc.). |
+| `default-values` | Non | Valeurs de repli des variables (voir [plus bas](#default-values)). |
+| `local-placeholders` | Non | Valeurs supplémentaires définies dans le fichier du pattern (voir [plus bas](#local-placeholders)). |
+
+### Utilisation dans un inventaire
+
+Dans la section `items` d'un inventaire, ajoutez une clé `pattern` au bouton :
+
+```yaml
 items:
-  bordure:
-    slots:
-      - 0-8
-      - 45-53
-    item:
-      material: "%color%_STAINED_GLASS_PANE"
-      name: "&8"
+  grandma:
+    pattern:
+      file-name: "pattern_cookies"   # Le fichier du pattern
+      slot: 20                       # Donné comme %slot%
+      material: CAKE                 # Donné comme %material%
+      name: "Grand Ma"              # Donné comme %name%
+      key: "grandma"                # Donné comme %key%
+      price: 10                      # Donné comme %price%
 ```
 
-Utilisation :
+Chaque clé sous `pattern:` (sauf `file-name`, `plugin-name` et leurs alias) devient une variable. zMenu récupère toutes les clés, puis remplace les placeholders `%clé%` de la section `button` du pattern avant de la charger.
+
+### Remplacement des variables
+
+Toute valeur entourée de `%...%` dans le fichier du pattern est remplacée par la valeur donnée par l'inventaire. Par exemple :
+
+**Fichier du pattern :**
 ```yaml
-patterns:
-  - pattern:
-      file-name: "bordure_coloree"
-      color: "BLUE"
+button:
+  slot: '%slot%'
+  item:
+    material: '%material%'
+    name: "&a%name%"
 ```
 
-### Pattern de recompense
+**Utilisation dans l'inventaire :**
+```yaml
+pattern:
+  file-name: "my_pattern"
+  slot: 13
+  material: DIAMOND
+  name: "Shiny"
+```
+
+**Résultat :** case `13`, matériau `DIAMOND`, nom `&aShiny`.
+
+### Modificateurs de variables
+
+Un modificateur transforme la valeur d'une variable. Écrivez-le après le nom de la variable, avec un point : `%key.upper%`. Les modificateurs s'enchaînent (`%name.lower.capitalize%`) et certains prennent un argument après deux-points (`%price.add:10%`).
+
+| Modificateur | Exemple (`key = hello`) | Résultat |
+|---|---|---|
+| `upper` | `%key.upper%` | `HELLO` |
+| `lower` | `%key.lower%` | `hello` |
+| `capitalize` | `%key.capitalize%` | `Hello` |
+| `add_one` | `%key.add_one%` (key = `5`) | `6` |
+| `remove_one` | `%key.remove_one%` (key = `5`) | `4` |
+| `add:<n>` / `sub:<n>` | `%key.add:10%` (key = `5`) | `15` |
+
+Les modificateurs numériques donnent un texte vide quand la valeur n'est pas un nombre. D'autres modificateurs existent aussi, comme `comma`, `round`, `trim` ou `default:<texte>`.
+
+L'ancienne forme en préfixe fonctionne toujours pour `upper_`, `lower_`, `capitalize_`, `add_one_` et `remove_one_` : si l'inventaire donne `level: 3`, `%remove_one_level%` et `%level.remove_one%` donnent tous deux `2`.
+
+### Clés spéciales
+
+Ces clés ne sont **pas** des variables : elles contrôlent le chargement du pattern.
+
+| Clé | Alias | Description |
+|---|---|---|
+| `file-name` | `fileName`, `file` | Chemin du fichier du pattern dans le dossier `patterns/`, sans `.yml` (`my_template`, `shop/item_template`) |
+| `plugin-name` | `pluginName`, `plugin` | Charge le pattern depuis le dossier `patterns/` d'un autre plugin |
+
+### default-values
+
+Vous pouvez définir des valeurs de repli directement dans le fichier du pattern. Si l'inventaire ne donne pas une variable, la valeur par défaut est utilisée :
 
 ```yaml
-# patterns/bouton_recompense.yml
-name: "bouton_recompense"
-size: 54
+name: "my_template"
+type: BUTTON
 
+default-values:
+  material: STONE
+  name: "Default Name"
+  slot: 0
+
+button:
+  slot: '%slot%'
+  item:
+    material: '%material%'
+    name: "%name%"
+```
+
+Si l'inventaire ne donne que `slot: 5`, le bouton utilisera le matériau `STONE` et le nom `Default Name`.
+
+**Priorité :** les valeurs de l'inventaire passent avant les valeurs par défaut.
+
+### local-placeholders
+
+Des valeurs supplémentaires peuvent être définies dans le fichier du pattern sous `local-placeholders`. Elles sont chargées **en dernier** et remplacent une valeur de même nom donnée par l'inventaire (voir [Ordre de résolution des variables](#ordre-de-résolution-des-variables)) :
+
+```yaml
+name: "my_template"
+type: BUTTON
+
+local-placeholders:
+  prefix: "&7[Shop] "
+
+button:
+  item:
+    name: "%prefix%%name%"
+```
+
+### Variables de type liste
+
+Quand la valeur d'une variable est une liste YAML, zMenu développe chaque entrée sur une ligne séparée, par exemple dans un `lore`. C'est utile pour décrire des récompenses :
+
+**Inventaire :**
+```yaml
 items:
-  recompense:
-    slot: "%slot%"
-    item:
-      material: "%material%"
-      name: "%name%"
-      lore:
-        - "&7Cliquez pour reclamer !"
-        - ""
-        - "&7Recompense : &a%reward_desc%"
-    click-requirement:
+  reward:
+    pattern:
+      fileName: "playtime_reward"
+      rewards:
+        - '&f50$'
+        - '&fx4 Iron Ingots'
+      commands:
+        - 'eco give %player% 50'
+        - 'give %player% iron_ingot 4'
+```
+
+**Fichier du pattern (section lore) :**
+```yaml
+lore:
+  - '&eRewards:'
+  - '%rewards%'
+  - ''
+```
+
+**Résultat :** la ligne `%rewards%` devient deux lignes (`&f50$` et `&fx4 Iron Ingots`), le lore affiche donc :
+```
+&eRewards:
+&f50$
+&fx4 Iron Ingots
+
+```
+
+Le même développement s'applique aux listes `commands` des actions : un placeholder `%commands%` dans la liste `commands` d'une action `console_command` devient plusieurs commandes.
+
+### view-requirement et else au niveau de l'item
+
+Vous pouvez ajouter `view-requirement` et `else` **côté inventaire**, en dehors de la section `button` du pattern. Ils sont chargés à part et appliqués par-dessus le bouton du pattern :
+
+```yaml
+items:
+  my_button:
+    pattern:
+      file-name: "my_template"
+      slot: 10
+      name: "VIP Item"
+    view-requirement:
+      requirements:
+        - type: permission
+          permission: "vip.access"
+    else:
+      item:
+        material: BARRIER
+        name: "&cVIP Only"
+```
+
+Vous réutilisez ainsi le même pattern avec des conditions d'affichage différentes selon l'inventaire, sans modifier le fichier du pattern.
+
+Note : le fichier du pattern peut aussi contenir `view-requirement` et `else` dans sa section `button` ; les deux sources sont supportées.
+
+### Exemple : Cookie Clicker
+
+**Fichier du pattern** `patterns/pattern_cookies.yml` :
+
+```yaml
+name: "pattern_cookies"
+type: BUTTON
+
+button:
+  click-requirement:
+    purchase:
+      clicks:
+        - ALL
       requirements:
         - type: placeholder
-          value: "%zmenu_player_value_%key%_claimed%"
-          action: DIFFERENT
-          target: "true"
-          deny:
-            - type: message
-              messages:
-                - "&cVous avez deja reclame cette recompense !"
+          math: true
+          placeholder: "%zmenu_player_value_cookie%"
+          value: "%price%+(%price%*%zmenu_player_value_%key%%*1.15)"
+          action: SUPERIOR_OR_EQUAL
       success:
         - type: data
-          action: SET
-          key: "%key%_claimed"
-          value: "true"
-        - type: console-command
-          commands:
-            - "%reward_command%"
+          action: SUBTRACT
+          key: 'cookie'
+          value: '%price%+(%price%*%zmenu_player_value_%key%%*1.15)'
+          math: true
+        - type: data
+          action: ADD
+          key: '%key%'
+          value: '1'
+        - type: inventory
+          inventory: 'cookies'
+      deny:
         - type: message
           messages:
-            - "&aRecompense reclamee !"
-        - type: sound
-          sound: ENTITY_PLAYER_LEVELUP
-        - type: refresh
+            - "&cYou don't have enough cookies"
+
+  slot: '%slot%'
+
+  item:
+    material: '%material%'
+    name: "&a%name% #353535(&7%zmenu_player_value_%key%%#353535)"
+    lore:
+      - ""
+      - "&fPrice&8: &b%zmenu_formatted_math_%price%+(%price%*{zmenu_player_value_%key%}*1.15)% cookies"
+      - ""
+      - "&aClick to buy"
 ```
 
-Utilisation :
-```yaml
-patterns:
-  - pattern:
-      file-name: "bouton_recompense"
-      slot: 11
-      material: "DIAMOND"
-      name: "&b&lRecompense Diamant"
-      reward_desc: "5 Diamants"
-      key: "diamond_reward"
-      reward_command: "give %player% diamond 5"
-
-  - pattern:
-      file-name: "bouton_recompense"
-      slot: 13
-      material: "GOLD_INGOT"
-      name: "&6&lRecompense Or"
-      reward_desc: "32 Lingots d'or"
-      key: "gold_reward"
-      reward_command: "give %player% gold_ingot 32"
-
-  - pattern:
-      file-name: "bouton_recompense"
-      slot: 15
-      material: "EMERALD"
-      name: "&a&lRecompense Emeraude"
-      reward_desc: "16 Emeraudes"
-      key: "emerald_reward"
-      reward_command: "give %player% emerald 16"
-```
-
-## Patterns multiples
-
-Appliquez plusieurs patterns a un inventaire :
+**Fichier d'inventaire** `inventories/examples/cookies.yml` :
 
 ```yaml
-name: "&6Mon Menu"
-size: 54
-patterns:
-  - "bordure"
-  - "navigation"
-  - pattern:
-      file-name: "header"
-      title: "Bienvenue !"
+name: "&8Cookies"
+size: 36
+items:
+  cookie:
+    slot: 13
+    item:
+      material: COOKIE
+      name: "#77ff77Cookies#353535: &f%zmenu_player_value_cookie%"
+      lore:
+        - ""
+        - "&fCookie per click&8: &b%zmenu_formatted_math_1+({zmenu_player_value_grandma}*2)+({zmenu_player_value_factory}*5)+({zmenu_player_value_mine}*10)%"
+        - ""
+        - "&7Click on me !"
+    actions:
+      - type: data
+        action: ADD
+        key: 'cookie'
+        value: '1+(%zmenu_player_value_grandma%*2)+(%zmenu_player_value_factory%*5)+(%zmenu_player_value_mine%*10)'
+        math: true
+      - type: refresh
+
+  grandma:
+    pattern:
+      file-name: "pattern_cookies"
+      plugin-name: "zMenu"
+      slot: 20
+      material: CAKE
+      name: "Grand Ma"
+      key: "grandma"
+      price: 10
+
+  factory:
+    pattern:
+      file-name: "pattern_cookies"
+      plugin-name: "zMenu"
+      slot: 22
+      material: WHEAT
+      name: "Factory"
+      key: "factory"
+      price: 20
+
+  mine:
+    pattern:
+      file-name: "pattern_cookies"
+      plugin-name: "zMenu"
+      slot: 24
+      material: IRON_PICKAXE
+      name: "Mine"
+      key: "mine"
+      price: 50
 ```
 
-Les patterns sont appliques dans l'ordre, donc les patterns ulterieurs peuvent remplacer les precedents.
+Le même modèle `pattern_cookies` est utilisé trois fois avec des variables différentes : trois boutons d'amélioration à partir d'un seul pattern.
+
+### Exemple : récompenses de temps de jeu
+
+Cet exemple montre des chaînes de `else` imbriquées et le modificateur `%remove_one_level%`. Le pattern affiche un item différent selon l'état du joueur (déjà récupéré, pas assez de temps de jeu, niveau précédent à récupérer, ou prêt à récupérer).
+
+**Fichier du pattern** `patterns/playtime_reward.yml` (simplifié) :
+
+```yaml
+name: "playtime_reward"
+type: BUTTON
+button:
+  updateOnClick: true
+  page: '%page%'
+  slot: '%slot%'
+
+  # État 1 : déjà récupéré (niveau >= actuel)
+  view-requirement:
+    requirements:
+      - type: placeholder
+        placeholder: "%zmenu_player_value_playtime_level%"
+        value: '%level%'
+        action: SUPERIOR_OR_EQUAL
+  item:
+    url: '%head%'
+    name: '%color%Level %level%'
+    lore:
+      - '%rewards%'          # Variable liste - devient plusieurs lignes
+      - '&cAlready claimed'
+
+  else:
+    # État 2 : pas assez de temps de jeu
+    view-requirement:
+      requirements:
+        - type: placeholder
+          placeholder: "%zmenu_statistic_hours_played%"
+          value: '%hour%'
+          action: LOWER
+    item:
+      url: '%head%'
+      name: '%color%Level %level%'
+      lore:
+        - '%rewards%'
+        - '&cNot enough play time'
+
+    else:
+      # État 3 : il faut d'abord récupérer le niveau précédent
+      view-requirement:
+        requirements:
+          - type: placeholder
+            placeholder: "%zmenu_player_value_playtime_level%"
+            value: '%remove_one_level%'    # niveau moins 1
+            action: LOWER
+      item:
+        url: '%head%'
+        name: '%color%Level %level%'
+        lore:
+          - '%rewards%'
+          - '&cClaim the previous reward first'
+
+      else:
+        # État 4 : prêt à récupérer
+        click-requirement:
+          right_click:
+            clicks:
+              - ALL
+            requirements:
+              - type: placeholder
+                placeholder: "%zmenu_player_value_playtime_level%"
+                value: '%remove_one_level%'
+                action: EQUAL_TO
+              - type: placeholder
+                placeholder: "%zmenu_statistic_hours_played%"
+                value: '%hour%'
+                action: SUPERIOR_OR_EQUAL
+            success:
+              - type: data
+                action: SET
+                key: 'playtime_level'
+                value: '%level%'
+              - type: console_command
+                commands:
+                  - '%commands%'       # Variable liste - devient plusieurs commandes
+              - type: sound
+                sound: ENTITY_PLAYER_LEVELUP
+        item:
+          url: '%head%'
+          name: '%color%Level %level%'
+          lore:
+            - '%rewards%'
+            - '&aClick to claim'
+```
+
+**Utilisation dans l'inventaire** (un bouton montré) :
+
+```yaml
+items:
+  btn-10:
+    pattern:
+      fileName: "playtime_reward"
+      slot: 10
+      level: 1
+      hour: 1
+      color: "#7f7f7f"
+      head: "eyJ0ZXh0dXJlcyI6..."
+      rewards:
+        - '&f50$'
+        - '&fx4 Iron Ingots'
+      commands:
+        - 'eco give %player% 50'
+        - 'give %player% iron_ingot 4'
+```
+
+Points clés :
+- `%remove_one_level%` applique le modificateur `remove_one` à la variable `level` : si `level` vaut `3`, cela donne `2`
+- `%rewards%` est une variable liste : elle devient deux lignes de lore
+- `%commands%` est une variable liste : elle devient deux commandes console
+- La chaîne de `else` imbriqués crée quatre états visuels
+
+---
 
 ## Patterns d'actions
 
-Actions par defaut qui s'appliquent a tous les boutons (sauf s'ils definissent les leurs) :
+Les patterns d'actions ajoutent des actions par défaut aux boutons d'un inventaire. Leurs fichiers sont dans le dossier `plugins/zMenu/actions_patterns/`.
+
+### Structure
 
 ```yaml
-# actions_patterns/default-actions.yml
+name: default-actions
 actions:
   - type: sound
-    sound: UI_BUTTON_CLICK
+    sound: ENTITY_VILLAGER_YES
 
 deny-actions:
   - type: sound
     sound: ENTITY_VILLAGER_NO
 ```
 
-Ces actions s'appliquent automatiquement a :
-- `actions` : Quand un bouton est clique avec succes
-- `deny-actions` : Quand une exigence est refusee
+| Clé | Description |
+|---|---|
+| `name` | Identifiant unique de ce pattern d'actions |
+| `actions` | Ajoutées aux `actions` des boutons et aux actions `success` de leurs click requirements |
+| `deny-actions` | Ajoutées aux actions `deny` des click requirements des boutons |
 
-## Pattern d'un autre plugin
+Une action du pattern n'est ajoutée que si la liste du bouton n'a aucune action du même `type` : un bouton remplace donc une action du pattern en écrivant sa propre action de ce type. Un bouton dont la liste `actions` est vide ne reçoit pas les actions du pattern, sauf s'il définit `stop-on-empty: false`.
 
-Referencez des patterns d'autres plugins :
+### Utilisation dans un inventaire
+
+Référencez les patterns d'actions par leur nom dans la liste `action-patterns` :
 
 ```yaml
-patterns:
-  - pattern:
-      file-name: "nom_pattern"
-      plugin-name: "AutrePlugin"
+name: "&6Shop"
+size: 54
+action-patterns:
+  - "default-actions"
+
+items:
+  # ...
 ```
 
-## Bonnes pratiques
+<CalloutContainer type="warning">
 
-1. **Creez des patterns pour les elements repetes** : Barres de navigation, bordures, boutons communs
-2. **Utilisez des noms descriptifs** : `navigation`, `shop_border`, `reward_template`
-3. **Gardez les patterns cibles** : Un pattern, un objectif
-4. **Utilisez les variables** : Rendez les patterns flexibles et reutilisables
-5. **Documentez les patterns** : Ajoutez des commentaires expliquant les variables necessaires
-6. **Testez individuellement** : Testez les patterns avant de les utiliser en production
+<CalloutDescription>
+Comme `patterns`, la liste `action-patterns` n'accepte que des **chaînes de caractères**. Les objets ne sont pas supportés.
+</CalloutDescription>
 
-## Structure des patterns
+</CalloutContainer>
 
+### Exemple
+
+Fichier `actions_patterns/default-actions.yml` (fourni avec zMenu) :
+
+```yaml
+name: default-actions
+actions:
+  - type: sound
+    sound: ENTITY_VILLAGER_YES
+deny-actions:
+  - type: sound
+    sound: ENTITY_VILLAGER_NO
 ```
-plugins/zMenu/patterns/
-├── navigation.yml      # Barre de navigation
-├── bordures/
-│   ├── simple.yml      # Bordure simple
-│   ├── fancy.yml       # Bordure decoree
-│   └── coloree.yml     # Bordure a couleur variable
-└── boutons/
-    ├── recompense.yml  # Modele de bouton recompense
-    └── toggle.yml      # Modele de bouton bascule
+
+Avec ce pattern, chaque bouton qui a des actions joue `ENTITY_VILLAGER_YES` au clic, et chaque click requirement refusé joue `ENTITY_VILLAGER_NO`, sauf si le bouton a déjà sa propre action `sound` à cet endroit.
+
+---
+
+## Ordre de résolution des variables
+
+Pour les patterns de bouton, les valeurs sont rassemblées dans cet ordre, chaque étape remplaçant une valeur de même nom des étapes précédentes :
+
+1. **Valeurs de l'inventaire** : les clés sous `pattern:` dans le fichier d'inventaire
+2. **default-values** : seulement pour les clés que l'inventaire n'a pas données
+3. **Placeholders globaux** : les valeurs de [`global-placeholders.yml`](./global-placeholders)
+4. **local-placeholders** : les valeurs du fichier du pattern
+
+Donc, de la priorité la plus haute à la plus basse : `local-placeholders`, placeholders globaux, valeurs de l'inventaire, `default-values`. Évitez de donner à une variable de pattern le nom d'un placeholder global.
+
+---
+
+## Patterns d'autres plugins
+
+Pour charger un pattern depuis le dossier `patterns/` d'un autre plugin, utilisez `plugin-name` :
+
+```yaml
+items:
+  my_button:
+    pattern:
+      file-name: "shared_template"
+      plugin-name: "OtherPlugin"
+      slot: 13
 ```
+
+Cela cherche le fichier `plugins/OtherPlugin/patterns/shared_template.yml`.
+
+Alias acceptés : `plugin-name`, `pluginName`, `plugin`.
+
+---
 
 ## Synchronisation depuis l'Inventory Builder
 
-Les patterns de bouton geres dans l'Inventory Builder peuvent etre telecharges au format YAML ou
-appliques directement sur un serveur lie. Le serveur les enregistre dans
-`plugins/<plugin-name>/patterns/<file-name>.yml`, verifie le hash telecharge, puis recharge le pattern a
-chaud.
+Les patterns de bouton gérés, créés dans l'Inventory Builder, peuvent être téléchargés en YAML ou appliqués directement à un serveur lié. Le serveur les écrit dans `plugins/<plugin-name>/patterns/<file-name>.yml`, vérifie le hash téléchargé et recharge le pattern à chaud.
 
-Lorsqu'un inventaire utilise des patterns de bouton geres, la confirmation de synchronisation permet
-aussi d'installer ces dependances avant de telecharger et recharger l'inventaire. Cela evite de recharger
-un inventaire alors qu'un de ses fichiers de pattern est absent ou obsolete.
+Quand un inventaire utilise un ou plusieurs patterns de bouton gérés, la confirmation de synchronisation permet aussi d'installer ces dépendances avant que l'inventaire lui-même soit téléchargé et rechargé. Cela évite de recharger l'inventaire alors qu'un de ses fichiers de pattern manque ou n'est pas à jour.
 
-Seule la derniere revision sauvegardee est synchronisee. Le serveur doit d'abord etre lie au site avec
-les commandes website de zMenu.
+Seules les révisions enregistrées des patterns sont synchronisées. Liez le serveur avec les commandes du site avant d'utiliser cette action dans le builder.
 
-## Recharger les patterns manuellement
+---
+
+## Rechargement
 
 ```
 /zm reload
 ```
 
-Les patterns sont charges au demarrage du plugin et lors du rechargement.
+Tous les patterns (d'inventaire, de bouton et d'actions) sont chargés au démarrage du serveur puis à nouveau avec `/zm reload`. Un fichier de pattern illisible affiche une erreur. Les patterns de bouton sont relus depuis leur fichier à chaque chargement d'un inventaire qui les utilise.
 
-## Prochaines etapes
+---
 
-- Apprenez les [Donnees joueur](./player-data) pour le stockage persistant
-- Voir les [Actions](./buttons/actions) pour les interactions de boutons
-- Configurez les [Commandes personnalisees](./custom-commands) pour ouvrir les inventaires
+## Erreurs fréquentes
+
+### Des objets dans la liste `patterns`
+
+```yaml
+# FAUX - ignoré sans message
+patterns:
+  - pattern:
+      file-name: "my_decoration"
+
+# CORRECT
+patterns:
+  - "my_decoration"
+```
+
+La liste `patterns` n'accepte que des chaînes de caractères. Pour utiliser un pattern de bouton avec des variables, placez la clé `pattern:` dans la section `items`, sur un bouton précis, et non dans la liste `patterns` de premier niveau.
+
+### Oublier `type: BUTTON`
+
+```yaml
+# FAUX - traité comme un pattern d'inventaire, la section "button:" est ignorée
+name: "my_template"
+button:
+  slot: '%slot%'
+  item:
+    material: DIAMOND
+
+# CORRECT
+name: "my_template"
+type: BUTTON
+button:
+  slot: '%slot%'
+  item:
+    material: DIAMOND
+```
+
+Sans `type: BUTTON`, le fichier est chargé comme un pattern d'inventaire. Comme il n'a pas de section `items`, son chargement échoue.
+
+### Confondre patterns d'inventaire et patterns de bouton
+
+- Les **patterns d'inventaire** sont référencés dans la liste `patterns: ["nom"]` de premier niveau. Ils définissent un ensemble de boutons. Ils ne remplacent **pas** de variables.
+- Les **patterns de bouton** sont référencés via `pattern:` dans la définition d'un item. Ils définissent un bouton avec des placeholders `%variable%`.
+
+### Attendre des variables dans un pattern d'inventaire
+
+Les patterns d'inventaire ne remplacent pas de variables. Si vous avez besoin de `%placeholders%`, utilisez un pattern de bouton (`type: BUTTON`).

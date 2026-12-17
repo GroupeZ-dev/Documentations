@@ -5,7 +5,7 @@ description: Bouton qui ouvre un autre inventaire
 
 # Type de bouton INVENTORY
 
-Le type de bouton `INVENTORY` ouvre un autre inventaire lorsqu'il est clique.
+Le type de bouton `INVENTORY` ouvre un autre inventaire au clic. L'inventaire que le joueur quitte est ajouté à son historique : un bouton [BACK](./back) dans le nouvel inventaire le ramène donc, sur la page qu'il a quittée.
 
 ## Utilisation
 
@@ -17,16 +17,16 @@ items:
     inventory: "shop"
     item:
       material: GOLD_INGOT
-      name: "&e&lBoutique"
+      name: "<yellow><bold>Shop"
       lore:
-        - "&7Cliquez pour ouvrir la boutique"
+        - "<gray>Click to open the shop"
 ```
 
-## Proprietes
+## Propriétés
 
 ### inventory
 
-**Requis.** Le nom de l'inventaire a ouvrir.
+**Obligatoire.** Le nom de l'inventaire à ouvrir : son nom de fichier sans `.yml` dans le dossier `inventories/`.
 
 ```yaml
 items:
@@ -36,13 +36,15 @@ items:
     inventory: "my_other_menu"
 ```
 
-Le nom de l'inventaire correspond au nom du fichier (sans `.yml`) dans le dossier `inventories/`.
+Quand `enable-inventory-paths` est activé dans `config.yml`, un inventaire placé dans un sous-dossier est nommé par son chemin : `inventories/admin/shop.yml` s'appelle `admin/shop`.
+
+Si l'inventaire n'existe pas, le menu du joueur se ferme et il reçoit le message « inventaire introuvable ».
 
 ---
 
 ### plugin
 
-Specifie quel plugin utiliser pour ouvrir l'inventaire (pour le support multi-plugins).
+Ouvre un inventaire enregistré par un autre plugin.
 
 ```yaml
 items:
@@ -57,7 +59,7 @@ items:
 
 ### arguments
 
-Passe des arguments a l'inventaire cible.
+Définit des arguments de commande pour le joueur avant l'ouverture de l'inventaire. Chaque entrée s'écrit `nom:valeur` ; l'inventaire cible la lit avec `%zmenu_argument_<nom>%`. Les placeholders sont lus dans la valeur.
 
 ```yaml
 items:
@@ -66,15 +68,17 @@ items:
     slot: 0
     inventory: "category_menu"
     arguments:
-      - "swords"
-      - "%player%"
+      - "category:swords"
+      - "owner:%player%"
 ```
+
+Dans `category_menu`, `%zmenu_argument_category%` donne `swords`.
 
 ---
 
 ### to-page
 
-Ouvre l'inventaire a une page specifique.
+Ouvre l'inventaire à une page donnée (par défaut : `1`). Alias : `toPage`.
 
 ```yaml
 items:
@@ -87,7 +91,7 @@ items:
 
 ## Exemples
 
-### Navigation de menu basique
+### Navigation de base
 
 ```yaml
 items:
@@ -97,12 +101,11 @@ items:
     inventory: "shop"
     item:
       material: GOLD_INGOT
-      name: "&e&lBoutique"
+      name: "<yellow><bold>Shop"
       lore:
-        - "&7Acheter et vendre des objets"
+        - "<gray>Buy and sell items"
         - ""
-        - "&e▸ Cliquez pour ouvrir"
-    sound: UI_BUTTON_CLICK
+        - "<yellow>▸ Click to open"
 
   warps:
     type: INVENTORY
@@ -110,12 +113,11 @@ items:
     inventory: "warps"
     item:
       material: ENDER_PEARL
-      name: "&5&lWarps"
+      name: "<dark_purple><bold>Warps"
       lore:
-        - "&7Teleportez-vous a travers le monde"
+        - "<gray>Teleport around the world"
         - ""
-        - "&e▸ Cliquez pour ouvrir"
-    sound: UI_BUTTON_CLICK
+        - "<yellow>▸ Click to open"
 
   settings:
     type: INVENTORY
@@ -123,53 +125,14 @@ items:
     inventory: "settings"
     item:
       material: COMPARATOR
-      name: "&c&lParametres"
+      name: "<red><bold>Settings"
       lore:
-        - "&7Configurez vos preferences"
+        - "<gray>Configure your preferences"
         - ""
-        - "&e▸ Cliquez pour ouvrir"
-    sound: UI_BUTTON_CLICK
+        - "<yellow>▸ Click to open"
 ```
 
-### Selection de categorie
-
-```yaml
-# Menu principal
-items:
-  swords:
-    type: INVENTORY
-    slot: 10
-    inventory: "shop_swords"
-    item:
-      material: DIAMOND_SWORD
-      name: "&b&lEpees"
-
-  armor:
-    type: INVENTORY
-    slot: 12
-    inventory: "shop_armor"
-    item:
-      material: DIAMOND_CHESTPLATE
-      name: "&9&lArmures"
-
-  tools:
-    type: INVENTORY
-    slot: 14
-    inventory: "shop_tools"
-    item:
-      material: DIAMOND_PICKAXE
-      name: "&a&lOutils"
-
-  food:
-    type: INVENTORY
-    slot: 16
-    inventory: "shop_food"
-    item:
-      material: GOLDEN_APPLE
-      name: "&6&lNourriture"
-```
-
-### Avec des conditions
+### Avec des exigences
 
 ```yaml
 items:
@@ -179,9 +142,9 @@ items:
     inventory: "vip_shop"
     item:
       material: DIAMOND_BLOCK
-      name: "&b&lBoutique VIP"
+      name: "<aqua><bold>VIP Shop"
       lore:
-        - "&7Articles VIP exclusifs"
+        - "<gray>Exclusive VIP items"
     view-requirement:
       requirements:
         - type: permission
@@ -189,12 +152,12 @@ items:
     else:
       item:
         material: COAL_BLOCK
-        name: "&8&lBoutique VIP"
+        name: "<dark_gray><bold>VIP Shop"
         lore:
-          - "&cNecessite le rang VIP"
+          - "<red>Requires VIP rank"
 ```
 
-### Ouverture a une page specifique
+### Ouverture à une page donnée
 
 ```yaml
 items:
@@ -202,10 +165,9 @@ items:
     type: INVENTORY
     slot: 10
     inventory: "items_catalog"
-    to-page: 1
     item:
       material: PAPER
-      name: "&7Page 1"
+      name: "<gray>Page 1"
 
   page_2:
     type: INVENTORY
@@ -214,21 +176,12 @@ items:
     to-page: 2
     item:
       material: PAPER
-      name: "&7Page 2"
-
-  page_3:
-    type: INVENTORY
-    slot: 12
-    inventory: "items_catalog"
-    to-page: 3
-    item:
-      material: PAPER
-      name: "&7Page 3"
+      name: "<gray>Page 2"
 ```
 
-## Alternative : Utiliser les actions
+## Alternative : utiliser les actions
 
-Vous pouvez egalement ouvrir des inventaires en utilisant l'action `inventory` avec un bouton `NONE` :
+L'[action `inventory`](../actions) fait la même chose depuis n'importe quel bouton, et peut aussi transmettre des valeurs au menu ouvert avec `data` :
 
 ```yaml
 items:
@@ -236,30 +189,25 @@ items:
     slot: 13
     item:
       material: GOLD_INGOT
-      name: "&e&lBoutique"
+      name: "<yellow><bold>Shop"
     actions:
       - type: inventory
         inventory: "shop"
 ```
 
-Le type de bouton `INVENTORY` est un raccourci pour ce modele courant.
-
 ## Historique de navigation
 
-Lors de l'utilisation des boutons `INVENTORY`, zMenu maintient un historique de navigation. Cela permet aux boutons [BACK](./back) de retourner au menu precedent.
-
-L'historique est gere automatiquement - vous n'avez rien de special a configurer.
+Chaque joueur a son propre historique. Ouvrir un inventaire avec un bouton `INVENTORY` (ou l'action `inventory`) y ajoute l'inventaire actuel et sa page. [BACK](./back) revient d'un cran, [HOME](./home) revient au premier inventaire. Changer de page avec `NEXT`, `PREVIOUS` ou `JUMP` conserve l'historique.
 
 ## Bonnes pratiques
 
-1. **Utilisez des noms clairs** pour les fichiers d'inventaire afin de les identifier facilement
-2. **Ajoutez un retour visuel** avec des sons lors de l'ouverture des menus
-3. **Utilisez des conditions** pour restreindre l'acces a certains menus
-4. **Fournissez des etats verrouilles** avec `else` pour les menus restreints
-5. **Organisez en dossiers** pour les structures de menu complexes
+1. **Donnez des noms clairs** à vos fichiers d'inventaire
+2. **Ajoutez un retour** avec des sons à l'ouverture des menus
+3. **Utilisez les exigences** pour restreindre l'accès, et `else` pour afficher les menus verrouillés
+4. **Organisez en dossiers** les grandes structures de menus
 
-## Prochaines etapes
+## Prochaines étapes
 
-- Decouvrez les boutons [BACK](./back) pour la navigation
-- Creez des [inventaires multi-pages](./next) avec la pagination
-- Consultez toutes les [proprietes des boutons](../button)
+- Découvrez les boutons [BACK](./back) pour la navigation
+- Créez des inventaires à plusieurs pages avec [NEXT](./next)
+- Voir toutes les [propriétés des boutons](../button)

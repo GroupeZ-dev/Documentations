@@ -6,7 +6,7 @@ description: Complete reference for button configuration in zMenu
 
 # Button Configuration
 
-Buttons are the interactive elements in your inventories. This page documents all available button configuration options.
+Buttons are the interactive elements of your inventories. Every entry under `items:` of an inventory file is a button. This page lists every key a button accepts; the keys specific to one button type are on the [Button Types](./types/none) pages.
 
 ## Basic Structure
 
@@ -16,14 +16,26 @@ items:
     slot: 0
     item:
       material: DIAMOND
-      name: "&bMy Button"
+      name: "<aqua>My Button"
     actions:
       - type: message
         messages:
-          - "&aYou clicked the button!"
+          - "<green>You clicked the button!"
 ```
 
-## Configuration Options
+The name of the button (`my-button`) is free. It is used in error messages and by some actions (`refresh-slot`, patterns…).
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Text format</CalloutTitle>
+
+<CalloutDescription>
+Every text of a button (item name and lore, `messages`…) is read as [MiniMessage](https://docs.advntr.dev/minimessage/format.html). Legacy `&` colour codes are still read, so older files keep working.
+</CalloutDescription>
+
+</CalloutContainer>
+
+## Position
 
 ### slot
 
@@ -37,38 +49,86 @@ items:
 
 <img src="/img/slots.png" alt="Description" className="centered-image" />
 
+You can also write the page and the slot together, as `page-slot`:
+
+```yaml
+items:
+  page-two-button:
+    slot: "2-13"   # page 2, slot 13
+```
+
 ---
 
 ### slots
 
-Use multiple slots for the same button.
+Use several slots for the same button. Each entry is a slot or a range of slots.
 
 ```yaml
 items:
   border:
     slots:
-      - 0
-      - 1
-      - 2
-      - 8
+      - 0-8      # Slots 0 through 8
+      - 45-53    # Slots 45 through 53
+      - 17
     item:
       material: BLACK_STAINED_GLASS_PANE
 ```
 
-**Range Syntax:**
-```yaml
-items:
-  row:
-    slots:
-      - 0-8      # Slots 0 through 8
-      - 45-53    # Slots 45 through 53
-```
+When the inventory has a `matrix`, a button whose name starts with a character of the matrix takes the slots of that character. See [Inventory Configuration](../inventories/inventory#matrix).
 
 ---
 
+### page
+
+The page the button is shown on (default: `1`). A menu has as many pages as its highest button page, or as many as its pagination buttons need.
+
+```yaml
+items:
+  page2-only:
+    slot: 0
+    page: 2
+    item:
+      material: DIAMOND
+      name: "<aqua>Page 2 Item"
+```
+
+`slots` are placed on the page given by `page` too.
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>No page ranges</CalloutTitle>
+
+<CalloutDescription>
+`page` takes a single number. To show a button on every page, use `is-permanent: true`.
+</CalloutDescription>
+
+</CalloutContainer>
+
+---
+
+### is-permanent
+
+Show the button on every page of the inventory. Alias: `isPermanent`.
+
+```yaml
+items:
+  navigation:
+    slot: 49
+    is-permanent: true
+    item:
+      material: COMPASS
+      name: "<gray>Navigation"
+```
+
+`NEXT`, `PREVIOUS`, `pagination_next` and `pagination_previous` buttons are permanent by default.
+
+---
+
+## Type and appearance
+
 ### type
 
-The button type determines special behavior. Default is `NONE`.
+The button type gives the button a built-in behaviour. The default is `NONE`. Type names are not case sensitive, and `-` and `_` are the same (`ITEM_DRAG`, `item_drag` and `item-drag` all work).
 
 ```yaml
 items:
@@ -77,34 +137,36 @@ items:
     type: BACK
     item:
       material: ARROW
-      name: "&c&lBack"
+      name: "<red><bold>Back"
 ```
 
-**Available Types:**
+**Available types:**
 
-| Type                 | Description                                            |
-|----------------------|--------------------------------------------------------|
-| `NONE`               | Default button with no special behavior                |
-| `INVENTORY`          | Opens another inventory                                |
-| `BACK`               | Returns to the previous inventory                      |
-| `HOME`               | Returns to the first inventory in history              |
-| `NEXT`               | Goes to the next page                                  |
-| `PREVIOUS`           | Goes to the previous page                              |
-| `JUMP`               | Jumps to a specific page                               |
-| `MAIN_MENU`          | Opens the main menu                                    |
-| `SWITCH`             | Displays different items based on conditions           |
-| `ITEM_DRAG`          | Drag-and-drop slot with item rule validation           |
-| `PAGINATION`         | Display paginated content (zMenu+ only)                |
-| `DYNAMIC_PAGINATION` | Dynamic pagination with variable content (zMenu+ only) |
-| `INPUT`              | Input button for player input (zMenu+ only)            |
+| Type                  | Description                                                    |
+|-----------------------|----------------------------------------------------------------|
+| `NONE`                | Default button, runs its actions (aliases `NONE_SLOT`, `PERFORM_COMMAND`) |
+| `INVENTORY`           | Opens another inventory                                        |
+| `BACK`                | Returns to the previous inventory, on the page the player left |
+| `HOME`                | Returns to the first inventory of the player's history         |
+| `MAINMENU`            | Opens the main menu set in `config.yml`                        |
+| `NEXT`                | Goes to the next page                                          |
+| `PREVIOUS`            | Goes to the previous page                                      |
+| `JUMP`                | Goes to a given page                                           |
+| `SWITCH`              | Shows a different button depending on a placeholder            |
+| `ITEM_DRAG`           | A slot where the player can put an item                        |
+| `PAGINATION_NEXT`     | Next page of one pagination of the menu                        |
+| `PAGINATION_PREVIOUS` | Previous page of one pagination of the menu                    |
+| `PAGINATION`          | Paginated list of elements (zMenu+)                            |
+| `DYNAMIC_PAGINATION`  | Paginated range of numbers (zMenu+)                            |
+| `INPUT`               | Asks the player to type a value in the chat (zMenu+)          |
 
-See [Button Types](./types/none) for detailed documentation on each type.
+See [Button Types](./types/none) for each type. Plugins can add their own types.
 
 ---
 
 ### item
 
-The visual appearance of the button. See [Item Configuration](../items/item) for all options.
+The item shown by the button. See [Item Configuration](../items/item) for all options.
 
 ```yaml
 items:
@@ -112,16 +174,53 @@ items:
     slot: 0
     item:
       material: DIAMOND
-      name: "&b&lDiamond"
+      name: "<aqua><bold>Diamond"
       lore:
-        - "&7A shiny diamond"
+        - "<gray>A shiny diamond"
 ```
 
 ---
 
+### player-head
+
+Show the head of a player. The value is read for the player who sees the menu, so `%player%` shows their own head. The item becomes a `PLAYER_HEAD` automatically. Aliases: `playerHead`, and `item.player-head` inside the item.
+
+```yaml
+items:
+  profile:
+    slot: 0
+    player-head: "%player%"
+    item:
+      name: "<green><bold>%player%"
+```
+
+The head texture is loaded in the background and set on the item once it is found.
+
+---
+
+### use-cache
+
+Keep the built item of the button and reuse it, instead of building it again each time the menu opens (default: `true`). Alias: `useCache`.
+
+Only items that are the same for every player are kept (no placeholders in their material, name, lore or components), and only when `enable-cache-item-stack` is on in `config.yml`. Set `use-cache: false` on a button whose item must always be built again.
+
+```yaml
+items:
+  cached-button:
+    slot: 0
+    use-cache: true
+    item:
+      material: DIAMOND
+      name: "<aqua>Cached Item"
+```
+
+---
+
+## Click behaviour
+
 ### actions
 
-Actions executed when the button is clicked.
+Actions run when the button is clicked, after its click requirements passed.
 
 ```yaml
 items:
@@ -132,18 +231,105 @@ items:
     actions:
       - type: message
         messages:
-          - "&aYou clicked!"
+          - "<green>You clicked!"
       - type: sound
         sound: UI_BUTTON_CLICK
 ```
 
-See [Actions](./actions) for all available action types.
+See [Actions](./actions) for every action type.
+
+---
+
+### stop-on-empty
+
+The inventory can give default actions to all its buttons with `action-patterns` (see [Inventory Configuration](../inventories/inventory#action-patterns)). `stop-on-empty` decides what a button without `actions` gets:
+
+- `true` (default): a button with no `actions` gets no default action.
+- `false`: a button with no `actions` gets the actions of the inventory's action patterns.
+
+A button with `actions` always gets the default actions whose type it does not already use.
+
+```yaml
+items:
+  decoration:
+    slot: 0
+    stop-on-empty: false
+    item:
+      material: GRAY_STAINED_GLASS_PANE
+```
+
+---
+
+### messages
+
+Send messages to the player on each click (shorthand for a `message` action). They are MiniMessage, with the menu's placeholders and PlaceholderAPI.
+
+```yaml
+items:
+  button:
+    slot: 0
+    messages:
+      - "<green>Hello!"
+      - "<gray>Welcome to the server, %player%."
+    item:
+      material: BOOK
+```
+
+<CalloutContainer type="info">
+
+<CalloutDescription>
+`messages`, `sound` and `datas` run on every click of the button, before the click requirements are checked. Use [actions](./actions) inside a `click-requirement` `success` list for things that must only happen when the click is accepted.
+</CalloutDescription>
+
+</CalloutContainer>
+
+---
+
+### open-link
+
+Make part of the button's `messages` clickable. In each message that contains the `replace` text, that text is replaced by the clickable `message`, which opens `link` and shows `hover` when the mouse is over it.
+
+```yaml
+items:
+  discord:
+    slot: 0
+    messages:
+      - "<gray>Join our Discord: %discord%"
+    open-link:
+      link: "https://discord.gg/myserver"
+      replace: "%discord%"
+      message: "<blue><underlined>click here"
+      hover:
+        - "<gray>Open the Discord invite"
+    item:
+      material: PLAYER_HEAD
+      name: "<blue><bold>Discord"
+```
+
+| Key       | Description                                               |
+|-----------|-----------------------------------------------------------|
+| `link`    | The URL to open                                           |
+| `replace` | The text of the messages to replace by the clickable text |
+| `message` | The clickable text (MiniMessage)                          |
+| `hover`   | The lines shown when hovering the clickable text          |
+
+All four keys are needed. Alias: `openLink`.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+The clickable text and its hover are built with Adventure and read MiniMessage and colour codes like any message (before, only `&` codes). You can also write the link directly in a message with the MiniMessage `click` tag: `<click:open_url:'https://discord.gg/myserver'>click here</click>`.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ---
 
 ### sound
 
-Play a sound when the button is clicked (shorthand).
+Play a sound on each click (shorthand for a `sound` action).
 
 ```yaml
 items:
@@ -159,43 +345,16 @@ items:
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `sound` | String | — | XSound name (e.g. `UI_BUTTON_CLICK`, `ENTITY_PLAYER_LEVELUP`) |
-| `sound-category` | String | `MASTER` | Sound channel: `MASTER`, `MUSIC`, `RECORD`, `WEATHER`, `BLOCK`, `HOSTILE`, `NEUTRAL`, `PLAYER`, `AMBIENT`, `VOICE` |
+| `sound` | String | — | XSound name (e.g. `UI_BUTTON_CLICK`, `ENTITY_PLAYER_LEVELUP`), or the key of a custom sound of a resource pack |
+| `sound-category` | String | `MASTER` | Sound category: `MASTER`, `MUSIC`, `RECORDS`, `WEATHER`, `BLOCKS`, `HOSTILE`, `NEUTRAL`, `PLAYERS`, `AMBIENT`, `VOICE`. Alias: `category` |
 | `pitch` | Float | `1.0` | Playback pitch (0.5 = lower, 2.0 = higher) |
-| `volume` | Float | `1.0` | Playback volume (0.0 = silent, 1.0 = full) |
-
-For more control, use the sound action instead:
-
-```yaml
-actions:
-  - type: sound
-    sound: UI_BUTTON_CLICK
-    pitch: 1.5
-    volume: 0.5
-```
-
----
-
-### messages
-
-Send messages when clicked (shorthand).
-
-```yaml
-items:
-  button:
-    slot: 0
-    messages:
-      - "&aHello!"
-      - "&7Welcome to the server."
-    item:
-      material: BOOK
-```
+| `volume` | Float | `1.0` | Playback volume |
 
 ---
 
 ### close-inventory
 
-Close the inventory when the button is clicked.
+Close the inventory when the button is clicked. Alias: `closeInventory`.
 
 ```yaml
 items:
@@ -204,46 +363,90 @@ items:
     close-inventory: true
     item:
       material: BARRIER
-      name: "&c&lClose"
+      name: "<red><bold>Close"
 ```
 
 ---
 
-### refresh-on-click
+### datas
 
-Refresh the entire inventory after clicking.
+Change player data on each click, like the [`data` action](./actions). `datas` is a section: each entry has its own name.
 
 ```yaml
 items:
-  refresh:
+  counter:
     slot: 0
-    refresh-on-click: true
+    datas:
+      clicks:
+        key: "clicks"
+        type: ADD
+        value: 1
     item:
-      material: COMPASS
-      name: "&e&lRefresh"
+      material: PAPER
+      name: "<yellow>Clicks: %zmenu_player_value_clicks%"
 ```
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `key` | String | — | The data key to change |
+| `type` | String | `SET` | `SET`, `REMOVE`, `ADD` or `SUBTRACT` |
+| `value` | Any | `true` | The value to apply (placeholders are read) |
+| `math` | Boolean | `false` | Evaluate the value as a math expression first |
+| `seconds` | Long | `0` | If above 0, the value expires after this many seconds |
+| `scope` | String | `player` | `player`, `server` or `global`. See [Player Data](../player-data) |
+
+<CalloutContainer type="warning">
+
+<CalloutDescription>
+In `datas` the operation is written `type`. In the `data` action it is written `action`.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ---
 
-### update-on-click
+### Click types
 
-Update only this button after clicking.
+zMenu only runs a button for the click types listed in `all-clicks-type`, or for a click type a `click-requirement` of that button names. The default list is `MIDDLE`, `RIGHT`, `LEFT`, `SHIFT_RIGHT`, `SHIFT_LEFT`. This is set in `config.yml` and can be changed for one menu in the `settings` section of its file (or of one of its patterns):
 
 ```yaml
+# inventories/shop.yml
+name: "<gold>Shop"
+size: 54
+settings:
+  all-clicks-type:
+    - LEFT
+    - RIGHT
+  disable-double-click-event: true
 items:
-  toggle:
-    slot: 0
-    update-on-click: true
-    item:
-      material: LEVER
-      name: "&e&lToggle"
+  # ...
 ```
 
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `all-clicks-type` | `MIDDLE`, `RIGHT`, `LEFT`, `SHIFT_RIGHT`, `SHIFT_LEFT` | The clicks that run buttons, and what `ALL` means in a click requirement |
+| `enforce-click-types` | `true` | When `false`, every click type runs buttons. Keep it on: other clicks (drop key, number keys) would skip the requirements scoped to normal clicks |
+| `disable-double-click-event` | `true` | Ignore double clicks. With `false`, a double click runs the button's actions |
+
+The click types are the Bukkit ones: `LEFT`, `SHIFT_LEFT`, `RIGHT`, `SHIFT_RIGHT`, `MIDDLE`, `NUMBER_KEY`, `DOUBLE_CLICK`, `DROP`, `CONTROL_DROP`, `SWAP_OFFHAND`… To give a button different actions per click, use one `click-requirement` group per click type (see [click-requirement](#click-requirement)).
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`all-clicks-type` can be set per menu in its `settings` section. A double click is now cancelled instead of reaching the window, and `disable-double-click-event: false` really lets double clicks run a button.
+</CalloutDescription>
+
+</CalloutContainer>
+
 ---
+
+## Refreshing
 
 ### update
 
-Enable automatic updates for this button (refreshes placeholders and dynamic content).
+Rebuild the button's name and lore regularly, to follow its placeholders. The interval is the `update-interval` of the inventory (see [Inventory Configuration](../inventories/inventory#update-interval)).
 
 ```yaml
 items:
@@ -252,90 +455,196 @@ items:
     update: true
     item:
       material: PAPER
-      name: "&e&lBalance: &a$%vault_eco_balance%"
+      name: "<yellow><bold>Balance: <green>$%vault_eco_balance%"
 ```
+
+The item is only sent again when its name or lore changed. A refreshed item is the player's own copy: it never changes the cached item other players see (`use-cache`), and a button in the player inventory is refreshed in its own slot.
 
 ---
 
 ### update-master-button
 
-Update the master button when this button is updated. Useful for SWITCH buttons.
+With `update: true`, rebuild the whole button on each update instead of only its name and lore, starting from its top button (the button whose `else` this is). Use it when the update can change which button is shown, for example when a `view-requirement` can start or stop passing. Alias: `updateMasterButton`.
 
 ```yaml
 items:
-  child-button:
+  daily-reward:
     slot: 0
+    update: true
     update-master-button: true
+    view-requirement:
+      requirements:
+        - type: placeholder
+          placeholder: "%zmenu_player_value_reward_ready%"
+          action: EQUALS_STRING
+          value: "true"
     item:
-      material: DIAMOND
+      material: CHEST
+      name: "<green>Reward ready!"
+    else:
+      item:
+        material: BARRIER
+        name: "<red>Come back later"
+```
+
+The `else` gets `update` and `update-master-button` from its parent, so the button switches back when the requirement passes again.
+
+---
+
+### refresh-on-click
+
+Rebuild the button (from its top button) right after it is clicked. Alias: `refreshOnClick`.
+
+```yaml
+items:
+  toggle:
+    slot: 0
+    refresh-on-click: true
+    item:
+      material: LEVER
+      name: "<yellow>Notifications: %zmenu_player_value_notifications%"
+    actions:
+      - type: data
+        action: SET
+        key: notifications
+        value: "true"
 ```
 
 ---
 
-### use-cache
+### update-on-click
 
-Enable caching for this button to improve performance.
-
-```yaml
-items:
-  cached-button:
-    slot: 0
-    use-cache: true
-    item:
-      material: DIAMOND
-      name: "&bCached Item"
-```
-
-When enabled, the button's item will be cached and reused instead of being rebuilt each time.
-
----
-
-### is-permanent
-
-Display this button on all pages of a paginated inventory.
+Rebuild this button after **any** button of the menu is clicked. Use it on a button that shows something other buttons change (a total, a counter…). Alias: `updateOnClick`.
 
 ```yaml
 items:
-  navigation:
-    slot: 49
-    is-permanent: true
+  total:
+    slot: 4
+    update-on-click: true
     item:
-      material: ARROW
-      name: "&7Navigation"
+      material: GOLD_INGOT
+      name: "<gold>Total: %zmenu_player_value_total%"
 ```
 
 ---
 
-### page
+### refresh-on-drag
 
-Display button only on a specific page.
+Rebuild this button when a player puts an item in, or takes it out of, an [`ITEM_DRAG`](./types/item-drag) button of the menu. Alias: `refreshOnDrag`.
 
 ```yaml
 items:
-  page1-only:
+  repair:
+    slot: 14
+    refresh-on-drag: true
+    item:
+      material: ANVIL
+      name: "<gray>Durability: %zmenu_item_inventory:22_max_dura%"
+```
+
+---
+
+### refresh-requirements
+
+Refresh the button on a timer, only when conditions pass. Alias: `refresh_requirements`.
+
+```yaml
+items:
+  dynamic-button:
     slot: 0
-    page: 1
+    refresh-requirements:
+      # When these fail, the button is not refreshed at all
+      enable-requirements:
+        - type: permission
+          permission: "vip.access"
+      # When these pass, the button is refreshed
+      requirements:
+        - type: placeholder
+          placeholder: "%player_level%"
+          action: SUPERIOR_OR_EQUAL
+          value: 5
+      update-interval: 500
+      refresh-name: true
+      refresh-lore: true
     item:
       material: DIAMOND
-      name: "&bPage 1 Item"
+      name: "<green>Level %player_level%"
 ```
 
-**Range format:**
+| Key | Aliases | Type | Default | Description |
+|-----|---------|------|---------|-------------|
+| `requirements` | `requirement` | List | — | Conditions that must pass for the button to be refreshed |
+| `enable-requirements` | `enable_requirements` | List | — | Conditions checked when the button is shown: if they fail, no refresh timer is started |
+| `update-interval` | `updateInterval` | Integer | `500` | Interval in milliseconds |
+| `refresh-name` | `refreshName` | Boolean | `false` | Refresh the item name |
+| `refresh-lore` | `refreshLore` | Boolean | `false` | Refresh the lore |
+| `refresh-button` | `refreshButton` | Boolean | `false` | Rebuild the whole button |
+| `task` | — | Boolean | `false` | Read but has no effect |
+
+---
+
+### open-async
+
+When at least one button of a menu has `open-async: true`, the items of that menu are built in the background when it opens, then written and shown on the player's thread. Use it for menus whose items are slow to build (many placeholders from slow plugins). Alias: `openAsync`.
+
 ```yaml
 items:
-  pages-1-to-3:
+  leaderboard:
     slot: 0
-    page: 1-3
+    open-async: true
     item:
-      material: EMERALD
-      name: "&aPages 1-3"
+      material: PLAYER_HEAD
+      name: "<gold>Top: %some_slow_placeholder%"
 ```
+
+If the build fails or the player closes the menu meanwhile, the opening is undone and the player keeps their inventory.
+
+---
+
+## Visibility
+
+### view-requirement
+
+The button is only shown when the requirements pass. Alias: `view_requirement`.
+
+<Tabs items={["view-requirement","view_requirement (Alias)"]}>
+    <Tab value="view-requirement">
+        ```yaml
+        items:
+          vip-only:
+            slot: 0
+            view-requirement:
+              requirements:
+                - type: permission
+                  permission: "server.vip"
+            item:
+              material: DIAMOND
+              name: "<aqua><bold>VIP Item"
+        ```
+    </Tab>
+    <Tab value="view_requirement (Alias)">
+        ```yaml
+        items:
+          vip-only:
+            slot: 0
+            view_requirement:
+              requirements:
+                - type: permission
+                  permission: "server.vip"
+            item:
+              material: DIAMOND
+              name: "<aqua><bold>VIP Item"
+        ```
+    </Tab>
+</Tabs>
+
+When the requirements fail, the `else` button is shown, or nothing.
 
 ---
 
 ### else
 
-Define an alternative button when a view requirement isn't met.
+The button shown instead when this button cannot be seen (its `view-requirement`, `permission`, `or-permission` or `placeholder` fails, or the type hides it, like a `NEXT` button on the last page). It takes every button key, and uses the slot, page, `is-permanent`, `use-cache`, `update`, `update-master-button` and `update-on-click` of its parent when it does not set them.
 
 ```yaml
 items:
@@ -347,53 +656,22 @@ items:
           permission: "vip.access"
     item:
       material: DIAMOND_BLOCK
-      name: "&b&lVIP Content"
+      name: "<aqua><bold>VIP Content"
     else:
       item:
         material: COAL_BLOCK
-        name: "&7&lLocked"
+        name: "<gray><bold>Locked"
         lore:
-          - "&cRequires VIP rank"
+          - "<red>Requires VIP rank"
 ```
 
----
-
-### open-link
-
-<CalloutContainer type="warning">
-
-<CalloutTitle>Deprecated</CalloutTitle>
-
-<CalloutDescription>
-This configuration is deprecated. Use MiniMessage format to open links instead:
-```yaml
-item:
-  name: "<click:open_url:'https://discord.gg/myserver'>&9&lClick to join Discord</click>"
-```
-</CalloutDescription>
-
-</CalloutContainer>
-
-Open a URL or prompt the player to join a Discord server.
-
-```yaml
-items:
-  discord:
-    slot: 0
-    open-link: "https://discord.gg/myserver"
-    item:
-      material: PLAYER_HEAD
-      url: "discord_head_texture"
-      name: "&9&lDiscord"
-      lore:
-        - "&7Click to join our Discord!"
-```
+An `else` can have its own `else`.
 
 ---
 
 ### permission
 
-Require a permission to see the button. If the player doesn't have the permission, the button will be hidden.
+The player needs the permission to see the button. A list means every permission is needed. Alias: `permissions`. A permission starting with `!` means the player must not have it.
 
 ```yaml
 items:
@@ -402,33 +680,27 @@ items:
     permission: "server.admin"
     item:
       material: COMMAND_BLOCK
-      name: "&c&lAdmin Panel"
-```
+      name: "<red><bold>Admin Panel"
 
-You can also use a list of permissions (all required):
-
-```yaml
-items:
   special-button:
-    slot: 0
+    slot: 1
     permission:
       - "server.vip"
       - "server.premium"
     item:
       material: DIAMOND_BLOCK
-      name: "&b&lVIP Premium"
+      name: "<aqua><bold>VIP Premium"
 ```
 
 ---
 
 ### or-permission
 
-Require at least one of the listed permissions to see the button.
+The player needs at least one of the permissions to see the button.
 
-<Tabs items={["or-permission","orPermissions (Aliase)","or-permissions (Aliase)"]}>
+<Tabs items={["or-permission","orPermissions (Alias)","or-permissions (Alias)"]}>
     <Tab value="or-permission">
         ```yaml
-        # YAML example for or-permission
         items:
           staff-button:
             slot: 0
@@ -438,12 +710,11 @@ Require at least one of the listed permissions to see the button.
               - "server.helper"
             item:
               material: BOOK
-              name: "&6&lStaff Menu"
+              name: "<gold><bold>Staff Menu"
         ```
     </Tab>
-    <Tab value="orPermissions (Aliase)">
+    <Tab value="orPermissions (Alias)">
         ```yaml
-        # YAML example for orPermissions
         items:
           staff-button:
             slot: 0
@@ -453,12 +724,11 @@ Require at least one of the listed permissions to see the button.
               - "server.helper"
             item:
               material: BOOK
-              name: "&6&lStaff Menu"
+              name: "<gold><bold>Staff Menu"
         ```
     </Tab>
-    <Tab value="or-permissions (Aliase)">
+    <Tab value="or-permissions (Alias)">
         ```yaml
-        # YAML example for or-permissions
         items:
           staff-button:
             slot: 0
@@ -468,21 +738,22 @@ Require at least one of the listed permissions to see the button.
               - "server.helper"
             item:
               material: BOOK
-              name: "&6&lStaff Menu"
+              name: "<gold><bold>Staff Menu"
         ```
     </Tab>
 </Tabs>
+
+`orPermission` also works.
 
 ---
 
 ### placeholder
 
-Check a placeholder value to determine if the button should be displayed.
+Show the button only when a placeholder compares well with a value.
 
-<Tabs items={["placeholder","placeHolder (Aliase)"]}>
+<Tabs items={["placeholder","placeHolder (Alias)"]}>
     <Tab value="placeholder">
         ```yaml
-        # YAML example for placeholder
         items:
           level-button:
             slot: 0
@@ -491,12 +762,11 @@ Check a placeholder value to determine if the button should be displayed.
             value: "10"
             item:
               material: EXPERIENCE_BOTTLE
-              name: "&a&lLevel 10+ Reward"
+              name: "<green><bold>Level 10+ Reward"
         ```
     </Tab>
-    <Tab value="placeHolder (Aliase)">
+    <Tab value="placeHolder (Alias)">
         ```yaml
-        # YAML example for placeHolder
         items:
           level-button:
             slot: 0
@@ -505,29 +775,33 @@ Check a placeholder value to determine if the button should be displayed.
             value: "10"
             item:
               material: EXPERIENCE_BOTTLE
-              name: "&a&lLevel 10+ Reward"
+              name: "<green><bold>Level 10+ Reward"
         ```
     </Tab>
 </Tabs>
 
-**Available Actions:**
+`target` reads the placeholder for another player, and `math: true` evaluates the value as a math expression.
 
-| Action             | Description                 |
-|--------------------|-----------------------------|
-| `==`               | Equals                      |
-| `!=`               | Not equals                  |
-| `>=`               | Greater than or equals      |
-| `>`                | Greater than                |
-| `<=`               | Less than or equals         |
-| `<`                | Less than                   |
-| `equals_string`    | String equals               |
-| `equalsIgnoreCase` | String equals (ignore case) |
+**Available actions** (name or alias):
+
+| Action | Alias | Description |
+|--------|-------|-------------|
+| `EQUAL_TO` | `==` | Numbers are equal |
+| `SUPERIOR` | `>` | Greater than |
+| `SUPERIOR_OR_EQUAL` | `>=` | Greater than or equal |
+| `LOWER` | `<` | Less than |
+| `LOWER_OR_EQUAL` | `<=` | Less than or equal |
+| `EQUALS_STRING` | `s=` | Texts are equal |
+| `DIFFERENT_STRING` | `s!=` | Texts are different |
+| `EQUALSIGNORECASE_STRING` | `s==` | Texts are equal, ignoring case |
+| `CONTAINS_STRING` | `sc` | The text contains the value |
+| `BOOLEAN` | `b=` | Boolean comparison |
 
 ---
 
 ### placeholders
 
-A list of placeholder-based visibility conditions. Each entry behaves like the `placeholder`/`action`/`value` shorthand but lets you apply **multiple** placeholder checks at once — the button is hidden if any check fails.
+A list of placeholder checks: the button is hidden if any of them fails. Each entry takes the same keys as `placeholder` (`placeholder`, `action`, `value`, `target`, `math`).
 
 ```yaml
 items:
@@ -542,287 +816,174 @@ items:
         value: "500"
     item:
       material: DIAMOND
-      name: "&a&lLevel 10+ with $500+"
+      name: "<green><bold>Level 10+ with $500+"
 ```
-
-Each list entry supports the same fields as the inline `placeholder` / `action` / `value` / `target` / `math` shorthand.
-
-<CalloutContainer type="info">
-
-<CalloutDescription>
-Use `placeholders` when you need to gate a button on several independent placeholder conditions without writing a full `view-requirement` block.
-</CalloutDescription>
-
-</CalloutContainer>
 
 ---
 
-### commands
+## Click requirements
 
-<CalloutContainer type="info">
+### click-requirement
 
-<CalloutTitle>Recommendation</CalloutTitle>
-
-<CalloutDescription>
-It is recommended to use [Actions](./actions) instead of `commands` for more flexibility and features.
-</CalloutDescription>
-
-</CalloutContainer>
-
-Execute commands as the player when the button is clicked.
-
-<Tabs items={["commands","playerCommands (Aliase)","player-commands (Aliase)"]}>
-    <Tab value="commands">
-        ```yaml
-        # YAML example for commands
-        items:
-          warp-button:
-            slot: 0
-            commands:
-              - "warp spawn"
-              - "say I teleported!"
-            item:
-              material: ENDER_PEARL
-              name: "&a&lTeleport to Spawn"
-        ```
-    </Tab>
-    <Tab value="playerCommands (Aliase)">
-        ```yaml
-        # YAML example for playerCommands
-        items:
-          warp-button:
-            slot: 0
-            playerCommands:
-              - "warp spawn"
-              - "say I teleported!"
-            item:
-              material: ENDER_PEARL
-              name: "&a&lTeleport to Spawn"
-        ```
-    </Tab>
-    <Tab value="player-commands (Aliase)">
-        ```yaml
-        # YAML example for player-commands
-        items:
-          warp-button:
-            slot: 0
-            player-commands:
-              - "warp spawn"
-              - "say I teleported!"
-            item:
-              material: ENDER_PEARL
-              name: "&a&lTeleport to Spawn"
-        ```
-    </Tab>
-</Tabs>
-
-You can also specify commands for specific click types:
-
-<Tabs items={["rightCommands","right-commands (Aliase)","rightPlayerCommands (Aliase)","right-player-commands (Aliase)"]}>
-    <Tab value="rightCommands">
-        ```yaml
-        # YAML example for rightCommands
-        items:
-          multi-command:
-            slot: 0
-            rightCommands:
-              - "warp hub"
-            item:
-              material: COMPASS
-        ```
-    </Tab>
-    <Tab value="right-commands (Aliase)">
-        ```yaml
-        # YAML example for right-commands
-        items:
-          multi-command:
-            slot: 0
-            right-commands:
-              - "warp hub"
-            item:
-              material: COMPASS
-        ```
-    </Tab>
-    <Tab value="rightPlayerCommands (Aliase)">
-        ```yaml
-        # YAML example for rightPlayerCommands
-        items:
-          multi-command:
-            slot: 0
-            rightPlayerCommands:
-              - "warp hub"
-            item:
-              material: COMPASS
-        ```
-    </Tab>
-    <Tab value="right-player-commands (Aliase)">
-        ```yaml
-        # YAML example for right-player-commands
-        items:
-          multi-command:
-            slot: 0
-            right-player-commands:
-              - "warp hub"
-            item:
-              material: COMPASS
-        ```
-    </Tab>
-</Tabs>
-
-<Tabs items={["leftCommands","left-commands (Aliase)","leftPlayerCommands (Aliase)","left-player-commands (Aliase)"]}>
-    <Tab value="leftCommands">
-        ```yaml
-        # YAML example for leftCommands
-        items:
-          multi-command:
-            slot: 0
-            leftCommands:
-              - "warp spawn"
-            item:
-              material: COMPASS
-        ```
-    </Tab>
-    <Tab value="left-commands (Aliase)">
-        ```yaml
-        # YAML example for left-commands
-        items:
-          multi-command:
-            slot: 0
-            left-commands:
-              - "warp spawn"
-            item:
-              material: COMPASS
-        ```
-    </Tab>
-    <Tab value="leftPlayerCommands (Aliase)">
-        ```yaml
-        # YAML example for leftPlayerCommands
-        items:
-          multi-command:
-            slot: 0
-            leftPlayerCommands:
-              - "warp spawn"
-            item:
-              material: COMPASS
-        ```
-    </Tab>
-    <Tab value="left-player-commands (Aliase)">
-        ```yaml
-        # YAML example for left-player-commands
-        items:
-          multi-command:
-            slot: 0
-            left-player-commands:
-              - "warp spawn"
-            item:
-              material: COMPASS
-        ```
-    </Tab>
-</Tabs>
-
----
-
-### console-commands
-
-<CalloutContainer type="info">
-
-<CalloutTitle>Recommendation</CalloutTitle>
-
-<CalloutDescription>
-It is recommended to use [Actions](./actions) with `type: console-command` instead for more flexibility.
-</CalloutDescription>
-
-</CalloutContainer>
-
-Execute commands as the console when the button is clicked.
-
-<Tabs items={["consolePermission","console-permission (Aliase)"]}>
-    <Tab value="consolePermission">
-        ```yaml
-        # YAML example for consolePermission
-        items:
-          reward-button:
-            slot: 0
-            consolePermission: "server.console"
-            item:
-              material: CHEST
-              name: "&6&lClaim Reward"
-        ```
-    </Tab>
-    <Tab value="console-permission (Aliase)">
-        ```yaml
-        # YAML example for console-permission
-        items:
-          reward-button:
-            slot: 0
-            console-permission: "server.console"
-            item:
-              material: CHEST
-              name: "&6&lClaim Reward"
-        ```
-    </Tab>
-</Tabs>
-
-You can also use permission-based console commands:
-
-```yaml
-items:
-  vip-reward:
-    slot: 0
-    console-permission: "server.vip"
-    console-permission-commands:
-      - "give %player% diamond_block 16"
-    item:
-      material: DIAMOND_BLOCK
-      name: "&b&lVIP Reward"
-```
-
-And click-specific console commands:
-
-```yaml
-items:
-  multi-action:
-    slot: 0
-    console-right-commands:
-      - "give %player% gold_ingot 1"
-    console-left-commands:
-      - "give %player% iron_ingot 1"
-    item:
-      material: CHEST
-      name: "&eDifferent rewards per click"
-      lore:
-        - "&7Left-click: iron ingot"
-        - "&7Right-click: gold ingot"
-```
-
-| Key | Aliases | Description |
-|-----|---------|-------------|
-| `console-commands` | `consoleCommands` | Executed on any click |
-| `console-right-commands` | `consoleRightCommands` | Executed on right-click only |
-| `console-left-commands` | `consoleLeftCommands` | Executed on left-click only |
-| `console-permission` | `consolePermission` | Permission required for `console-permission-commands` |
-| `console-permission-commands` | `consolePermissionCommands` | Executed only if player has `console-permission` |
-
----
-
-### error-item
+Decide whether a click is accepted. The button stays visible. Aliases: `click_requirement`, `click-requirements`, `click_requirements`, `clicks-requirement`, `clicks_requirement`, `clicks-requirements`, `clicks_requirements`.
 
 <CalloutContainer type="warning">
 
-<CalloutTitle>zMenu+ Required</CalloutTitle>
+<CalloutTitle>Named groups required</CalloutTitle>
 
 <CalloutDescription>
-This feature requires [zMenu+](../../zmenu-plus) to work.
+Every entry directly under `click-requirement` is a group with a free name (`default`, `purchase`…). The keys `clicks`, `requirements`, `success` and `deny` go **inside** a group.
 </CalloutDescription>
 
 </CalloutContainer>
-
-Display an alternative item when an error occurs (e.g., requirements not met).
 
 ```yaml
 items:
   purchase-button:
     slot: 0
+    item:
+      material: DIAMOND
+      name: "<aqua>Buy a diamond - $100"
+    click-requirement:
+      buy:
+        clicks:
+          - LEFT
+        requirements:
+          - type: placeholder
+            placeholder: "%vault_eco_balance%"
+            action: SUPERIOR_OR_EQUAL
+            value: 100
+            deny:
+              - type: message
+                messages:
+                  - "<red>You need $100 to purchase this!"
+        success:
+          - type: console-command
+            commands:
+              - "eco take %player% 100"
+              - "give %player% diamond 1"
+      info:
+        clicks:
+          - RIGHT
+        success:
+          - type: message
+            messages:
+              - "<gray>Left-click to buy a diamond."
+```
+
+- `clicks`: the click types of the group. `ALL` (or `ANY`), or no `clicks`, means the menu's `all-clicks-type`.
+- A group only runs for its click types. A click type named here runs the button even if it is not in `all-clicks-type`.
+- The button's `actions` run when every group of the click type passed.
+
+For all requirement types, `success`/`deny` and the `and`/`or` logic, see [Requirements](../requirements).
+
+---
+
+## Commands (legacy)
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Recommendation</CalloutTitle>
+
+<CalloutDescription>
+Prefer the `player-command` and `console-command` [actions](./actions): they can be put in requirements, delayed and combined with other actions.
+</CalloutDescription>
+
+</CalloutContainer>
+
+### commands
+
+Commands run as the player on click.
+
+<Tabs items={["commands","playerCommands (Alias)","player-commands (Alias)"]}>
+    <Tab value="commands">
+        ```yaml
+        items:
+          warp-button:
+            slot: 0
+            commands:
+              - "warp spawn"
+            item:
+              material: ENDER_PEARL
+              name: "<green><bold>Teleport to Spawn"
+        ```
+    </Tab>
+    <Tab value="playerCommands (Alias)">
+        ```yaml
+        items:
+          warp-button:
+            slot: 0
+            playerCommands:
+              - "warp spawn"
+            item:
+              material: ENDER_PEARL
+              name: "<green><bold>Teleport to Spawn"
+        ```
+    </Tab>
+    <Tab value="player-commands (Alias)">
+        ```yaml
+        items:
+          warp-button:
+            slot: 0
+            player-commands:
+              - "warp spawn"
+            item:
+              material: ENDER_PEARL
+              name: "<green><bold>Teleport to Spawn"
+        ```
+    </Tab>
+</Tabs>
+
+| Key | Aliases | Description |
+|-----|---------|-------------|
+| `commands` | `playerCommands`, `player-commands` | Run as the player on any click |
+| `left-commands` | `leftCommands`, `leftPlayerCommands`, `left-player-commands` | Run as the player on a left click |
+| `right-commands` | `rightCommands`, `rightPlayerCommands`, `right-player-commands` | Run as the player on a right click |
+| `console-commands` | `consoleCommands` | Run by the console on any click |
+| `console-left-commands` | `consoleLeftCommands` | Run by the console on a left click |
+| `console-right-commands` | `consoleRightCommands` | Run by the console on a right click |
+| `console-permission-commands` | `consolePermissionCommands` | Run by the console when the player has `console-permission` |
+| `console-permission` | `consolePermission` | The permission for `console-permission-commands` |
+
+```yaml
+items:
+  multi-action:
+    slot: 0
+    console-left-commands:
+      - "give %player% iron_ingot 1"
+    console-right-commands:
+      - "give %player% gold_ingot 1"
+    console-permission: "server.vip"
+    console-permission-commands:
+      - "give %player% diamond 1"
+    item:
+      material: CHEST
+      name: "<yellow>Different rewards per click"
+```
+
+---
+
+## zMenu+ options
+
+These button keys are added by [zMenu+](../../zmenu-plus). Without it, zMenu ignores them.
+
+| Key | Description |
+|-----|-------------|
+| `player-inventory` | `true` shows the button in the player's inventory (slots 0 to 35) instead of the menu |
+| `error-item` | An item (`item`, `duration` in ticks, default `20`) shown in the slot for a moment when a click is refused by a click requirement |
+| `idle-animation` | A slot animation played on the button while the menu stays open |
+
+```yaml
+items:
+  reward-item:
+    slot: 0
+    player-inventory: true
+    item:
+      material: DIAMOND_SWORD
+      name: "<gold><bold>Reward Sword"
+
+  purchase-button:
+    slot: 13
     click-requirement:
       purchase:
         requirements:
@@ -832,412 +993,15 @@ items:
             value: 1000
     item:
       material: DIAMOND
-      name: "&b&lPurchase - $1000"
+      name: "<aqua><bold>Purchase - $1000"
     error-item:
-      material: BARRIER
-      name: "&c&lInsufficient Funds"
-      lore:
-        - "&7You need $1000"
-        - "&7Your balance: &c$%vault_eco_balance%"
+      duration: 20
+      item:
+        material: BARRIER
+        name: "<red><bold>Insufficient Funds"
 ```
 
----
-
-### player-head
-
-Display the current player's head.
-
-```yaml
-items:
-  profile:
-    slot: 0
-    player-head: "%player%"
-    item:
-      material: PLAYER_HEAD
-      name: "&a&l%player%"
-```
-
----
-
-### player-inventory
-
-Place the item in the player's inventory instead of displaying it in the menu.
-
-<CalloutContainer type="warning">
-
-<CalloutTitle>zMenu+ Required</CalloutTitle>
-
-<CalloutDescription>
-This feature requires [zMenu+](../../zmenu-plus) to work.
-</CalloutDescription>
-
-</CalloutContainer>
-
-```yaml
-items:
-  reward-item:
-    slot: 0
-    player-inventory: true
-    item:
-      material: DIAMOND_SWORD
-      name: "&6&lReward Sword"
-      enchantments:
-        - SHARPNESS,5
-```
-
-When `player-inventory` is `true`, the item will be placed directly in the player's inventory at the corresponding slot instead of being displayed in the GUI.
-
----
-
-### refresh-requirements
-
-Requirements checked on every automatic update cycle. If the `requirements` are not met, the button will not be re-rendered on that tick. Use `enable-requirements` to gate whether the cycle even runs for this button.
-
-```yaml
-items:
-  dynamic-button:
-    slot: 0
-    update: true
-    refresh-requirements:
-      # Must pass for the button to refresh at all
-      enable-requirements:
-        - type: permission
-          permission: "vip.access"
-      # Must pass for the item to actually re-render
-      requirements:
-        - type: placeholder
-          placeholder: "%player_level%"
-          action: SUPERIOR_OR_EQUAL
-          value: 5
-      update-interval: 500    # Refresh interval in ms (default: 500)
-      task: false             # Run refresh as an async task (default: false)
-      refresh-lore: false     # Refresh only the lore (default: false)
-      refresh-name: false     # Refresh only the name (default: false)
-      refresh-button: false   # Refresh the whole button (default: false)
-    item:
-      material: DIAMOND
-      name: "&aLevel %player_level%"
-```
-
-**Options:**
-
-| Key | Aliases | Type | Default | Description |
-|-----|---------|------|---------|-------------|
-| `requirements` | `requirement` | List | — | Conditions that must pass for the button to re-render |
-| `enable-requirements` | `enable_requirements` | List | — | Conditions that must pass for the refresh cycle to run at all |
-| `update-interval` | `updateInterval` | Integer | `500` | Refresh interval in milliseconds |
-| `task` | — | Boolean | `false` | Whether to run the refresh as an async task |
-| `refresh-lore` | `refreshLore` | Boolean | `false` | Refresh only the lore on each cycle |
-| `refresh-name` | `refreshName` | Boolean | `false` | Refresh only the display name on each cycle |
-| `refresh-button` | `refreshButton` | Boolean | `false` | Refresh the full button on each cycle |
-
-Available aliases: `refresh-requirements`, `refresh_requirements`.
-
----
-
-### open-async
-
-When `true`, any inventory opened by clicking this button is scheduled asynchronously. Useful if the inventory open involves slow operations.
-
-```yaml
-items:
-  async-open:
-    slot: 0
-    open-async: true
-    type: INVENTORY
-    inventory: slow_menu
-    item:
-      material: COMPASS
-```
-
----
-
-### refresh-on-drag
-
-When `true`, this button refreshes whenever an item is dragged into or out of it. Primarily used alongside `ITEM_DRAG` buttons.
-
-```yaml
-items:
-  drag-slot:
-    slot: 13
-    type: ITEM_DRAG
-    refresh-on-drag: true
-    item:
-      material: AIR
-```
-
----
-
-### datas
-
-Define player-data operations at the button level. These run in the same way as a `data` action but are declared directly on the button rather than inside an action list.
-
-```yaml
-items:
-  counter:
-    slot: 0
-    datas:
-      - key: "clicks"
-        action: ADD
-        value: "1"
-        math: false     # Enable math expressions in value (default: false)
-        seconds: 0      # If > 0, data expires after this many seconds (default: 0)
-    item:
-      material: PAPER
-      name: "&eClicks: %zmenu_player_value_clicks%"
-```
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `key` | String | — | The player data key to modify |
-| `action` | String | `SET` | Operation: `SET`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `REMOVE` |
-| `value` | String | — | The value to apply (supports placeholders) |
-| `math` | Boolean | `false` | Evaluate math expressions in `value` before applying |
-| `seconds` | Long | — | If set, the value expires after this many seconds |
-
----
-
-## Requirements
-
-### view-requirement
-
-Control whether the button is visible.
-
-<Tabs items={["view-requirement","view_requirement (Alias)"]}>
-    <Tab value="view-requirement">
-        ```yaml
-        items:
-          vip-only:
-            slot: 0
-            view-requirement:
-              requirements:
-                - type: permission
-                  permission: "server.vip"
-            item:
-              material: DIAMOND
-              name: "&b&lVIP Item"
-        ```
-    </Tab>
-    <Tab value="view_requirement (Alias)">
-        ```yaml
-        items:
-          vip-only:
-            slot: 0
-            view_requirement:
-              requirements:
-                - type: permission
-                  permission: "server.vip"
-            item:
-              material: DIAMOND
-              name: "&b&lVIP Item"
-        ```
-    </Tab>
-</Tabs>
-
-If requirements aren't met, the button won't be displayed.
-
----
-
-### click-requirement
-
-Control whether the button can be clicked. The button is still visible, but clicking may be denied.
-
-<CalloutContainer type="warning">
-
-<CalloutTitle>Named groups required</CalloutTitle>
-
-<CalloutDescription>
-`click-requirement` uses **named groups**. Every entry directly under `click-requirement` is a group name (e.g. `default`, `purchase`). The keys `requirements`, `success`, and `clicks` must be nested **inside** that named group — placing them directly under `click-requirement` will not work.
-</CalloutDescription>
-
-</CalloutContainer>
-
-<Tabs items={["click-requirement","click_requirement (Alias)","click-requirements (Alias)"]}>
-    <Tab value="click-requirement">
-        ```yaml
-        items:
-          purchase-button:
-            slot: 0
-            click-requirement:
-              default:
-                clicks:
-                  - ALL
-                requirements:
-                  - type: placeholder
-                    placeholder: "%vault_eco_balance%"
-                    action: SUPERIOR_OR_EQUAL
-                    value: 100
-                    deny:
-                      - type: message
-                        messages:
-                          - "&cYou need $100 to purchase this!"
-                      - type: sound
-                        sound: ENTITY_VILLAGER_NO
-                success:
-                  - type: message
-                    messages:
-                      - "&aPurchase successful!"
-                  - type: console-command
-                    commands:
-                      - "eco take %player% 100"
-        ```
-    </Tab>
-    <Tab value="click_requirement (Alias)">
-        ```yaml
-        items:
-          purchase-button:
-            slot: 0
-            click_requirement:
-              default:
-                clicks:
-                  - ALL
-                requirements:
-                  - type: placeholder
-                    placeholder: "%vault_eco_balance%"
-                    action: SUPERIOR_OR_EQUAL
-                    value: 100
-                    deny:
-                      - type: message
-                        messages:
-                          - "&cYou need $100 to purchase this!"
-                      - type: sound
-                        sound: ENTITY_VILLAGER_NO
-                success:
-                  - type: message
-                    messages:
-                      - "&aPurchase successful!"
-                  - type: console-command
-                    commands:
-                      - "eco take %player% 100"
-        ```
-    </Tab>
-    <Tab value="click-requirements (Alias)">
-        ```yaml
-        items:
-          purchase-button:
-            slot: 0
-            click-requirements:
-              default:
-                clicks:
-                  - ALL
-                requirements:
-                  - type: placeholder
-                    placeholder: "%vault_eco_balance%"
-                    action: SUPERIOR_OR_EQUAL
-                    value: 100
-                    deny:
-                      - type: message
-                        messages:
-                          - "&cYou need $100 to purchase this!"
-                      - type: sound
-                        sound: ENTITY_VILLAGER_NO
-                success:
-                  - type: message
-                    messages:
-                      - "&aPurchase successful!"
-                  - type: console-command
-                    commands:
-                      - "eco take %player% 100"
-        ```
-    </Tab>
-</Tabs>
-
-### Requirement Types
-
-For a complete guide on all requirement types, configuration options, and advanced features like `and`/`or` logic, see the dedicated [Requirements](../requirements) page.
-
-| Type | Description |
-|------|-------------|
-| `permission` | Check if player has a permission |
-| `placeholder` | Compare a placeholder value |
-| `money` | Check player's balance |
-| `item` | Check if player has items |
-| `check-inventory` | Check a specific slot in the menu or player inventory |
-| `item-rule` | Check if a slot's item satisfies an item rule |
-| `job` | Check Jobs Reborn level |
-| `luckperm` | Check LuckPerms group |
-| `regex` | Match text against a pattern |
-| `playername` | Check player's name |
-| `cuboid` | Check if player is in a zone |
-| `and` | All sub-requirements must pass (zMenu+) |
-| `or` | Minimum sub-requirements must pass (zMenu+) |
-
-**Permission Requirement:**
-```yaml
-requirements:
-  - type: permission
-    permission: "server.admin"
-```
-
-**Placeholder Requirement:**
-```yaml
-requirements:
-  - type: placeholder
-    placeholder: "%player_level%"
-    action: SUPERIOR_OR_EQUAL
-    value: 10
-```
-
-**Comparison operators:** `==`, `!=`, `>=`, `>`, `<=`, `<`, `equals_string`, `equalsIgnoreCase`
-
-**Money Requirement:**
-```yaml
-requirements:
-  - type: money
-    amount: 1000
-```
-
-**Item Requirement:**
-```yaml
-requirements:
-  - type: item
-    item:
-      material: DIAMOND
-      amount: 5
-```
-
----
-
-## Click Types
-
-You can specify different actions for different click types:
-
-```yaml
-items:
-  multi-click:
-    slot: 0
-    item:
-      material: CHEST
-      name: "&e&lMulti-Action Button"
-      lore:
-        - "&7Left-click: Open shop"
-        - "&7Right-click: View balance"
-        - "&7Shift-click: Help"
-    clicks:
-      LEFT:
-        actions:
-          - type: inventory
-            inventory: "shop"
-      RIGHT:
-        actions:
-          - type: message
-            messages:
-              - "&7Your balance: &a$%vault_eco_balance%"
-      SHIFT_LEFT:
-        actions:
-          - type: message
-            messages:
-              - "&eThis is a multi-action button!"
-```
-
-**Available Click Types:**
-- `LEFT` - Left click
-- `RIGHT` - Right click
-- `SHIFT_LEFT` - Shift + left click
-- `SHIFT_RIGHT` - Shift + right click
-- `MIDDLE` - Middle click (scroll wheel)
-- `DROP` - Press Q to drop
-- `CONTROL_DROP` - Ctrl + Q
+Buttons in the player inventory are always marked as menu items and removed as soon as the menu closes. When the player has an item in such a slot, zMenu sets it aside and gives it back in its own slot when the player leaves the menu, quits, dies or rejoins after a crash. To hide the player's items while the menu is open, use `clear-inventory` (see [Inventory Configuration](../inventories/inventory#clear-inventory)).
 
 ---
 
@@ -1247,28 +1011,22 @@ items:
 items:
   shop-item:
     slot: 13
-    type: NONE
-
     item:
       material: DIAMOND_SWORD
-      name: "&6&lDiamond Sword"
+      name: "<gold><bold>Diamond Sword"
       lore:
-        - "&8&m─────────────────"
         - ""
-        - "&7A powerful sword!"
+        - "<gray>A powerful sword!"
         - ""
-        - "&7Price: &a$500"
-        - "&7Your balance: &e$%vault_eco_balance%"
+        - "<gray>Price: <green>$500"
+        - "<gray>Your balance: <yellow>$%vault_eco_balance%"
         - ""
-        - "&8&m─────────────────"
-        - ""
-        - "&e▸ Click to purchase"
+        - "<yellow>▸ Click to purchase"
       enchantments:
         - SHARPNESS,5
       flags:
         - HIDE_ENCHANTS
-      glow: true
-
+    update: true
     click-requirement:
       purchase:
         clicks:
@@ -1281,45 +1039,29 @@ items:
             deny:
               - type: message
                 messages:
-                  - "&cYou need $500 to buy this!"
+                  - "<red>You need $500 to buy this!"
               - type: sound
                 sound: ENTITY_VILLAGER_NO
         success:
           - type: console-command
             commands:
               - "eco take %player% 500"
-              - "give %player% diamond_sword{Enchantments:[{id:sharpness,lvl:5}]} 1"
+              - "give %player% diamond_sword[enchantments={sharpness:5}] 1"
           - type: message
             messages:
-              - "&aPurchase successful!"
-              - "&7You bought a &6Diamond Sword&7!"
+              - "<green>Purchase successful!"
           - type: sound
             sound: ENTITY_PLAYER_LEVELUP
           - type: close
 ```
 
-## stop-on-empty
-
-The `stop-on-empty` flag determines whether default actions are added when no actions are specified for a button.
-
-- **Enabled (`true`)**: Only the actions you define are used. Default actions are not added.
-- **Disabled (`false`)**: Default actions are automatically added if no actions are explicitly defined.
-
-To control this behavior for your buttons:
-- Use `stop-on-empty: true` to load only your own actions.
-- Use `stop-on-empty: false` to ensure default actions are added when no actions are present.
-
----
-
-
 ## Best Practices
 
 1. **Use meaningful button names** for easier maintenance
-2. **Group related buttons** using descriptive naming conventions
-3. **Provide feedback** with sounds and messages
-4. **Use requirements** to control access appropriately
-5. **Use `else`** to show locked/unavailable states
-6. **Add lore hints** to explain what buttons do
+2. **Provide feedback** with sounds and messages
+3. **Use requirements** to control access, and `else` to show locked states
+4. **Use `update` only where needed**: each updated button runs a timer while the menu is open
+5. **Add lore hints** to explain what buttons do
 
 ## Next Steps
 

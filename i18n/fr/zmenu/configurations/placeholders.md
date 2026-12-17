@@ -5,189 +5,290 @@ description: Tous les placeholders disponibles dans zMenu
 
 # Placeholders
 
-zMenu fournit des placeholders integres et supporte PlaceholderAPI pour le contenu dynamique dans vos inventaires.
+zMenu possède ses propres placeholders et prend en charge PlaceholderAPI pour afficher du contenu dynamique dans vos menus, dialogues, commandes et messages.
 
-## Placeholders integres
+Il existe deux sortes de placeholders zMenu :
 
-Ces placeholders sont disponibles sans plugins supplementaires :
+- **Les valeurs du menu**, écrites `%clé%` : `%player%`, `%page%`, les arguments d'une commande personnalisée, les valeurs d'une ouverture (`%open_<clé>%`), les saisies de dialogue, les placeholders locaux et globaux. Elles n'existent que là où zMenu les fournit (dans un menu, un dialogue, une action...).
+- **Les placeholders `%zmenu_…%`** : ils fonctionnent partout dans zMenu, et dans les autres plugins via PlaceholderAPI.
 
-### Placeholders joueur
+<CalloutContainer type="info">
 
-| Placeholder | Description | Exemple de sortie |
-|-------------|-------------|-------------------|
-| `%player%` | Nom du joueur | `Notch` |
+<CalloutTitle>Pas besoin de PlaceholderAPI dans zMenu</CalloutTitle>
 
-### Placeholders de pagination
+<CalloutDescription>
+zMenu lit directement ses propres placeholders `%zmenu_…%`, avec ou sans PlaceholderAPI. PlaceholderAPI n'est nécessaire que pour les placeholders des autres plugins (`%vault_eco_balance%`...) et pour utiliser les placeholders `%zmenu_…%` hors de zMenu (scoreboards, hologrammes...).
+</CalloutDescription>
 
-| Placeholder | Description | Exemple de sortie |
-|-------------|-------------|-------------------|
-| `%page%` | Numero de page actuel | `1` |
-| `%maxPage%` | Numero de page maximum | `5` |
-| `%max-page%` | Numero de page maximum (alias) | `5` |
-| `%zmenu_player_page%` | Page actuelle (format PAPI) | `1` |
-| `%zmenu_player_next_page%` | Numero de page suivante | `2` |
-| `%zmenu_player_previous_page%` | Numero de page precedente (jamais inferieur a `0`) | `0` |
-| `%zmenu_player_max_page%` | Page maximum (format PAPI) | `5` |
+</CalloutContainer>
 
-### Placeholders d'historique d'inventaire
+## Valeurs du menu
 
-| Placeholder | Description | Exemple de sortie |
-|-------------|-------------|-------------------|
-| `%zmenu_player_previous_inventories%` | Nombre d'inventaires precedents dans l'historique | `3` |
+### Joueur
 
-### Placeholders mathematiques
+| Placeholder | Description      | Exemple |
+|-------------|------------------|---------|
+| `%player%`  | Nom du joueur    | `Notch` |
 
-Effectuez des calculs directement dans votre configuration :
+### Pages
 
-| Placeholder | Description | Exemple |
-|-------------|-------------|---------|
-| `%zmenu_math_<expression>%` | Calculer une expression mathematique | `%zmenu_math_5+5%` → `10` |
-| `%zmenu_formatted_math_<expression>%` | Resultat mathematique formate | `%zmenu_formatted_math_1000+500%` → `1 500` |
+| Placeholder  | Description                  | Exemple |
+|--------------|------------------------------|---------|
+| `%page%`     | Numéro de la page actuelle   | `1`     |
+| `%maxPage%`  | Numéro de la dernière page   | `5`     |
+| `%max-page%` | Numéro de la dernière page (alias) | `5` |
 
-**Operations supportees :**
-- Addition : `+`
-- Soustraction : `-`
-- Multiplication : `*`
-- Division : `/`
-- Parentheses : `()`
+### Valeurs d'une ouverture
 
-**Exemples :**
+Les actions `inventory` et `dialog` peuvent transmettre des valeurs au menu qu'elles ouvrent avec `data`. Le menu les lit avec `%open_<clé>%` dans son titre, ses items et ses actions (dans un dialogue : son canvas, ses corps, ses saisies et ses boutons) :
+
 ```yaml
-lore:
-  - "&7Resultat : %zmenu_math_10*5%"           # Sortie : 50
-  - "&7Solde : %zmenu_formatted_math_{vault_eco_balance}*2%"
+actions:
+  - type: inventory
+    inventory: home_edit
+    data:
+      home: "%home_name%"
+      target: "%player_name%"
 ```
 
-### Placeholders de donnees joueur
+```yaml
+# inventories/home_edit.yml
+name: "Home %open_home%"
+```
+
+Ces valeurs appartiennent à cette ouverture uniquement : elles sont conservées entre les pages et les rafraîchissements, et `back` et `home` redonnent à un menu les valeurs avec lesquelles il a été ouvert. Contrairement aux arguments de commande, elles ne sont pas gardées pour les autres menus du joueur. Hors du menu (un scoreboard, un autre plugin), lisez-les pour le menu affiché au joueur avec `%zmenu_open_<clé>%`.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Nouveau en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Les valeurs d'ouverture (`data` et `%open_<clé>%`) sont nouvelles en 1.2.0.0.
+</CalloutDescription>
+
+</CalloutContainer>
+
+### Ce que tapent les joueurs est affiché tel quel
+
+Le texte tapé par un joueur est affiché exactement comme il l'a tapé : ses codes couleur, balises MiniMessage et placeholders ne sont jamais lus. Cela concerne :
+
+- les arguments des commandes personnalisées (`%<argument>%` et `%zmenu_argument_<argument>%`),
+- les valeurs d'ouverture (`%open_<clé>%`),
+- les `%old_text%`, `%new_text%` et `%char%` de l'enclume,
+- les saisies de dialogue (sauf si la saisie a `enable-placeholders`), les valeurs des widgets de canvas (`%value%`, `%previous%`, `%zmenu_canvas_<dialog>:<clé>%`),
+- les saisies de texte Bedrock.
+
+Un joueur ne peut donc pas colorer un menu, y ajouter un événement de clic ou lui faire résoudre un placeholder. Dans les commandes lancées par les actions, le `%` d'une valeur tapée est aussi caché à PlaceholderAPI.
+
+## Placeholders zMenu
+
+### Pagination
+
+| Placeholder                    | Description                                    | Exemple |
+|--------------------------------|------------------------------------------------|---------|
+| `%zmenu_player_page%`          | Page actuelle du menu ouvert                   | `1`     |
+| `%zmenu_player_next_page%`     | Numéro de la page suivante                     | `2`     |
+| `%zmenu_player_previous_page%` | Numéro de la page précédente (jamais sous `0`) | `0`     |
+| `%zmenu_player_max_page%`      | Dernière page du menu ouvert                   | `5`     |
+
+Les boutons de pagination avec un `context-id` gardent leur propre page pour chaque joueur, lue avec :
+
+| Placeholder                                     | Description                                    |
+|-------------------------------------------------|------------------------------------------------|
+| `%zmenu_pagination_page_<context>%`             | Page actuelle, à partir de `0`                 |
+| `%zmenu_pagination_page_one_indexed_<context>%` | Page actuelle, à partir de `1`                 |
+| `%zmenu_pagination_next_page_<context>%`        | Page suivante (à partir de `1`)                |
+| `%zmenu_pagination_previous_page_<context>%`    | Page précédente (jamais sous `0`)              |
+| `%zmenu_pagination_max_page_<context>%`         | Dernière page (à partir de `1`) ; écrivez `<context>:<défaut>` pour donner un minimum |
+
+### Historique des inventaires
+
+| Placeholder                           | Description                                  | Exemple |
+|---------------------------------------|----------------------------------------------|---------|
+| `%zmenu_player_previous_inventories%` | Nombre d'inventaires précédents dans l'historique | `3` |
+
+### Calculs
+
+| Placeholder                           | Description                    | Exemple                                     |
+|---------------------------------------|--------------------------------|---------------------------------------------|
+| `%zmenu_math_<expression>%`           | Calcule une expression         | `%zmenu_math_5+5%` → `10`                   |
+| `%zmenu_formatted_math_<expression>%` | Résultat formaté               | `%zmenu_formatted_math_1000+500%` → `1,500` |
+
+Opérations prises en charge : `+`, `-`, `*`, `/` et les parenthèses. Écrivez un autre placeholder dans l'expression avec `{}` au lieu de `%` :
+
+```yaml
+lore:
+  - "<gray>Result: %zmenu_math_10*5%"
+  - "<gray>Balance x2: %zmenu_formatted_math_{vault_eco_balance}*2%"
+```
+
+### Variables
+
+Les variables sont définies avec l'action `data` (voir [Données joueur](./player-data)). Chaque portée a les mêmes cinq placeholders :
 
 | Placeholder | Description |
 |-------------|-------------|
-| `%zmenu_player_value_<cle>%` | Obtenir la valeur des donnees joueur |
+| `%zmenu_player_value_<clé>%` | Valeur d'une variable joueur (sa valeur par défaut si elle n'est pas définie) |
+| `%zmenu_player_key_exist_<clé>%` | `true` si la variable est définie |
+| `%zmenu_player_is_expired_<clé>%` | `true` si la variable n'est pas définie (ou a expiré) |
+| `%zmenu_player_expire_<clé>%` | Date d'expiration (temps Unix en millisecondes, `0` si elle n'expire jamais) |
+| `%zmenu_player_expire_format_<clé>%` | Temps restant avant l'expiration |
 
-**Exemple :**
+Remplacez `player_` par `server_` pour les variables de ce serveur, ou par `global_` pour les variables partagées par tous les serveurs : `%zmenu_server_value_<clé>%`, `%zmenu_global_value_<clé>%`, `%zmenu_global_key_exist_<clé>%`...
+
 ```yaml
 lore:
-  - "&7Pieces : &6%zmenu_player_value_coins%"
-  - "&7Kills : &c%zmenu_player_value_kills%"
+  - "<gray>Coins: <gold>%zmenu_player_value_coins%"
+  - "<gray>Event: %zmenu_global_value_event_name%"
 ```
 
-### Placeholders d'arguments de commande
+### Arguments de commande
 
-| Placeholder | Description |
-|-------------|-------------|
-| `%zmenu_argument_<cle>%` | Obtenir la valeur d'un argument de commande |
+| Placeholder              | Description                      |
+|--------------------------|----------------------------------|
+| `%zmenu_argument_<clé>%` | Valeur d'un argument de commande |
 
-Ce placeholder recupere les arguments passes via les commandes personnalisees configurees dans zMenu.
+Quand une [commande personnalisée](./custom-commands) ouvre un menu, le menu lit ses arguments avec `%<argument>%` ou `%zmenu_argument_<argument>%`. Quand un joueur exécute `/punish Notch`, `%zmenu_argument_player%` donne `Notch`, affiché tel quel :
 
-**Exemple :**
-
-Configuration de la commande :
-```yaml
-# Dans commands/commands.yml
-commands:
-  punish:
-    command: punish
-    arguments:
-      - player
-    inventory: example_punish
-```
-
-Utilisation de l'argument dans votre inventaire :
 ```yaml
 items:
   player-info:
     item:
       material: PLAYER_HEAD
-      playerHead: "%zmenu_argument_player%"
-      name: "&cPunir %zmenu_argument_player%"
-      lore:
-        - "&7Cliquez pour punir ce joueur"
+      player-head: "%zmenu_argument_player%"
+      name: "<red>Punish %zmenu_argument_player%"
 ```
 
-Quand un joueur execute `/punish Notch`, le placeholder `%zmenu_argument_player%` retournera `Notch`.
+### Placeholders globaux
 
-### Placeholders de placeholders globaux
+| Placeholder                         | Description                       |
+|-------------------------------------|-----------------------------------|
+| `%zmenu_global_placeholders_<clé>%` | Valeur d'un placeholder global    |
 
-| Placeholder | Description |
-|-------------|-------------|
-| `%zmenu_global_placeholders_<cle>%` | Obtenir la valeur d'un placeholder global |
+Dans les fichiers de menu, un placeholder global peut aussi s'écrire `%<clé>%` : il est remplacé au chargement du menu. Voir [Placeholders globaux](./global-placeholders).
 
-**Exemple :**
+### Temps
+
+| Placeholder                               | Description                               | Exemple      |
+|-------------------------------------------|-------------------------------------------|--------------|
+| `%zmenu_time_unix_timestamp%`             | Timestamp Unix actuel (en secondes)       | `1704067200` |
+| `%zmenu_time_next_day_unix_timestamp%`    | Début de demain (en secondes)             | `1704153600` |
+| `%zmenu_time_today_start_unix_timestamp%` | Début d'aujourd'hui (en secondes)         | `1704067200` |
+
+### Inspection d'items
+
+Inspectez n'importe quel item du menu ou de l'inventaire du joueur.
+
+**Syntaxe :** `%zmenu_item_<source>:<slot>_<propriété>%`
+
+| Source | Description |
+|--------|-------------|
+| `inventory` | Un slot du menu ouvert |
+| `player` | Un slot de l'inventaire du joueur (0–35) |
+| `armor` | Un slot d'armure (`helmet`, `chestplate`, `leggings`, `boots`) |
+
+| Propriété | Description |
+|-----------|-------------|
+| `is_player_item` | `true` si l'item a été placé par le joueur |
+| `is_zmenu_item` | `true` si l'item appartient à l'interface zMenu |
+| `material` | Nom du matériau (ex. `DIAMOND`) |
+| `amount` | Taille de la pile |
+| `dura` | Durabilité actuelle |
+| `max_dura` | Durabilité maximale |
+| `name` | Nom affiché, tel qu'il est sur l'item |
+| `lore` | Lore, telle qu'elle est sur l'item |
+| `custommodeldata` | Valeur du custom model data |
+| `enchantments` | Liste des enchantements séparés par des virgules |
+| `flags` | Flags de l'item séparés par des virgules |
+| `unbreakable` | `true` si incassable |
+| `potion_type` | Type de potion |
+| `potion_extended` | `true` si prolongée |
+| `potion_upgraded` | `true` si améliorée |
+| `custom_potion_effects` | Liste des effets de potion personnalisés |
+| `banner_patterns` | Liste des motifs de bannière |
+| `firework_power` | Puissance du feu d'artifice |
+| `firework_effects` | Liste des effets du feu d'artifice |
+| `skull_owner` | Propriétaire de la tête |
+| `leather_color` | Couleur de l'armure en cuir |
+| `book_title` | Titre du livre |
+| `book_author` | Auteur du livre |
+| `book_pages` | Nombre de pages du livre |
+| `stored_enchantments` | Enchantements stockés dans un livre |
+| `armor_trim` | Matériau/motif de l'ornement d'armure |
+
 ```yaml
-# Dans global-placeholders.yml
-server-name: "Mon Serveur"
-
-# Dans l'inventaire
-name: "&6%zmenu_global_placeholders_server-name%"
-```
-
-### Placeholders de temps
-
-| Placeholder | Description | Exemple de sortie |
-|-------------|-------------|-------------------|
-| `%zmenu_time_unix_timestamp%` | Timestamp Unix actuel (en secondes) | `1704067200` |
-| `%zmenu_time_next_day_unix_timestamp%` | Timestamp Unix de demain (en secondes) | `1704153600` |
-| `%zmenu_time_today_start_unix_timestamp%` | Timestamp du debut d'aujourd'hui (en secondes) | `1704067200` |
-
-### Placeholders d'inventaire joueur
-
-Ces placeholders sont particulierement utiles lorsque l'inventaire du bas est masque avec `clear-inventory: true`, permettant de verifier l'espace disponible avant de donner des items (par exemple dans les menus de shop).
-
-| Placeholder | Description | Exemple de sortie |
-|-------------|-------------|-------------------|
-| `%zmenu_player_empty_slots%` | Nombre de slots libres dans l'inventaire du joueur | `12` |
-| `%zmenu_player_item_count_<MATERIAL>%` | Quantite totale d'un item specifique dans l'inventaire | `64` |
-
-**Exemples :**
-```yaml
-# Afficher les slots libres dans le lore
 lore:
-  - "&7Slots libres : &a%zmenu_player_empty_slots%"
-  - "&7Diamants : &b%zmenu_player_item_count_DIAMOND%"
+  - "<gray>Slot 13: %zmenu_item_inventory:13_material%"
+  - "<gray>Helmet: %zmenu_item_armor:helmet_material%"
 
-# Empecher l'achat quand l'inventaire est plein
 click-requirement:
-  requirements:
-    - type: placeholder
-      value: "%zmenu_player_empty_slots%"
-      action: SUPERIOR_OR_EQUAL
-      number: 1
-      deny:
-        - type: message
-          messages:
-            - "&cVotre inventaire est plein !"
+  check:
+    clicks:
+      - ALL
+    requirements:
+      - type: placeholder
+        placeholder: "%zmenu_item_inventory:13_material%"
+        action: EQUALS_STRING
+        value: "DIAMOND"
+        deny:
+          - type: message
+            messages:
+              - "<red>Place a diamond in the slot!"
 ```
 
-### Placeholders de statistiques
+### Inventaire du joueur
 
-| Placeholder | Description | Exemple de sortie |
-|-------------|-------------|-------------------|
-| `%zmenu_statistic_hours_played%` | Heures jouees (arrondi a l'inferieur) | `42` |
-| `%zmenu_statistic_time_played%` | Temps de jeu formate | `1j 18h 30m` |
+Utile quand l'inventaire du joueur est caché avec `clear-inventory: true`, par exemple pour vérifier la place libre avant de donner des items dans une boutique.
 
-## Integration PlaceholderAPI
+| Placeholder                            | Description                                         | Exemple |
+|----------------------------------------|-----------------------------------------------------|---------|
+| `%zmenu_player_empty_slots%`           | Nombre de slots libres dans l'inventaire du joueur  | `12`    |
+| `%zmenu_player_item_count_<MATERIAL>%` | Quantité totale d'un matériau dans l'inventaire     | `64`    |
 
-zMenu supporte entierement PlaceholderAPI. Tout placeholder PAPI fonctionne dans :
-- Titres d'inventaire
-- Noms d'items
-- Lore d'items
-- Messages
-- Exigences
-- Actions
+```yaml
+click-requirement:
+  requirement:
+    clicks:
+      - ALL
+    requirements:
+      - type: placeholder
+        placeholder: "%zmenu_player_empty_slots%"
+        action: SUPERIOR_OR_EQUAL
+        value: 1
+        deny:
+          - type: message
+            messages:
+              - "<red>Your inventory is full!"
+```
 
-### Expansions PlaceholderAPI populaires
+### Statistiques
 
-Installez les expansions avec : `/papi ecloud download <nom>`
+| Placeholder                      | Description                       | Exemple      |
+|----------------------------------|-----------------------------------|--------------|
+| `%zmenu_statistic_hours_played%` | Heures de jeu (arrondies en dessous) | `42`      |
+| `%zmenu_statistic_time_played%`  | Temps de jeu formaté              | `1d 18h 30m` |
 
-| Expansion | Placeholders | Exemple |
-|-----------|-------------|---------|
-| Player | `%player_name%`, `%player_health%`, `%player_level%` | `%player_name%` → `Notch` |
-| Vault | `%vault_eco_balance%`, `%vault_eco_balance_formatted%` | `%vault_eco_balance%` → `1500.00` |
-| Statistic | `%statistic_deaths%`, `%statistic_kills%` | `%statistic_deaths%` → `42` |
-| Server | `%server_online%`, `%server_max_players%` | `%server_online%` → `50` |
-| LuckPerms | `%luckperms_prefix%`, `%luckperms_primary_group_name%` | `%luckperms_prefix%` → `[Admin]` |
+### Canvas de dialogue
 
-### Utilisation de PlaceholderAPI
+| Placeholder                     | Description |
+|---------------------------------|-------------|
+| `%zmenu_canvas_<dialog>:<clé>%` | Valeur d'un widget de canvas d'un dialogue, pour le joueur (affichée telle quelle) |
+
+### Sans joueur
+
+PlaceholderAPI demande parfois des placeholders sans joueur (console, scoreboards, hologrammes). Les placeholders zMenu donnent alors une valeur neutre (`0`, `1` ou un texte vide) au lieu d'une erreur ; `%zmenu_argument_<clé>%` reste tel qu'il est écrit.
+
+## PlaceholderAPI
+
+Quand PlaceholderAPI est installé, tous ses placeholders fonctionnent dans les titres, les noms et lores d'items, les composants d'items, les messages, les conditions et les actions. Installez les expansions avec `/papi ecloud download <nom>`.
+
+| Expansion | Placeholders                                           |
+|-----------|--------------------------------------------------------|
+| Player    | `%player_name%`, `%player_health%`, `%player_level%`   |
+| Vault     | `%vault_eco_balance%`, `%vault_eco_balance_formatted%` |
+| Statistic | `%statistic_deaths%`, `%statistic_player_kills%`       |
+| Server    | `%server_online%`, `%server_max_players%`              |
+| LuckPerms | `%luckperms_prefix%`, `%luckperms_primary_group_name%` |
 
 ```yaml
 items:
@@ -195,187 +296,125 @@ items:
     slot: 4
     item:
       material: PLAYER_HEAD
-      playerHead: "%player_name%"
-      name: "&6Profil de %player_name%"
+      player-head: "%player_name%"
+      name: "<gold>%player_name%'s Profile"
       lore:
-        - "&8&m─────────────────"
-        - ""
-        - "&7Sante : &c%player_health%&7/&c%player_max_health%"
-        - "&7Niveau : &a%player_level%"
-        - "&7Solde : &6$%vault_eco_balance_formatted%"
-        - ""
-        - "&7Kills : &a%statistic_player_kills%"
-        - "&7Morts : &c%statistic_deaths%"
-        - ""
-        - "&8&m─────────────────"
+        - "<gray>Health: <red>%player_health%"
+        - "<gray>Level: <green>%player_level%"
+        - "<gray>Balance: <gold>$%vault_eco_balance_formatted%"
 ```
+
+Une valeur zMenu peut être écrite dans un placeholder PlaceholderAPI : zMenu écrit d'abord ses valeurs, puis PlaceholderAPI lit le placeholder complété, comme dans `%math_0_%amount%+1%`.
 
 ## Placeholders locaux
 
-Definissez des placeholders specifiques a un inventaire :
+Définissez des valeurs pour un seul fichier de menu, lues avec `%clé%` :
 
 ```yaml
-# Dans votre fichier d'inventaire
 local-placeholders:
-  prix: "100"
-  nom-item: "Epee speciale"
+  price: "100"
+  item-name: "Special Sword"
 
 items:
   shop-item:
     item:
-      name: "&6%nom-item%"
+      name: "<gold>%item-name%"
       lore:
-        - "&7Prix : &a$%prix%"
+        - "<gray>Price: <green>$%price%"
 ```
 
 ## Modificateurs de placeholders
 
-Les placeholders propres a zMenu (arguments de commande, `%page%`, `%player%`, saisies des formulaires Bedrock, saisies des dialogues...) peuvent etre transformes directement dans le placeholder, en ajoutant un ou plusieurs modificateurs apres un point :
+Les valeurs du menu de zMenu (arguments de commande, `%page%`, `%player%`, saisies de formulaires Bedrock, saisies de dialogue...) peuvent être transformées dans le placeholder lui-même, en ajoutant un ou plusieurs modificateurs après un point :
 
 ```yaml
-# /shop <category>
-- "&7Categorie : &f%category.capitalize%"   # weapons -> Weapons
-- "&7Page &f%page.pad:2%"                   # 3 -> 03
-- "&7Nom : &f%name.trim.max:16%"            # les modificateurs peuvent etre enchaines
-- "&7Quantite : &f%amount.default:1%"       # 1 quand l'argument est vide
+- "<gray>Category: <white>%category.capitalize%"     # weapons -> Weapons
+- "<gray>Page <white>%page.pad:2%"                   # 3 -> 03
+- "<gray>Name: <white>%name.trim.max:16%"            # modifiers can be chained
+- "<gray>Amount: <white>%amount.default:1%"          # 1 when the argument is empty
 - "console-command: give %player% diamond %amount.int.safe%"
 ```
 
-| Modificateur | Exemple | Resultat |
+| Modificateur | Exemple | Résultat |
 |--------------|---------|----------|
 | `upper` / `lower` | `%name.upper%` | Majuscules / minuscules |
-| `capitalize` | `%name.capitalize%` | Premiere lettre en majuscule, le reste en minuscules |
+| `capitalize` | `%name.capitalize%` | Première lettre en majuscule, le reste en minuscules |
 | `trim` | `%name.trim%` | Retire les espaces autour |
-| `length` | `%name.length%` | Nombre de caracteres |
+| `length` | `%name.length%` | Nombre de caractères |
 | `empty` | `%name.empty%` | `true` si vide |
 | `isnumber` | `%amount.isnumber%` | `true` si la valeur est un nombre |
-| `safe` | `%name.safe%` | Retire `;`, `&`, `§` et les retours a la ligne (sur dans une commande) |
+| `safe` | `%name.safe%` | Retire `;`, `&`, `§` et les retours à la ligne (sûr dans une commande) |
 | `default:<valeur>` | `%amount.default:1%` | `<valeur>` si vide |
-| `max:<n>` | `%name.max:16%` | Coupe a `<n>` caracteres |
-| `pad:<n>` | `%page.pad:3%` | Complete avec des zeros a gauche jusqu'a `<n>` caracteres |
+| `max:<n>` | `%name.max:16%` | Coupé à `<n>` caractères |
+| `pad:<n>` | `%page.pad:3%` | Complété à gauche par des zéros jusqu'à `<n>` caractères |
 | `int`, `round`, `floor`, `ceil` | `%price.round%` | Nombre entier |
 | `abs` | `%value.abs%` | Valeur absolue |
 | `negative`, `even` | `%value.even%` | `true` / `false` |
-| `0f`, `1f`, `2f`, `3f` | `%price.2f%` | Nombre avec 0 a 3 decimales |
-| `comma` | `%price.comma%` | Separateur de milliers (`1,234,567`) |
+| `0f`, `1f`, `2f`, `3f` | `%price.2f%` | Nombre avec 0 à 3 décimales |
+| `comma` | `%price.comma%` | Séparateur de milliers (`1,234,567`) |
 | `add_one`, `remove_one` | `%page.add_one%` | Valeur + 1 / - 1 |
 | `add:<n>`, `sub:<n>` | `%page.add:10%` | Valeur + n / - n |
 
-Un modificateur inconnu, un argument manquant ou un modificateur numerique applique a une valeur non numerique donne un resultat vide. Les anciens prefixes (`%upper_cle%`, `%lower_cle%`, `%capitalize_cle%`, `%add_one_cle%`, `%remove_one_cle%`) fonctionnent toujours.
+Un modificateur inconnu, un argument manquant ou un modificateur numérique appliqué à une valeur non numérique donne un résultat vide. Les anciens préfixes (`%upper_key%`, `%lower_key%`, `%capitalize_key%`, `%add_one_key%`, `%remove_one_key%`) fonctionnent toujours. La façon dont les modificateurs numériques lisent et écrivent les séparateurs est réglée par `number-style` dans `config.yml` (`auto`, `english` ou `european`).
 
 <CalloutContainer type="info">
 
 <CalloutDescription>
-Les modificateurs s'appliquent aux placeholders propres a zMenu, pas aux placeholders PlaceholderAPI. Pour PlaceholderAPI, utilisez les options de formatage de l'expansion.
+Les modificateurs s'appliquent aux valeurs du menu de zMenu, pas aux placeholders PlaceholderAPI. Pour PlaceholderAPI, utilisez les options de formatage de l'expansion.
 </CalloutDescription>
 
 </CalloutContainer>
 
-## Cache des placeholders
+## Cache PlaceholderAPI
 
-Pour de meilleures performances, vous pouvez activer le cache des placeholders dans `config.yml` :
+Pour appeler PlaceholderAPI moins souvent, vous pouvez mettre ses valeurs en cache dans `config.yml` :
 
 ```yaml
-# Activer le cache PlaceholderAPI
-enable-cache-placeholder-api: true
+enable-cache-placeholder-api: false
 
-# Duree du cache en ticks (20 ticks = 1 seconde)
+# How long a value is kept, in milliseconds (1000 = 1 second)
 cache-placeholder-api: 20
 ```
 
 <CalloutContainer type="warning">
 
 <CalloutDescription>
-Le cache signifie que les placeholders ne se mettront pas a jour instantanement. Activez-le uniquement si vous avez des problemes de performances et comprenez les implications.
+Avec le cache, les valeurs de PlaceholderAPI ne se mettent pas à jour instantanément. Ne l'activez qu'en cas de problèmes de performance.
 </CalloutDescription>
 
 </CalloutContainer>
 
-## Placeholders imbriques
+## Déboguer les placeholders
 
-Vous pouvez utiliser des placeholders a l'interieur d'autres placeholders :
+Si un placeholder PlaceholderAPI ne fonctionne pas :
 
-```yaml
-# Utilisation des donnees joueur dans les maths
-lore:
-  - "&7Double pieces : %zmenu_math_{zmenu_player_value_coins}*2%"
-```
+1. Vérifiez que PlaceholderAPI est installé : `/papi info`
+2. Testez le placeholder : `/papi parse me %placeholder_name%`
+3. Vérifiez que l'expansion est installée : `/papi list`
+4. Installez-la : `/papi ecloud download <expansion>`, puis `/papi reload`
 
-## Exigences avec placeholders
+Un placeholder `%zmenu_…%` qui échoue reste tel qu'il est écrit et son erreur est affichée une seule fois dans la console.
 
-Utilisez des placeholders dans les exigences pour creer des conditions dynamiques :
+## Référence rapide
 
-```yaml
-click-requirement:
-  requirements:
-    - type: placeholder
-      value: "%vault_eco_balance%"
-      action: SUPERIOR_OR_EQUAL
-      number: 100
-      deny:
-        - type: message
-          messages:
-            - "&cVous avez besoin d'au moins 100$ !"
-```
+| Catégorie  | Placeholder                                                | Description               |
+|------------|------------------------------------------------------------|---------------------------|
+| Joueur     | `%player%`                                                 | Nom du joueur             |
+| Page       | `%page%`, `%maxPage%`                                      | Page actuelle / dernière  |
+| Ouverture  | `%open_<key>%`, `%zmenu_open_<key>%`                       | Valeur d'ouverture        |
+| Calcul     | `%zmenu_math_<expr>%`                                      | Calcule une expression    |
+| Variable   | `%zmenu_player_value_<key>%`                               | Variable joueur           |
+| Variable   | `%zmenu_server_value_<key>%`, `%zmenu_global_value_<key>%` | Variable serveur / globale |
+| Argument   | `%zmenu_argument_<key>%`                                   | Argument de commande      |
+| Global     | `%zmenu_global_placeholders_<key>%`                        | Valeur globale            |
+| Temps      | `%zmenu_time_unix_timestamp%`                              | Temps Unix                |
+| Item       | `%zmenu_item_<source>:<slot>_<property>%`                  | Propriété d'un item       |
+| Inventaire | `%zmenu_player_empty_slots%`                               | Slots libres              |
+| Inventaire | `%zmenu_player_item_count_<MAT>%`                          | Nombre d'items            |
+| Stats      | `%zmenu_statistic_hours_played%`                           | Heures de jeu             |
 
-## Formatage des placeholders
+## Étapes suivantes
 
-### Nombres
-
-Pour les nombres formates, utilisez les variantes `_formatted` quand disponibles :
-- `%vault_eco_balance_formatted%` au lieu de `%vault_eco_balance%`
-- `%zmenu_formatted_math_<expr>%` au lieu de `%zmenu_math_<expr>%`
-
-### Couleurs dans les placeholders
-
-Certains placeholders incluent des codes couleur. Pour les conserver :
-```yaml
-name: "%luckperms_prefix% %player_name%"  # Garde les couleurs
-```
-
-## Debugger les placeholders
-
-Si les placeholders ne fonctionnent pas :
-
-1. **Verifiez que PlaceholderAPI est installe**
-   ```
-   /papi info
-   ```
-
-2. **Testez le placeholder**
-   ```
-   /papi parse me %nom_placeholder%
-   ```
-
-3. **Verifiez que l'expansion est installee**
-   ```
-   /papi list
-   ```
-
-4. **Installez les expansions manquantes**
-   ```
-   /papi ecloud download <expansion>
-   /papi reload
-   ```
-
-## Tableau de reference rapide
-
-| Categorie | Placeholder | Description |
-|-----------|-------------|-------------|
-| Joueur | `%player%` | Nom du joueur |
-| Page | `%page%` | Page actuelle |
-| Page | `%maxPage%` | Page max |
-| Math | `%zmenu_math_<expr>%` | Calculer expression |
-| Donnees | `%zmenu_player_value_<cle>%` | Donnees joueur |
-| Argument | `%zmenu_argument_<cle>%` | Argument de commande |
-| Global | `%zmenu_global_placeholders_<cle>%` | Valeur globale |
-| Temps | `%zmenu_time_unix_timestamp%` | Temps Unix |
-| Inventaire | `%zmenu_player_empty_slots%` | Slots libres |
-| Inventaire | `%zmenu_player_item_count_<MAT>%` | Quantite d'item |
-| Stats | `%zmenu_statistic_hours_played%` | Heures jouees |
-
-## Prochaines etapes
-
-- Apprenez les [Placeholders globaux](./global-placeholders)
-- Configurez les [Donnees joueur](./player-data) pour les valeurs personnalisees
-- Creez des [Exigences](./buttons/button#requirements) dynamiques
+- Découvrez les [Placeholders globaux](./global-placeholders)
+- Configurez les [Données joueur](./player-data) pour les variables
+- Créez des [Conditions](./buttons/button#requirements) dynamiques

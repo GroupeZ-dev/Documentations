@@ -1,6 +1,6 @@
 ---
 title: Bouton INPUT
-description: Capturez la saisie de texte du joueur via le chat
+description: Récupérer une saisie du joueur dans le chat
 ---
 
 # Type de bouton INPUT
@@ -10,12 +10,14 @@ description: Capturez la saisie de texte du joueur via le chat
 <CalloutTitle>zMenu+ requis</CalloutTitle>
 
 <CalloutDescription>
-Ce type de bouton necessite [zMenu+](../../../zmenu-plus) pour fonctionner.
+Ce type de bouton nécessite [zMenu+](../../../zmenu-plus) pour fonctionner.
 </CalloutDescription>
 
 </CalloutContainer>
 
-Le type de bouton `INPUT` vous permet de capturer la saisie de texte des joueurs. Lorsqu'il est clique, il ferme l'inventaire et invite le joueur a ecrire dans le chat. La saisie peut ensuite etre utilisee dans des actions ou stockee pour une utilisation ulterieure.
+Le type de bouton `INPUT` demande au joueur d'écrire une valeur dans le chat. Après un clic, le message suivant du joueur n'est pas envoyé dans le chat : il est vérifié, puis les `success-actions` ou les `error-actions` s'exécutent avec la valeur dans `%input%`.
+
+Le bouton ne ferme pas le menu lui-même : ajoutez `close-inventory: true` pour que le joueur puisse écrire.
 
 ## Utilisation
 
@@ -24,117 +26,115 @@ items:
   input-button:
     type: INPUT
     slot: 13
+    close-inventory: true
     inputType: TEXT
     conditions:
       regex: "^[a-zA-Z0-9]*$"
+    messages:
+      - "<yellow>Type your text in the chat."
     success-actions:
       - type: message
-        messages: ["&aSaisie valide : %input%"]
+        messages:
+          - "<green>Valid input: %input%"
     error-actions:
       - type: message
-        messages: ["&aSaisie invalide ! Seuls les caracteres alphanumeriques sont autorises."]
+        messages:
+          - "<red>Invalid input! Only letters and numbers are allowed."
     item:
       material: NAME_TAG
-      name: "&a&lEntrez du texte"
+      name: "<green><bold>Enter Text"
 ```
 
 ## Configuration
 
-| Propriete | Description | Requis |
+| Propriété | Description | Défaut |
 |-----------|-------------|--------|
-| `type` | Doit etre `INPUT` | Oui |
-| `inputType` | Type de saisie (`TEXT`, `NUMBER`, `LONG`, `DECIMAL`) | Non (Defaut : `TEXT`) |
-| `conditions.regex` | Regex pour valider la saisie | Non |
-| `conditions.min` | Valeur/longueur minimum | Non (Defaut : 0) |
-| `conditions.max` | Valeur/longueur maximum | Non (Defaut : 0) |
-| `success-actions` | Actions a executer sur une saisie valide | Non |
-| `error-actions` | Actions a executer sur une saisie invalide | Non |
-| `item` | Apparence visuelle | Oui |
+| `inputType` | `TEXT`, `NUMBER` ou `ONLINE_PLAYER` | `TEXT` |
+| `conditions.regex` | `TEXT` : le texte doit correspondre à cette expression régulière | — |
+| `conditions.min` | `NUMBER` : le plus petit nombre accepté | `0` |
+| `conditions.max` | `NUMBER` : le plus grand nombre accepté. Quand `max` n'est pas supérieur à `min`, tout nombre est accepté | `0` |
+| `success-actions` | Actions exécutées avec une valeur valide. Alias : `success_actions` | — |
+| `error-actions` | Actions exécutées avec une valeur invalide. Alias : `error_actions` | — |
 
-## Exemple
+- `TEXT` : n'importe quel texte, vérifié avec `regex` si défini.
+- `NUMBER` : un nombre (`,` ou `.` pour les décimales), vérifié avec `min` et `max`.
+- `ONLINE_PLAYER` : le pseudo d'un joueur en ligne.
 
-### Changeur de pseudonyme
+`min`, `max` et `regex` peuvent contenir des placeholders.
+
+## Exemples
+
+### Changement de pseudo
 
 ```yaml
 size: 27
-name: "&8Changer de pseudo"
+name: "<dark_gray>Change Nickname"
 
 items:
   change-nick:
     type: INPUT
     slot: 13
+    close-inventory: true
     inputType: TEXT
     conditions:
-      min: 3
-      max: 16
-      regex: "^[a-zA-Z0-9_]*$"
+      regex: "^[a-zA-Z0-9_]{3,16}$"
+    messages:
+      - "<yellow>Type your new nickname in the chat."
     success-actions:
       - type: console-command
         commands:
           - "nick %player% %input%"
       - type: message
         messages:
-          - "&aVotre pseudonyme a ete change en &e%input%"
+          - "<green>Your nickname has been changed to <yellow>%input%"
     error-actions:
       - type: message
         messages:
-          - "&cPseudo invalide ! Doit contenir entre 3 et 16 caracteres alphanumeriques."
+          - "<red>Invalid nickname! Use 3 to 16 letters, numbers or _."
     item:
       material: NAME_TAG
-      name: "&a&lChanger de pseudo"
-      lore:
-        - "&7Cliquez pour changer votre nom d'affichage"
-
-  back:
-    type: BACK
-    slot: 22
-    item:
-      material: ARROW
-      name: "&c&lRetour"
+      name: "<green><bold>Change Nickname"
 ```
 
-### Saisie de montant
+### Saisie d'une quantité
 
 ```yaml
 items:
   set-amount:
     type: INPUT
     slot: 13
+    close-inventory: true
     inputType: NUMBER
     conditions:
       min: 1
       max: 64
     success-actions:
       - type: data
+        action: SET
         key: "amount"
         value: "%input%"
       - type: message
-        messages: ["&aMontant defini a %input%"]
-      - type: refresh
+        messages:
+          - "<green>Amount set to %input%"
     error-actions:
       - type: message
-        messages: ["&cVeuillez entrer un nombre entre 1 et 64"]
+        messages:
+          - "<red>Please enter a number between 1 and 64"
     item:
       material: HOPPER
-      name: "&6&lDefinir le montant"
+      name: "<gold><bold>Set Amount"
       lore:
-        - "&7Actuel : &e%amount%"
-        - "&7Cliquez pour changer"
+        - "<gray>Current: <yellow>%zmenu_player_value_amount%"
 ```
 
 ## Placeholders
 
 | Placeholder | Description |
 |-------------|-------------|
-| `%input%` | Le texte saisi par le joueur |
+| `%input%` | La valeur écrite par le joueur, dans `success-actions` et `error-actions` |
+| `%zmenu_input%` | La dernière valeur valide écrite par le joueur (jusqu'à sa déconnexion) |
 
-## Notes
+## Prochaines étapes
 
-- L'inventaire se fermera lorsque le joueur devra ecrire
-- Validez la saisie en utilisant `conditions` avec regex, min ou max
-- Utilisez `%input%` dans vos actions pour acceder au texte du joueur
-
-## Prochaines etapes
-
-- Decouvrez les [Actions](../actions) pour gerer la saisie
+- Découvrez les [actions](../actions) pour utiliser la valeur
 - Voir [NONE](./none) pour les boutons standards

@@ -21,6 +21,10 @@ plugins/zMenu/inventories/my_first_menu.yml
 
 <CalloutDescription>
 Use lowercase letters, numbers, and underscores for file names. Avoid spaces and special characters.
+
+The file name, without `.yml`, is the inventory name used by `/zm open` and the `inventory` action. With `enable-inventory-paths: true` in `config.yml`, an inventory in a subfolder is named by its path instead (`admin/shop`). See [Inventory paths](./inventory#inventory-paths).
+
+Texts are written in MiniMessage (`<gold>`, `<bold>`); the `&` colour codes used in this guide are still read.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -99,7 +103,7 @@ Let's break down what each part does:
 ## Step 5: Test Your Inventory
 
 1. Save the file
-2. Run `/zm reload inventory my_first_menu`
+2. Run `/zm reload inventory` to load the new file (afterwards, `/zm reload inventory my_first_menu` reloads only this inventory)
 3. Open it with `/zm open my_first_menu`
 
 You should see a 27-slot inventory with a diamond in the center!
@@ -309,7 +313,7 @@ fillItem:
   material: BLACK_STAINED_GLASS_PANE
   name: "&8"
 
-openActions:
+open-actions:
   - type: sound
     sound: BLOCK_CHEST_OPEN
     pitch: 1.0

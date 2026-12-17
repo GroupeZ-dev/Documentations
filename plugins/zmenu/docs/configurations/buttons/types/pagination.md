@@ -15,7 +15,7 @@ This button type requires [zMenu+](../../../zmenu-plus) to work.
 
 </CalloutContainer>
 
-The `PAGINATION` button type allows you to display paginated content in your menus. It automatically handles pagination of items across multiple pages.
+The `PAGINATION` button type shows a list of elements across the pages of the menu. Each element is drawn with the button's `item`, using the element's values as placeholders. When there are more elements than slots, the menu gets more pages: use [NEXT](./next) and [PREVIOUS](./previous) to move between them.
 
 ## Usage
 
@@ -32,7 +32,7 @@ items:
       - display_name: "Emerald"
     item:
       material: STONE
-      name: "&7%display_name%"
+      name: "<gray>%display_name%"
 ```
 
 ## Configuration
@@ -40,28 +40,29 @@ items:
 | Property | Description | Required |
 |----------|-------------|----------|
 | `type` | Must be `PAGINATION` | Yes |
-| `slots` | Slots where paginated items appear | Yes |
-| `elements` | List of data for each entry | Yes |
-| `item` | Item template for each entry | Yes |
+| `slots` | Slots where the elements appear | Yes |
+| `elements` | List of elements; each key of an element is a placeholder | Yes |
+| `item` | Item drawn for each element | Yes |
+
+Each element can also have a `view-requirement`: an element whose requirement fails is skipped, and does not count in the number of pages.
 
 <CalloutContainer type="info">
 
 <CalloutDescription>
-If a key in `elements` contains a list (e.g., for lore), the values will be joined with newlines. You can use these keys as placeholders in your `item` configuration.
+If a value of an element is a list (for example for lore), its lines are joined with line breaks. A lore line holding such a placeholder becomes several lines.
 </CalloutDescription>
 
 </CalloutContainer>
 
-## Example
+A `PAGINATION` button is permanent: it shows on every page.
 
-### Basic Pagination
+## Example
 
 ```yaml
 size: 54
-name: "&8Paginated Menu"
+name: "<dark_gray>Paginated Menu"
 
 items:
-  # Paginated content area
   content:
     type: PAGINATION
     slots:
@@ -73,39 +74,45 @@ items:
         lore_value: "Valuable"
       - display_name: "Emerald"
         lore_value: "Traded"
+      - display_name: "Netherite"
+        lore_value: "Rare"
+        view-requirement:
+          requirements:
+            - type: permission
+              permission: "shop.netherite"
     item:
       material: PAPER
-      name: "&e&l%display_name%"
+      name: "<yellow><bold>%display_name%"
       lore:
-        - "&7This item is %lore_value%"
-```
-  # Navigation buttons
+        - "<gray>This item is %lore_value%"
+        - "<dark_gray>#%current%"
+
   previous:
     type: PREVIOUS
     slot: 48
-    is-permanent: true
     item:
       material: ARROW
-      name: "&c&lPrevious Page"
+      name: "<red><bold>Previous Page"
 
   next:
     type: NEXT
     slot: 50
-    is-permanent: true
     item:
       material: ARROW
-      name: "&a&lNext Page"
+      name: "<green><bold>Next Page"
 ```
 
 ## Placeholders
 
 | Placeholder | Description |
 |-------------|-------------|
-| `%index%` | Current item index |
+| `%index%` | Position of the element in the list, from 0 |
+| `%current%` | Position of the element in the list, from 1 |
+| `%<key>%` | Each key of the element |
 | `%page%` | Current page number |
-| `%max_page%` | Total number of pages |
+| `%max-page%` | Number of pages |
 
 ## Next Steps
 
-- Learn about [DYNAMIC_PAGINATION](./dynamic-pagination) for dynamic content
+- Learn about [DYNAMIC_PAGINATION](./dynamic-pagination) for a range of numbers
 - See [NEXT](./next) and [PREVIOUS](./previous) for navigation buttons

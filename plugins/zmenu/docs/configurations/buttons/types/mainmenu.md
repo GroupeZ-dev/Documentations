@@ -1,15 +1,25 @@
 ---
-title: MAIN_MENU Button
+title: MAINMENU Button
 description: Button that opens the configured main menu
 ---
 
-# MAIN_MENU Button Type
+# MAINMENU Button Type
 
-The `MAIN_MENU` button type opens the inventory configured as the main menu in `config.yml`.
+The `MAINMENU` button type opens the inventory set as the main menu in `config.yml`.
+
+<CalloutContainer type="warning">
+
+<CalloutTitle>Type name</CalloutTitle>
+
+<CalloutDescription>
+Write `type: MAINMENU` (or `mainmenu`), in one word. `MAIN_MENU` is not a button type and the button fails to load.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ## Configuration
 
-First, set the main menu in your `config.yml`:
+First, set the main menu in `config.yml` (default: `example`). You can also change it in game with `/zm settings`.
 
 ```yaml
 # config.yml
@@ -21,27 +31,31 @@ main-menu: "main"  # Name of the main menu inventory
 ```yaml
 items:
   main-menu:
-    type: MAIN_MENU
+    type: MAINMENU
     slot: 49
     item:
       material: NETHER_STAR
-      name: "&6&lMain Menu"
+      name: "<gold><bold>Main Menu"
       lore:
-        - "&7Return to the main menu"
+        - "<gray>Return to the main menu"
 ```
 
 ## Difference from HOME
 
 | Button | Behavior |
 |--------|----------|
-| `HOME` | Returns to the first inventory the player opened in their session |
-| `MAIN_MENU` | Always opens the specific inventory configured in config.yml |
+| `HOME` | Returns to the first inventory the player opened |
+| `MAINMENU` | Always opens the inventory set in `config.yml` |
 
 **Example scenario:**
-- Player opens Shop menu directly via `/zm open shop`
+- Player opens the Shop menu directly with `/zm open shop`
 - Player navigates: Shop → Swords → Diamond Sword Details
-- `HOME` would return to Shop (first opened)
-- `MAIN_MENU` would open the configured main menu (e.g., "main")
+- `HOME` returns to Shop (first opened)
+- `MAINMENU` opens the configured main menu (e.g. `main`)
+
+## Properties
+
+`MAINMENU` has no key of its own. It accepts every [button key](../button).
 
 ## Examples
 
@@ -50,30 +64,12 @@ items:
 ```yaml
 items:
   main-menu:
-    type: MAIN_MENU
+    type: MAINMENU
     slot: 49
     item:
       material: NETHER_STAR
-      name: "&6&lMain Menu"
+      name: "<gold><bold>Main Menu"
     sound: UI_BUTTON_CLICK
-```
-
-### Styled Main Menu Button
-
-```yaml
-items:
-  main-menu:
-    type: MAIN_MENU
-    slot: 49
-    item:
-      material: PLAYER_HEAD
-      url: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYzVhMzFjNjQ1MzNlNTRhZmFjZjA0YzNhMTY3YzM4YjBhYjIzMjI3NjdmYjE2MWVmMTU5MjI5YTI4ZmJiN2EifX0="
-      name: "&6&l⌂ Main Menu"
-      lore:
-        - "&7Go to the server's main menu"
-        - ""
-        - "&e▸ Click to open"
-    sound: BLOCK_NOTE_BLOCK_CHIME
 ```
 
 ### In a Navigation Bar
@@ -86,31 +82,15 @@ items:
     is-permanent: true
     item:
       material: ARROW
-      name: "&c&lBack"
-
-  previous:
-    type: PREVIOUS
-    slot: 47
-    is-permanent: true
-    item:
-      material: ARROW
-      name: "&7Previous"
+      name: "<red><bold>Back"
 
   main-menu:
-    type: MAIN_MENU
+    type: MAINMENU
     slot: 49
     is-permanent: true
     item:
       material: NETHER_STAR
-      name: "&6&lMain Menu"
-
-  next:
-    type: NEXT
-    slot: 51
-    is-permanent: true
-    item:
-      material: ARROW
-      name: "&7Next"
+      name: "<gold><bold>Main Menu"
 
   close:
     slot: 53
@@ -118,97 +98,23 @@ items:
     close-inventory: true
     item:
       material: BARRIER
-      name: "&c&lClose"
+      name: "<red><bold>Close"
 ```
 
-### Permanent on All Sub-menus
-
-```yaml
-items:
-  main-menu:
-    type: MAIN_MENU
-    slot: 49
-    is-permanent: true
-    item:
-      material: NETHER_STAR
-      name: "&6&lMain Menu"
-      lore:
-        - "&7Return to main menu"
-    sound: UI_BUTTON_CLICK
-```
+To share such a bar between menus, put it in an inventory pattern (see [Patterns](../../patterns)).
 
 ## When to Use
 
-Use `MAIN_MENU` buttons when:
-- You have a central hub menu players should access from anywhere
-- Players may open sub-menus directly (via commands)
-- You want consistent navigation across all menus
-- Your server has a primary menu that everything branches from
-
-## Best Practices
-
-1. **Configure main-menu** in config.yml first
-2. **Use consistently** across all sub-menus
-3. **Place centrally** - slot 49 is common
-4. **Use distinctive icon** - Nether star works well
-5. **Add to patterns** - Include in a navigation pattern for consistency
-
-## Creating a Main Menu Pattern
-
-Create a reusable navigation bar with main menu:
-
-```yaml
-# patterns/navigation.yml
-name: "navigation"
-size: 54
-
-items:
-  back:
-    type: BACK
-    slot: 45
-    is-permanent: true
-    item:
-      material: ARROW
-      name: "&c&lBack"
-    sound: UI_BUTTON_CLICK
-
-  main-menu:
-    type: MAIN_MENU
-    slot: 49
-    is-permanent: true
-    item:
-      material: NETHER_STAR
-      name: "&6&lMain Menu"
-    sound: UI_BUTTON_CLICK
-
-  close:
-    slot: 53
-    is-permanent: true
-    close-inventory: true
-    item:
-      material: BARRIER
-      name: "&c&lClose"
-    sound: UI_BUTTON_CLICK
-```
-
-Then use it in your inventories:
-
-```yaml
-# inventories/shop.yml
-name: "&6Shop"
-size: 54
-patterns:
-  - "navigation"
-
-items:
-  # Your shop items...
-```
+Use `MAINMENU` buttons when:
+- You have a central hub menu players should reach from anywhere
+- Players may open sub-menus directly with commands
+- You want the same navigation in every menu
 
 ## Related Button Types
 
-- [HOME](./home) - Return to first opened inventory
+- [HOME](./home) - Return to the first opened inventory
 - [BACK](./back) - Go back one step
-- [INVENTORY](./inventory) - Open specific inventory
+- [INVENTORY](./inventory) - Open a specific inventory
 
 ## Next Steps
 

@@ -1,6 +1,6 @@
 ---
 title: DYNAMIC_PAGINATION Button
-description: Display dynamic paginated content from data sources
+description: Display a paginated range of numbers
 ---
 
 # DYNAMIC_PAGINATION Button Type
@@ -15,96 +15,96 @@ This button type requires [zMenu+](../../../zmenu-plus) to work.
 
 </CalloutContainer>
 
-The `DYNAMIC_PAGINATION` button type allows you to display dynamically generated paginated content. Unlike regular `PAGINATION`, this type can pull content from external data sources, placeholders, or plugin integrations.
+The `DYNAMIC_PAGINATION` button type draws its item once for each number from `start` to `end` (excluded), across the pages of the menu. `start` and `end` can be placeholders, so the number of entries can change from one player to another: a list of homes, of levels, of rewards…
 
 ## Usage
 
 ```yaml
 items:
-  dynamic-list:
+  levels:
     type: DYNAMIC_PAGINATION
     slots:
       - 10-16
       - 19-25
-    source: "players"
+    start: 1
+    end: "%zmenu_player_value_max_level%"
     item:
-      material: PLAYER_HEAD
-      player-head: "%entry_name%"
-      name: "&a%entry_name%"
+      material: EXPERIENCE_BOTTLE
+      name: "<green>Level %value%"
 ```
 
 ## Configuration
 
-| Property | Description                        | Required |
-|----------|------------------------------------|----------|
-| `type`   | Must be `DYNAMIC_PAGINATION`       | Yes      |
-| `slots`  | Slots where paginated items appear | Yes      |
-| `source` | Data source identifier             | Yes      |
-| `item`   | Item template for each entry       | Yes      |
+| Property | Description | Required |
+|----------|-------------|----------|
+| `type` | Must be `DYNAMIC_PAGINATION` | Yes |
+| `slots` | Slots where the entries appear | Yes |
+| `start` | First number (a number or a placeholder) | Yes |
+| `end` | Number after the last one (a number or a placeholder) | Yes |
+| `item` | Item drawn for each entry | Yes |
+
+A value that is not a number counts as `0`. A `DYNAMIC_PAGINATION` button is permanent: it shows on every page.
 
 ## Example
 
-### Player List
+### Reward Track
 
 ```yaml
 size: 54
-name: "&8Online Players"
+name: "<dark_gray>Rewards"
 
 items:
-  player-list:
+  rewards:
     type: DYNAMIC_PAGINATION
     slots:
       - 10-16
       - 19-25
       - 28-34
-    source: "online_players"
+    start: 1
+    end: 101
     item:
-      material: PLAYER_HEAD
-      player-head: "%entry_name%"
-      name: "&a&l%entry_name%"
+      material: CHEST
+      name: "<gold><bold>Reward #%value%"
       lore:
-        - "&7Click to view profile"
+        - "<gray>Entry %current% of the list"
     actions:
       - type: player-command
         commands:
-          - "profile %entry_name%"
+          - "rewards claim %value%"
 
-  # Navigation
   previous:
     type: PREVIOUS
     slot: 48
-    is-permanent: true
     item:
       material: ARROW
-      name: "&c&lPrevious"
+      name: "<red><bold>Previous"
 
   next:
     type: NEXT
     slot: 50
-    is-permanent: true
     item:
       material: ARROW
-      name: "&a&lNext"
+      name: "<green><bold>Next"
 
-  # Page info
   info:
     slot: 49
     is-permanent: true
     item:
       material: PAPER
-      name: "&7Page %page%/%max_page%"
+      name: "<gray>Page %page%/%max-page%"
 ```
 
 ## Placeholders
 
 | Placeholder | Description |
 |-------------|-------------|
-| `%entry_name%` | Entry name/identifier |
-| `%entry_index%` | Entry index in the list |
+| `%value%` | The number of the entry |
+| `%index%` | Position of the entry, from 0 |
+| `%current%` | Position of the entry, from 1 |
 | `%page%` | Current page number |
-| `%max_page%` | Total number of pages |
+| `%max-page%` | Number of pages |
 
 ## Next Steps
 
-- Learn about [PAGINATION](./pagination) for static pagination
+- Learn about [PAGINATION](./pagination) for a fixed list of elements
 - See [INPUT](./input) for player input handling

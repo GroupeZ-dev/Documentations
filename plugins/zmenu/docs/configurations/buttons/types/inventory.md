@@ -5,7 +5,7 @@ description: Button that opens another inventory
 
 # INVENTORY Button Type
 
-The `INVENTORY` button type opens another inventory when clicked.
+The `INVENTORY` button type opens another inventory when clicked. The inventory the player leaves is added to their history, so a [BACK](./back) button in the new inventory brings them back to it, on the page they left.
 
 ## Usage
 
@@ -17,16 +17,16 @@ items:
     inventory: "shop"
     item:
       material: GOLD_INGOT
-      name: "&e&lShop"
+      name: "<yellow><bold>Shop"
       lore:
-        - "&7Click to open the shop"
+        - "<gray>Click to open the shop"
 ```
 
 ## Properties
 
 ### inventory
 
-**Required.** The name of the inventory to open.
+**Required.** The name of the inventory to open: its file name without `.yml` in the `inventories/` folder.
 
 ```yaml
 items:
@@ -36,13 +36,15 @@ items:
     inventory: "my_other_menu"
 ```
 
-The inventory name corresponds to the file name (without `.yml`) in the `inventories/` folder.
+When `enable-inventory-paths` is on in `config.yml`, an inventory in a sub-folder is named by its path: `inventories/admin/shop.yml` is `admin/shop`.
+
+If the inventory does not exist, the player's menu closes and they get the "inventory not found" message.
 
 ---
 
 ### plugin
 
-Specify which plugin's inventory to open (for cross-plugin support).
+Open an inventory registered by another plugin.
 
 ```yaml
 items:
@@ -57,7 +59,7 @@ items:
 
 ### arguments
 
-Pass arguments to the target inventory.
+Set command arguments for the player before the inventory opens. Each entry is `name:value`; the target inventory reads it with `%zmenu_argument_<name>%`. Placeholders are read in the value.
 
 ```yaml
 items:
@@ -66,15 +68,17 @@ items:
     slot: 0
     inventory: "category_menu"
     arguments:
-      - "swords"
-      - "%player%"
+      - "category:swords"
+      - "owner:%player%"
 ```
+
+In `category_menu`, `%zmenu_argument_category%` gives `swords`.
 
 ---
 
 ### to-page
 
-Open the inventory at a specific page.
+Open the inventory at a given page (default: `1`). Alias: `toPage`.
 
 ```yaml
 items:
@@ -97,11 +101,11 @@ items:
     inventory: "shop"
     item:
       material: GOLD_INGOT
-      name: "&e&lShop"
+      name: "<yellow><bold>Shop"
       lore:
-        - "&7Buy and sell items"
+        - "<gray>Buy and sell items"
         - ""
-        - "&e▸ Click to open"
+        - "<yellow>▸ Click to open"
 
   warps:
     type: INVENTORY
@@ -109,11 +113,11 @@ items:
     inventory: "warps"
     item:
       material: ENDER_PEARL
-      name: "&5&lWarps"
+      name: "<dark_purple><bold>Warps"
       lore:
-        - "&7Teleport around the world"
+        - "<gray>Teleport around the world"
         - ""
-        - "&e▸ Click to open"
+        - "<yellow>▸ Click to open"
 
   settings:
     type: INVENTORY
@@ -121,49 +125,11 @@ items:
     inventory: "settings"
     item:
       material: COMPARATOR
-      name: "&c&lSettings"
+      name: "<red><bold>Settings"
       lore:
-        - "&7Configure your preferences"
+        - "<gray>Configure your preferences"
         - ""
-        - "&e▸ Click to open"
-```
-
-### Category Selection
-
-```yaml
-# Main menu
-items:
-  swords:
-    type: INVENTORY
-    slot: 10
-    inventory: "shop_swords"
-    item:
-      material: DIAMOND_SWORD
-      name: "&b&lSwords"
-
-  armor:
-    type: INVENTORY
-    slot: 12
-    inventory: "shop_armor"
-    item:
-      material: DIAMOND_CHESTPLATE
-      name: "&9&lArmor"
-
-  tools:
-    type: INVENTORY
-    slot: 14
-    inventory: "shop_tools"
-    item:
-      material: DIAMOND_PICKAXE
-      name: "&a&lTools"
-
-  food:
-    type: INVENTORY
-    slot: 16
-    inventory: "shop_food"
-    item:
-      material: GOLDEN_APPLE
-      name: "&6&lFood"
+        - "<yellow>▸ Click to open"
 ```
 
 ### With Requirements
@@ -176,9 +142,9 @@ items:
     inventory: "vip_shop"
     item:
       material: DIAMOND_BLOCK
-      name: "&b&lVIP Shop"
+      name: "<aqua><bold>VIP Shop"
       lore:
-        - "&7Exclusive VIP items"
+        - "<gray>Exclusive VIP items"
     view-requirement:
       requirements:
         - type: permission
@@ -186,12 +152,12 @@ items:
     else:
       item:
         material: COAL_BLOCK
-        name: "&8&lVIP Shop"
+        name: "<dark_gray><bold>VIP Shop"
         lore:
-          - "&cRequires VIP rank"
+          - "<red>Requires VIP rank"
 ```
 
-### Opening at Specific Page
+### Opening at a Given Page
 
 ```yaml
 items:
@@ -199,10 +165,9 @@ items:
     type: INVENTORY
     slot: 10
     inventory: "items_catalog"
-    to-page: 1
     item:
       material: PAPER
-      name: "&7Page 1"
+      name: "<gray>Page 1"
 
   page_2:
     type: INVENTORY
@@ -211,21 +176,12 @@ items:
     to-page: 2
     item:
       material: PAPER
-      name: "&7Page 2"
-
-  page_3:
-    type: INVENTORY
-    slot: 12
-    inventory: "items_catalog"
-    to-page: 3
-    item:
-      material: PAPER
-      name: "&7Page 3"
+      name: "<gray>Page 2"
 ```
 
 ## Alternative: Using Actions
 
-You can also open inventories using the `inventory` action with a `NONE` button:
+The [`inventory` action](../actions) does the same from any button, and can also pass values to the opened menu with `data`:
 
 ```yaml
 items:
@@ -233,30 +189,25 @@ items:
     slot: 13
     item:
       material: GOLD_INGOT
-      name: "&e&lShop"
+      name: "<yellow><bold>Shop"
     actions:
       - type: inventory
         inventory: "shop"
 ```
 
-The `INVENTORY` button type is shorthand for this common pattern.
-
 ## Navigation History
 
-When using `INVENTORY` buttons, zMenu maintains a navigation history. This allows [BACK](./back) buttons to return to the previous menu.
-
-The history is automatically managed - you don't need to configure anything special.
+Each player has their own history. Opening an inventory with an `INVENTORY` button (or the `inventory` action) adds the current inventory and its page to it. [BACK](./back) goes one step back, [HOME](./home) goes to the first inventory. Changing pages with `NEXT`, `PREVIOUS` or `JUMP` keeps the history.
 
 ## Best Practices
 
-1. **Use clear naming** for inventory files to easily identify them
-2. **Add visual feedback** with sounds when opening menus
-3. **Use requirements** to restrict access to certain menus
-4. **Provide locked states** with `else` for restricted menus
-5. **Organize in folders** for complex menu structures
+1. **Use clear names** for inventory files
+2. **Add feedback** with sounds when opening menus
+3. **Use requirements** to restrict access, and `else` to show locked menus
+4. **Organize in folders** for large menu structures
 
 ## Next Steps
 
 - Learn about [BACK](./back) buttons for navigation
-- Create [Multi-page Inventories](./next) with pagination
+- Create multi-page inventories with [NEXT](./next)
 - See all [Button Properties](../button)

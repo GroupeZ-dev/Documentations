@@ -1,419 +1,262 @@
 ---
-title: Player Data API
-description: Working with player data storage in zMenu
+title: Variables (player and global data)
+description: Read and write zMenu's player, server and global variables with VariableService, and plug in a storage backend
 ---
 
-# Player Data API
+# Variables (player and global data)
 
-Learn how to work with zMenu's player data storage system programmatically.
+zMenu keeps key-value **variables** for menus: coins, toggles, cooldowns, event flags. Menus write them with the `data` action and read them with `%zmenu_player_value_<key>%`. Addons use the same variables through `VariableService`.
 
-## Overview
+<CalloutContainer type="info">
 
-zMenu provides a built-in data storage system that persists player-specific values. This data is:
-- Stored in a database (SQLite, MySQL, or MariaDB)
-- Accessible via placeholders (`%zmenu_player_value_<key>%`)
-- Persistent across server restarts
-- Available through the API
+<CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
 
-## DataManager
+<CalloutDescription>
+`DataManager`, `PlayerData`, `Data` and `MenuPlugin#getDataManager()` are removed. Use `VariableService`, described on this page. See [Migration](./api-migration).
+</CalloutDescription>
 
-Get the data manager to work with player data:
+</CalloutContainer>
 
-```java
-DataManager dataManager = menuPlugin.getDataManager();
-```
+<CalloutContainer type="warning">
 
-## Reading Data
+<CalloutTitle>Experimental</CalloutTitle>
 
-### Get a Single Value
+<CalloutDescription>
+`VariableService`, `VariableRef`, `VariableScope`, `Variable` and the storage SPI (`api.storage.spi`) are marked `@ApiStatus.Experimental`: they may still change in a minor version.
+</CalloutDescription>
 
-```java
-// Returns Optional<String>
-Optional<String> value = dataManager.getData(player, "coins");
+</CalloutContainer>
 
-// Check and use the value
-if (value.isPresent()) {
-    int coins = Integer.parseInt(value.get());
-    player.sendMessage("You have " + coins + " coins");
-} else {
-    player.sendMessage("No coins data found");
-}
-```
-
-### Get with Default Value
+## Getting the service
 
 ```java
-String coins = dataManager.getData(player, "coins").orElse("0");
-int coinAmount = Integer.parseInt(coins);
-```
-
-### Get by UUID
-
-```java
-UUID uuid = player.getUniqueId();
-Optional<String> value = dataManager.getData(uuid, "coins");
-```
-
-### Check If Data Exists
-
-```java
-boolean hasCoins = dataManager.getData(player, "coins").isPresent();
-```
-
-## Writing Data
-
-### Set a Value
-
-```java
-// Set a string value
-dataManager.setData(player, "coins", "100");
-
-// Set a numeric value (as string)
-dataManager.setData(player, "level", String.valueOf(5));
-
-// Set a boolean (as string)
-dataManager.setData(player, "premium", "true");
-```
-
-### Add to a Numeric Value
-
-```java
-// Add 50 to the current value
-dataManager.addData(player, "coins", 50);
-```
-
-### Subtract from a Value
-
-```java
-// Subtract by adding a negative value
-dataManager.addData(player, "coins", -25);
-```
-
-### Remove Data
-
-```java
-// Remove a specific key for a player
-dataManager.removeData(player, "coins");
-```
-
-## Bulk Operations
-
-### Get All Keys for a Player
-
-```java
-// This functionality depends on implementation
-// Generally, you would track your own keys
-List<String> knownKeys = Arrays.asList("coins", "level", "premium", "last-login");
-
-for (String key : knownKeys) {
-    dataManager.getData(player, key).ifPresent(value -> {
-        player.sendMessage(key + ": " + value);
-    });
-}
-```
-
-## Complete Example: Currency System
-
-```java
-package com.example.currency;
-
 import fr.maxlego08.menu.api.MenuPlugin;
-import fr.maxlego08.menu.api.DataManager;
-import org.bukkit.entity.Player;
+import fr.maxlego08.menu.api.variable.VariableService;
 
-public class CurrencyManager {
-
-    private final DataManager dataManager;
-    private static final String COINS_KEY = "coins";
-
-    public CurrencyManager(MenuPlugin menuPlugin) {
-        this.dataManager = menuPlugin.getDataManager();
-    }
-
-    public int getCoins(Player player) {
-        return dataManager.getData(player, COINS_KEY)
-            .map(Integer::parseInt)
-            .orElse(0);
-    }
-
-    public void setCoins(Player player, int amount) {
-        dataManager.setData(player, COINS_KEY, String.valueOf(Math.max(0, amount)));
-    }
-
-    public void addCoins(Player player, int amount) {
-        int current = getCoins(player);
-        setCoins(player, current + amount);
-    }
-
-    public boolean removeCoins(Player player, int amount) {
-        int current = getCoins(player);
-        if (current >= amount) {
-            setCoins(player, current - amount);
-            return true;
-        }
-        return false;
-    }
-
-    public boolean hasCoins(Player player, int amount) {
-        return getCoins(player) >= amount;
-    }
-}
+MenuPlugin zMenu = (MenuPlugin) getServer().getPluginManager().getPlugin("zMenu");
+VariableService variables = zMenu.getVariableService();
 ```
 
-### Usage
+## Scopes and references
+
+A variable is identified by a `VariableRef`: a `VariableScope`, an owner and a name.
+
+| Scope | Owner | One value per | Placeholder |
+|---|---|---|---|
+| `PLAYER` | the player's UUID | player | `%zmenu_player_value_<key>%` |
+| `SERVER` | the `server-id` of `config.yml` | server | `%zmenu_server_value_<key>%` |
+| `GLOBAL` | `VariableRef.GLOBAL_OWNER` (`*`) | every server using the same database | `%zmenu_global_value_<key>%` |
+
+Build references with the factories:
 
 ```java
-CurrencyManager currency = new CurrencyManager(menuPlugin);
+import fr.maxlego08.menu.api.variable.VariableRef;
+import fr.maxlego08.menu.api.variable.VariableScope;
 
-// Check balance
-int balance = currency.getCoins(player);
-player.sendMessage("Balance: " + balance);
+VariableRef coins = VariableRef.player(player.getUniqueId(), "coins");
+VariableRef dailyReset = VariableRef.server(variables.serverId(), "daily_reset");
+VariableRef eventStarted = VariableRef.global("event_started");
 
-// Add coins
-currency.addCoins(player, 100);
-player.sendMessage("Added 100 coins!");
-
-// Remove coins (with check)
-if (currency.removeCoins(player, 50)) {
-    player.sendMessage("Spent 50 coins");
-} else {
-    player.sendMessage("Not enough coins!");
-}
+VariableRef same = variables.ref(VariableScope.PLAYER, player.getUniqueId(), "coins");
 ```
 
-## Complete Example: Statistics Tracker
+`variables.ref(scope, playerId, name)` and `variables.ownerOf(scope, playerId)` pick the owner for you. `playerId` is only needed for `PLAYER`; without it they throw `IllegalArgumentException`. `VariableScope.parse("global")` reads a scope from text, and `scope.id()` gives it back in lower case.
+
+## Reading
+
+### From memory
+
+Server and global variables are always in memory, and so are the variables of online players. `getCached` reads memory only and never touches the database:
 
 ```java
-package com.example.stats;
+import fr.maxlego08.menu.api.variable.Variable;
 
-import fr.maxlego08.menu.api.MenuPlugin;
-import fr.maxlego08.menu.api.DataManager;
-import org.bukkit.entity.Player;
-
-public class StatsTracker {
-
-    private final DataManager dataManager;
-
-    public StatsTracker(MenuPlugin menuPlugin) {
-        this.dataManager = menuPlugin.getDataManager();
-    }
-
-    // Kills
-    public int getKills(Player player) {
-        return getIntValue(player, "kills");
-    }
-
-    public void incrementKills(Player player) {
-        dataManager.addData(player, "kills", 1);
-    }
-
-    // Deaths
-    public int getDeaths(Player player) {
-        return getIntValue(player, "deaths");
-    }
-
-    public void incrementDeaths(Player player) {
-        dataManager.addData(player, "deaths", 1);
-    }
-
-    // K/D Ratio
-    public double getKDRatio(Player player) {
-        int kills = getKills(player);
-        int deaths = getDeaths(player);
-        if (deaths == 0) return kills;
-        return (double) kills / deaths;
-    }
-
-    // Playtime (in minutes)
-    public long getPlaytime(Player player) {
-        return getLongValue(player, "playtime");
-    }
-
-    public void addPlaytime(Player player, long minutes) {
-        long current = getPlaytime(player);
-        dataManager.setData(player, "playtime", String.valueOf(current + minutes));
-    }
-
-    // Helper methods
-    private int getIntValue(Player player, String key) {
-        return dataManager.getData(player, key)
-            .map(Integer::parseInt)
-            .orElse(0);
-    }
-
-    private long getLongValue(Player player, String key) {
-        return dataManager.getData(player, key)
-            .map(Long::parseLong)
-            .orElse(0L);
-    }
-}
+Optional<Variable> coins = variables.getCached(VariableRef.player(player.getUniqueId(), "coins"));
+BigDecimal amount = coins.flatMap(Variable::asNumber).orElse(BigDecimal.ZERO);
 ```
 
-## Complete Example: Daily Rewards System
+An expired variable is never returned. `getCachedAll(scope, owner)` gives every variable of an owner that is in memory.
+
+### Offline players
+
+The variables of an offline player are not in memory. Read them with the asynchronous methods, which load the owner first and keep it in memory for a few minutes:
 
 ```java
-package com.example.rewards;
+UUID playerId = offlinePlayer.getUniqueId();
 
-import fr.maxlego08.menu.api.MenuPlugin;
-import fr.maxlego08.menu.api.DataManager;
-import org.bukkit.entity.Player;
+variables.get(VariableRef.player(playerId, "coins")).thenAccept(optional -> {
+    String text = optional.map(Variable::text).orElse("0");
+});
 
-public class DailyRewardsManager {
-
-    private final DataManager dataManager;
-    private static final long DAY_IN_MILLIS = 24 * 60 * 60 * 1000;
-
-    public DailyRewardsManager(MenuPlugin menuPlugin) {
-        this.dataManager = menuPlugin.getDataManager();
+variables.load(VariableScope.PLAYER, playerId.toString()).thenAccept(all -> {
+    for (Variable variable : all) {
+        getLogger().info(variable.ref().name() + " = " + variable.text());
     }
-
-    public boolean canClaimDaily(Player player) {
-        long lastClaim = getLastClaimTime(player);
-        long now = System.currentTimeMillis();
-        return (now - lastClaim) >= DAY_IN_MILLIS;
-    }
-
-    public long getTimeUntilNextClaim(Player player) {
-        long lastClaim = getLastClaimTime(player);
-        long now = System.currentTimeMillis();
-        long nextClaim = lastClaim + DAY_IN_MILLIS;
-        return Math.max(0, nextClaim - now);
-    }
-
-    public void claimDaily(Player player) {
-        dataManager.setData(player, "daily-last-claim",
-            String.valueOf(System.currentTimeMillis()));
-        incrementStreak(player);
-    }
-
-    public int getStreak(Player player) {
-        return dataManager.getData(player, "daily-streak")
-            .map(Integer::parseInt)
-            .orElse(0);
-    }
-
-    private void incrementStreak(Player player) {
-        dataManager.addData(player, "daily-streak", 1);
-    }
-
-    public void resetStreak(Player player) {
-        dataManager.setData(player, "daily-streak", "0");
-    }
-
-    private long getLastClaimTime(Player player) {
-        return dataManager.getData(player, "daily-last-claim")
-            .map(Long::parseLong)
-            .orElse(0L);
-    }
-
-    // Format time remaining
-    public String formatTimeRemaining(Player player) {
-        long millis = getTimeUntilNextClaim(player);
-        long hours = millis / (60 * 60 * 1000);
-        long minutes = (millis % (60 * 60 * 1000)) / (60 * 1000);
-        return String.format("%dh %dm", hours, minutes);
-    }
-}
+});
 ```
 
-## Working with Complex Data
+`names(scope)` lists every name used in a scope, by any owner.
 
-For complex data structures, serialize to JSON:
+### The `Variable` record
+
+A `Variable` is an immutable value: a write produces a new one.
+
+| Member | Description |
+|---|---|
+| `ref()` | the `VariableRef` |
+| `text()` | the value as text; a number in its plain form (`15`, `2.5`) |
+| `number()` / `asNumber()` | the value as a `BigDecimal`, or `null` / empty when it is not a number |
+| `expiresAt()` | expiry time in epoch milliseconds, `0` for never |
+| `isExpired()` | whether the expiry time has passed |
+
+`Variable.parseNumber(text)` reads a number the way zMenu does (a comma is a decimal point; more than `Variable.MAX_NUMBER_DIGITS` digits is text), and `Variable.format(number)` writes one.
+
+## Writing
 
 ```java
-import com.google.gson.Gson;
+VariableRef coins = VariableRef.player(player.getUniqueId(), "coins");
 
-public class ComplexDataManager {
+variables.set(coins, "100", null);
+variables.set(VariableRef.player(player.getUniqueId(), "vip_trial"), "true", Duration.ofDays(3));
+variables.set(VariableRef.global("event_started"), "true", 0L);
 
-    private final DataManager dataManager;
-    private final Gson gson = new Gson();
+variables.increment(coins, BigDecimal.TEN, null)
+        .thenAccept(newValue -> getLogger().info("Coins: " + newValue));
+variables.increment(coins, BigDecimal.valueOf(-5), null);
 
-    public ComplexDataManager(MenuPlugin menuPlugin) {
-        this.dataManager = menuPlugin.getDataManager();
-    }
-
-    // Save a list
-    public void saveStringList(Player player, String key, List<String> list) {
-        String json = gson.toJson(list);
-        dataManager.setData(player, key, json);
-    }
-
-    // Load a list
-    public List<String> loadStringList(Player player, String key) {
-        return dataManager.getData(player, key)
-            .map(json -> gson.fromJson(json,
-                new TypeToken<List<String>>(){}.getType()))
-            .orElse(new ArrayList<>());
-    }
-
-    // Save custom object
-    public void savePlayerStats(Player player, PlayerStats stats) {
-        String json = gson.toJson(stats);
-        dataManager.setData(player, "player-stats", json);
-    }
-
-    // Load custom object
-    public PlayerStats loadPlayerStats(Player player) {
-        return dataManager.getData(player, "player-stats")
-            .map(json -> gson.fromJson(json, PlayerStats.class))
-            .orElse(new PlayerStats());
-    }
-}
-
-// Example data class
-public class PlayerStats {
-    public int kills = 0;
-    public int deaths = 0;
-    public long playtime = 0;
-    public List<String> achievements = new ArrayList<>();
-}
+variables.delete(coins);
 ```
 
-## Using Data in Inventories
+- `set(ref, value, Duration ttl)`: replaces the value. `ttl` is how long it lasts, `null` for ever. A text that reads as a number is kept as a number.
+- `set(ref, value, long expiresAt)`: the same with an absolute expiry time in epoch milliseconds, `0` for never.
+- `increment(ref, delta, ttl)`: adds to a number (negative to subtract). A missing value counts as 0; a text that is not a number is replaced by the amount. The database adds the amount itself, so two servers adding at the same time never lose a change. `ttl` only applies to a value the call creates. The future completes with the new value as this server sees it.
+- `delete(ref)`: deletes one variable.
+- `deleteName(scope, name)`, `deleteOwner(scope, owner)`, `deleteScope(scope)`: bulk deletes, each returning a `CompletableFuture<Void>`.
 
-The data you set is automatically available as placeholders:
+Changes are visible at once on this server. Player variables are written to the database in batches; server and global variables are written at once. Servers sharing a database are told about the changes (see `messaging-type` in [config.yml](../configurations/config-yml)).
+
+## Threading
+
+- Every method can be called from any thread. `getCached`, `getCachedAll`, `set`, `delete` and `names` do not block.
+- The futures (`get`, `load`, `increment`, the bulk deletes) complete on a storage thread. Go back to the player's thread with the scheduler before touching Bukkit objects:
+
+```java
+variables.get(VariableRef.player(player.getUniqueId(), "coins")).thenAccept(optional ->
+        zMenu.getScheduler().runAtEntity(player, task ->
+                player.sendMessage("Coins: " + optional.map(Variable::text).orElse("0"))));
+```
+
+## Variables in menus
+
+Menus write variables with the `data` action (and the `datas` section of a button) and read them with placeholders. See [Player data](../configurations/player-data) for the YAML side.
 
 ```yaml
-items:
-  stats-display:
-    slot: 4
-    item:
-      material: PLAYER_HEAD
-      playerHead: "%player%"
-      name: "&6&l%player%'s Stats"
-      lore:
-        - "&7Coins: &e%zmenu_player_value_coins%"
-        - "&7Kills: &a%zmenu_player_value_kills%"
-        - "&7Deaths: &c%zmenu_player_value_deaths%"
-        - "&7Streak: &b%zmenu_player_value_daily-streak%"
+actions:
+  - type: data
+    action: ADD        # SET, REMOVE, ADD, SUBTRACT
+    key: coins
+    value: 10
+    seconds: 0         # expiry, 0 for never
+    scope: player      # player (default), server, global
 ```
 
-## Best Practices
+Each scope (`player`, `server`, `global`) has the same placeholders: `%zmenu_<scope>_value_<key>%`, `%zmenu_<scope>_key_exist_<key>%`, `%zmenu_<scope>_expire_<key>%`, `%zmenu_<scope>_expire_format_<key>%` and `%zmenu_<scope>_is_expired_<key>%`. What you write with `VariableService` is read by these placeholders, and the reverse.
 
-1. **Use consistent key names** - Establish a naming convention
-2. **Handle missing data** - Always use `orElse()` for defaults
-3. **Validate numeric parsing** - Wrap in try-catch for safety
-4. **Don't overwrite important data** - Check before setting
-5. **Use appropriate data types** - Store as strings, parse when needed
-6. **Clean up unused data** - Remove keys no longer needed
+### `ActionPlayerData`
 
-## Key Naming Conventions
+A data entry loaded from a menu is an `ActionPlayerData` (`api.action.data`). A button gives its entries with `Button#getData()`.
+
+| Method | Description |
+|---|---|
+| `getKey()` | the variable name |
+| `getType()` | `ActionPlayerDataType`: `SET`, `REMOVE`, `ADD`, `SUBTRACT` |
+| `getValue()` | the configured value |
+| `getSeconds()` | expiry in seconds, as text (may hold placeholders), `"0"` for never |
+| `isMathExpression()` | whether the value is a math expression |
+| `getScope()` | the `VariableScope`, `PLAYER` by default |
+| `execute(Player, Placeholders)` | runs it for a player; the key, value and seconds are read with the placeholders |
 
 ```java
-// Good naming conventions
-"coins"              // Simple, clear
-"daily-streak"       // Kebab-case for multi-word
-"quest-tutorial-1"   // Include identifiers
-"stats-kills"        // Prefix with category
-
-// Avoid
-"c"                  // Too short
-"playerCoinsData"    // CamelCase (use kebab)
-"x1y2z3"            // Meaningless
+for (ActionPlayerData data : button.getData()) {
+    data.execute(player, new Placeholders());
+}
 ```
 
-## Next Steps
+## Storage
 
-- Listen to [Events](./api-events)
-- Create [Custom Buttons](./api-buttons) that use player data
-- Create [Custom Actions](./api-actions) that modify player data
+### `StorageManager`
+
+`MenuPlugin#getStorageManager()` returns `StorageManager` (`api.storage`), for the data zMenu keeps besides variables:
+
+| Method | Description |
+|---|---|
+| `isEnable()` | whether storage is on |
+| `flush()` | writes every buffered record now, on the calling thread |
+| `getVisitedWorlds(playerId)` | worlds a player already entered (database read) |
+| `markWorldVisited(playerId, world)` | records a world visit |
+| `loadPlayedAnimations(playerId)` | when the player last saw each animation that plays once (database read) |
+| `markAnimationPlayed(playerId, key, playedAt)` / `clearPlayedAnimations(playerId, key)` | records or forgets an animation; a `null` key forgets all of them |
+
+`getVisitedWorlds` and `loadPlayedAnimations` read the database: never call them on the main thread. When the read fails they throw `StorageReadException` instead of returning an empty result, so an empty result always means "nothing yet". Catch it and skip anything you would grant only once:
+
+```java
+import fr.maxlego08.menu.api.storage.StorageManager;
+import fr.maxlego08.menu.api.storage.StorageReadException;
+
+StorageManager storage = zMenu.getStorageManager();
+zMenu.getScheduler().runAsync(task -> {
+    Set<String> worlds;
+    try {
+        worlds = storage.getVisitedWorlds(playerId);
+    } catch (StorageReadException exception) {
+        return;
+    }
+    if (!worlds.contains("world_nether")) {
+        storage.markWorldVisited(playerId, "world_nether");
+    }
+});
+```
+
+### A custom storage backend
+
+zMenu ships SQL (SQLite, MySQL, MariaDB, PostgreSQL), Redis, MongoDB and in-memory storage. An addon can add another backend by implementing `StorageProvider` (`api.storage.spi`):
+
+- `key()`: the provider's key. Server owners select it with `storage-type` in `config.yml` (for example `myaddon:files`).
+- `capabilities()`: a set of `StorageCapability`: `PERSISTENT` (survives a restart), `SHARED` (several servers at once), `ATOMIC_INCREMENT` (`VariableStore#incrementAndGet` is atomic across servers), `EXPORT` (the content can be listed, for `/zm storage migrate`).
+- `open(StorageContext)` and `close()`: connect and release, each returning a `CompletableFuture<Void>`. The `StorageContext` gives zMenu's plugin, its `config.yml`, the data folder, a logger and the `serverId`.
+- The stores: `variables()` (`VariableStore`), `savedInventories()`, `worldVisits()`, `animations()`, `inventoryLogs()` (optional), plus `broker()` and `sessions()` for shared stores (empty by default).
+
+Every store method returns at once and works in the background; writes are applied in call order. Register the provider in `Registries.STORAGE_PROVIDER` from `onLoad`, because zMenu opens its storage while it enables:
+
+```java
+@Override
+public void onLoad() {
+    MenuPlugin zMenu = (MenuPlugin) getServer().getPluginManager().getPlugin("zMenu");
+    zMenu.registerAddon(this, context ->
+            context.registry(Registries.STORAGE_PROVIDER).register(new FileStorageProvider(this)));
+}
+```
+
+`VariableStore#apply(List<VariableMutation>)` receives the variable changes in order. A `VariableMutation` is one of three records: `VariableMutation.Set` (a whole `Variable`), `VariableMutation.Increment` (`ref`, `delta`, `expiresAtIfCreated`; the store adds in the database itself) and `VariableMutation.Delete`.
+
+When `apply` fails, zMenu writes the batch again later. A store that writes the batch in one transaction just fails. A store that writes changes one by one (as Mongo or Redis do) fails with `UnappliedMutationsException`, listing the changes it did not write (the failed one first), so an increment already written is never counted twice:
+
+```java
+import fr.maxlego08.menu.api.storage.spi.UnappliedMutationsException;
+import fr.maxlego08.menu.api.storage.spi.VariableMutation;
+
+@Override
+public CompletableFuture<Void> apply(List<VariableMutation> mutations) {
+    return CompletableFuture.runAsync(() -> {
+        for (int index = 0; index < mutations.size(); index++) {
+            try {
+                this.write(mutations.get(index));
+            } catch (Exception exception) {
+                throw new UnappliedMutationsException(mutations.subList(index, mutations.size()), exception);
+            }
+        }
+    }, this.executor);
+}
+```
+
+The Javadoc of each store interface describes its contract: [zMenu API Javadoc](https://repo.groupez.dev/javadoc/releases/fr/maxlego08/menu/zmenu-api/1.2.0.0).

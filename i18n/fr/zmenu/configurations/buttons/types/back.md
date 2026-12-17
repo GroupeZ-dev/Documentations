@@ -1,11 +1,11 @@
 ---
 title: Bouton BACK
-description: Bouton qui retourne a l'inventaire precedent
+description: Bouton qui retourne à l'inventaire précédent
 ---
 
 # Type de bouton BACK
 
-Le type de bouton `BACK` ramene le joueur a l'inventaire precedemment ouvert. zMenu maintient un historique des inventaires ouverts, permettant une navigation fluide.
+Le type de bouton `BACK` ramène le joueur à l'inventaire qu'il a ouvert avant, sur la page qu'il a quittée. zMenu garde un historique des inventaires ouverts pour chaque joueur.
 
 ## Utilisation
 
@@ -16,36 +16,40 @@ items:
     slot: 45
     item:
       material: ARROW
-      name: "&c&lRetour"
+      name: "<red><bold>Back"
       lore:
-        - "&7Retourner au menu precedent"
+        - "<gray>Return to previous menu"
 ```
 
 ## Fonctionnement
 
-1. Le joueur ouvre le Menu A
-2. Le joueur clique pour ouvrir le Menu B (historique : [Menu A])
-3. Le joueur clique pour ouvrir le Menu C (historique : [Menu A, Menu B])
-4. Le joueur clique sur le bouton BACK → Retourne au Menu B
-5. Le joueur clique sur le bouton BACK → Retourne au Menu A
+1. Le joueur ouvre le Menu A et va à la page 2
+2. Le joueur clique pour ouvrir le Menu B (historique : [Menu A page 2])
+3. Le joueur clique pour ouvrir le Menu C (historique : [Menu A page 2, Menu B])
+4. Le joueur clique sur BACK → le Menu B s'ouvre
+5. Le joueur clique sur BACK → le Menu A s'ouvre à la page 2
 
-S'il n'y a pas d'inventaire precedent dans l'historique, cliquer sur un bouton BACK ne fait rien.
+Si l'historique est vide, cliquer sur un bouton `BACK` ne fait rien. Les valeurs données à un menu à son ouverture (le `data` de l'action `inventory`) reviennent avec lui.
 
-## Proprietes
+L'historique est celui du joueur qui clique : deux joueurs qui ouvrent le même menu reviennent chacun à leur propre menu précédent.
 
-Le bouton `BACK` accepte toutes les proprietes standard des boutons :
+<CalloutContainer type="info">
 
-| Propriete | Description |
-|-----------|-------------|
-| `slot` / `slots` | Position(s) dans l'inventaire |
-| `item` | Apparence visuelle |
-| `sound` | Son au clic |
-| `is-permanent` | Afficher sur toutes les pages |
-| `view-requirement` | Conditions pour voir |
+<CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+`BACK` revient désormais sur la page que le joueur a quittée au lieu de la page 1, et lit l'historique du joueur qui clique (il était partagé entre les joueurs).
+</CalloutDescription>
+
+</CalloutContainer>
+
+## Propriétés
+
+`BACK` n'a pas de clé propre. Il accepte toutes les [clés de bouton](../button) (`slot`, `item`, `sound`, `is-permanent`, `view-requirement`…).
 
 ## Exemples
 
-### Bouton retour basique
+### Bouton retour simple
 
 ```yaml
 items:
@@ -54,23 +58,7 @@ items:
     slot: 45
     item:
       material: ARROW
-      name: "&c&lRetour"
-    sound: UI_BUTTON_CLICK
-```
-
-### Bouton retour stylise
-
-```yaml
-items:
-  back:
-    type: BACK
-    slot: 45
-    item:
-      material: PLAYER_HEAD
-      url: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYmQ2OWUwNmU1ZGFkZmQ4NGU1ZjNkMWMyMTA2M2YyNTUzYjJmYTk0NWVlMWQ0ZDcxNTJmZGM1NDI1YmMxMmE5In19"
-      name: "&c&l← Retour"
-      lore:
-        - "&7Retourner au menu precedent"
+      name: "<red><bold>Back"
     sound: UI_BUTTON_CLICK
 ```
 
@@ -84,43 +72,14 @@ items:
     is-permanent: true
     item:
       material: ARROW
-      name: "&c&lRetour"
+      name: "<red><bold>Back"
 ```
 
-Cela affiche le bouton retour sur toutes les pages d'un inventaire pagine.
-
-### Barre de navigation avec retour
-
-```yaml
-items:
-  back:
-    type: BACK
-    slot: 45
-    item:
-      material: ARROW
-      name: "&c&lRetour"
-    sound: UI_BUTTON_CLICK
-
-  home:
-    type: HOME
-    slot: 49
-    item:
-      material: NETHER_STAR
-      name: "&e&lMenu principal"
-    sound: UI_BUTTON_CLICK
-
-  close:
-    slot: 53
-    close-inventory: true
-    item:
-      material: BARRIER
-      name: "&c&lFermer"
-    sound: UI_BUTTON_CLICK
-```
+Le bouton retour s'affiche ainsi sur toutes les pages d'un inventaire paginé.
 
 ### Bouton retour conditionnel
 
-Afficher le bouton retour uniquement s'il y a un inventaire precedent :
+N'affiche le bouton retour que s'il existe un inventaire précédent :
 
 ```yaml
 items:
@@ -130,21 +89,49 @@ items:
     view-requirement:
       requirements:
         - type: placeholder
-          value: "%zmenu_player_previous_inventories%"
+          placeholder: "%zmenu_player_previous_inventories%"
           action: SUPERIOR
-          number: 0
+          value: 0
     item:
       material: ARROW
-      name: "&c&lRetour"
+      name: "<red><bold>Back"
     else:
       item:
         material: GRAY_STAINED_GLASS_PANE
-        name: "&8"
+        name: " "
 ```
 
-## Alternative : Utiliser les actions
+### Barre de navigation du bas
 
-Vous pouvez egalement utiliser l'action `back` avec un bouton normal :
+```yaml
+items:
+  back:
+    type: BACK
+    slot: 48
+    is-permanent: true
+    item:
+      material: ARROW
+      name: "<red><bold>Back"
+
+  info:
+    slot: 49
+    is-permanent: true
+    item:
+      material: BOOK
+      name: "<yellow><bold>Page %page%/%max-page%"
+
+  home:
+    type: HOME
+    slot: 50
+    is-permanent: true
+    item:
+      material: NETHER_STAR
+      name: "<gold><bold>Home"
+```
+
+## Alternative : utiliser les actions
+
+L'action `back` fait la même chose depuis n'importe quel bouton :
 
 ```yaml
 items:
@@ -152,74 +139,27 @@ items:
     slot: 45
     item:
       material: ARROW
-      name: "&c&lRetour"
+      name: "<red><bold>Back"
     actions:
       - type: back
 ```
 
-Le type de bouton `BACK` est un raccourci pour cela.
-
-## Modeles courants
-
-### Barre de navigation en bas
-
-```yaml
-items:
-  nav-border-left:
-    slots:
-      - 45
-      - 46
-      - 47
-    item:
-      material: BLACK_STAINED_GLASS_PANE
-      name: "&8"
-
-  back:
-    type: BACK
-    slot: 48
-    item:
-      material: ARROW
-      name: "&c&lRetour"
-
-  info:
-    slot: 49
-    item:
-      material: BOOK
-      name: "&e&lPage %page%/%max-page%"
-
-  home:
-    type: HOME
-    slot: 50
-    item:
-      material: NETHER_STAR
-      name: "&6&lAccueil"
-
-  nav-border-right:
-    slots:
-      - 51
-      - 52
-      - 53
-    item:
-      material: BLACK_STAINED_GLASS_PANE
-      name: "&8"
-```
-
 ## Bonnes pratiques
 
-1. **Placez de maniere coherente** - Mettez les boutons retour a la meme position dans tous les menus
-2. **Utilisez des icones claires** - Les fleches ou les tetes pointant vers la gauche fonctionnent bien
-3. **Ajoutez des sons** - Fournissez un retour audio lors de la navigation
-4. **Considerez HOME** - Pour les hierarchies de menus profondes, ajoutez aussi un bouton HOME
-5. **Rendez permanent** - Dans les menus pagines, utilisez `is-permanent: true`
+1. **Placez-le toujours au même endroit** dans tous les menus
+2. **Utilisez des icônes claires** : flèches ou têtes pointant vers la gauche
+3. **Ajoutez des sons** pour le retour
+4. **Ajoutez HOME** pour les arborescences profondes
+5. **Utilisez `is-permanent: true`** dans les menus paginés
 
-## Types de boutons associes
+## Types de boutons liés
 
-- [HOME](./home) - Retourner au premier inventaire de l'historique
-- [MAIN_MENU](./mainmenu) - Ouvrir le menu principal configure
-- [INVENTORY](./inventory) - Ouvrir un inventaire specifique
+- [HOME](./home) - Retour au premier inventaire de l'historique
+- [MAINMENU](./mainmenu) - Ouvre le menu principal configuré
+- [INVENTORY](./inventory) - Ouvre un inventaire précis
 
-## Prochaines etapes
+## Prochaines étapes
 
-- Decouvrez les boutons [HOME](./home)
-- Consultez [PREVIOUS](./previous) pour la navigation de page
+- Découvrez les boutons [HOME](./home)
+- Voir [PREVIOUS](./previous) pour la navigation entre pages
 - Voir tous les [types de boutons](./none)
