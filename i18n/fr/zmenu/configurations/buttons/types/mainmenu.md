@@ -19,7 +19,7 @@ Le type de bouton `MAINMENU` ouvre l'inventaire défini comme menu principal dan
 
 ## Configuration
 
-Définissez d'abord le menu principal dans `config.yml` (par défaut : `example`). Vous pouvez aussi le changer en jeu avec `/zm settings`.
+Définissez d'abord le menu principal dans `config.yml` (par défaut : `basic_inventory`). Vous pouvez aussi le changer en jeu avec `/zm settings`.
 
 ```yaml
 # config.yml

@@ -392,7 +392,7 @@ Alias : `clearInventory`. Par défaut : `false`.
 
 ### clear-inventory-type
 
-La façon dont l'inventaire est vidé. Par défaut : `default`. La valeur est lue sans tenir compte de la casse (`PACKET_EVENT` et `packet_event` sont identiques).
+La façon dont l'inventaire est vidé. Par défaut : `default`. La valeur est lue sans tenir compte de la casse, et `-` équivaut à `_` (`PACKET_EVENT`, `packet_event` et `packet-event` sont identiques).
 
 | Type | Ce qui se passe |
 |---|---|

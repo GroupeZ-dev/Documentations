@@ -76,7 +76,7 @@ public class AddLevelsAction extends Action {
 
 ### Arrêter le reste de la liste
 
-Une action peut empêcher les actions suivantes de s'exécuter, par exemple quand un paiement échoue. Redéfinissez `executeChain` et renvoyez un `ActionResult` :
+Une action peut empêcher les actions suivantes de s'exécuter, par exemple quand un paiement échoue. Redéfinissez `executeChain` pour renvoyer un `ActionResult`, et renvoyez `true` dans `canStop()` :
 
 | Valeur | Effet |
 |---|---|
@@ -106,6 +106,11 @@ public class TakeLevelsAction extends Action {
     }
 
     @Override
+    public boolean canStop() {
+        return true;
+    }
+
+    @Override
     protected ActionResult executeChain(@NotNull MenuContext context) {
         Player player = context.player();
         if (player.getLevel() < this.levels) {
@@ -131,10 +136,10 @@ actions:
 
 <CalloutContainer type="warning">
 
-<CalloutTitle>Les actions différées continuent toujours</CalloutTitle>
+<CalloutTitle>Actions différées et canStop()</CalloutTitle>
 
 <CalloutDescription>
-Une action avec un `delay` ne s'est pas encore exécutée quand la liste avance, elle renvoie donc toujours `CONTINUE`. Ne mettez pas de délai sur une action censée conditionner les suivantes.
+Avec un `delay`, une action dont `canStop()` vaut `true` retient le reste de la liste jusqu'à son exécution, et la suite ne s'exécute que si elle ne l'a pas arrêtée. Sans `canStop()`, une action différée laisse toujours la liste continuer. Seule `Action.runAll` retient la liste : ne bouclez pas vous-même sur `preExecuteChain`.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -146,10 +151,12 @@ Une action avec un `delay` ne s'est pas encore exécutée quand la liste avance,
 | `preExecuteChain(MenuContext)` | enregistre `player`, tire la `chance` (exécute `deny-chance-actions` en cas d'échec), attend le `delay`, puis appelle `executeChain` ; renvoie l'`ActionResult` |
 | `executeChain(MenuContext)` | appelle `execute` et renvoie `CONTINUE` ; redéfinissez-la pour renvoyer `STOP` |
 | `execute(MenuContext)` | ce que fait l'action |
+| `canStop()` | `false` par défaut ; renvoyez `true` quand `executeChain` peut renvoyer `STOP` |
 | `preExecute(MenuContext)` | exécute l'action et ignore son résultat |
 | `Action.runAll(List<Action>, MenuContext)` | exécute une liste dans l'ordre jusqu'à ce qu'une action renvoie `STOP` ; renvoie `STOP` si c'est le cas |
+| `Action.runAll(List<Action>, MenuContext, Predicate<Action>, BiConsumer<Action, RuntimeException>)` | la même chose pour les actions acceptées par le filtre ; le dernier argument reçoit l'exception d'une action qui échoue, puis la liste continue (`null` : l'exception est levée) |
 
-Utilisez `Action.runAll` dès que vous exécutez une liste vous-même, pour qu'une action comme `TakeLevelsAction` puisse arrêter la suite.
+Utilisez `Action.runAll` dès que vous exécutez une liste vous-même, pour qu'une action comme `TakeLevelsAction` puisse arrêter la suite. Quand une action différée retient la liste, `runAll` renvoie `CONTINUE` avant que la suite se soit exécutée.
 
 ### Réécrire une action en YAML
 

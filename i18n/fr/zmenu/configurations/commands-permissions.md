@@ -284,7 +284,7 @@ Vous venez de DeluxeMenus ? Convertissez tous vos menus en inventaires zMenu en 
 
 | Permission | Description |
 |---|---|
-| `zmenu.antidupe.bypass` | Les `anti-dupe-actions` de `config.yml` ne s'exécutent pas pour ce joueur (l'item est quand même retiré) |
+| `zmenu.antidupe.bypass` | Les `anti-dupe-actions` de `config.yml` ne s'exécutent pas pour ce joueur (l'item est quand même retiré). Non donnée aux opérateurs par défaut |
 | `zmenu.paper.warning` | Reçoit à la connexion l'avertissement « zMenu demande Paper », sur un serveur qui n'est pas Paper |
 
 ## Permissions des commandes personnalisées

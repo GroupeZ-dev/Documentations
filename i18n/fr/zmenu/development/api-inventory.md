@@ -467,7 +467,7 @@ Un menu avec `clear-inventory: true` vide l'inventaire du joueur tant qu'il est 
 | `zmenu:nms` | laisse les items sur le serveur et les cache au client avec le gestionnaire de paquets de zMenu (recommandé) |
 | `zmenu:packet_event` | la même chose via PacketEvents, enregistré par le hook PacketEvents |
 
-`clear-inventory-type: PACKET_EVENT` est lu comme `zmenu:packet_event` (casse ignorée, voir `ClearInventoryMode.parseKey`). Un mode que personne n'a enregistré revient au mode par défaut. `ContainerMenu#getClearInventoryMode()` et `MenuView#getClearInventoryMode()` renvoient le mode d'un menu.
+`clear-inventory-type: PACKET_EVENT` est lu comme `zmenu:packet_event` (casse ignorée, `-` lu comme `_`, voir `ClearInventoryMode.parseKey`). Un mode que personne n'a enregistré revient au mode par défaut. `ContainerMenu#getClearInventoryMode()` et `MenuView#getClearInventoryMode()` renvoient le mode d'un menu.
 
 Un mode décide seulement de l'apparence des slots : zMenu retire les items, les garde et les rend de la même façon pour tous les modes. Pour ajouter le vôtre, implémentez `key()`, `storesInventory()`, `hideSlot(Player, int)`, `clearButtonSlot(Player, int)` et `reveal(Player)`, puis enregistrez-le :
 

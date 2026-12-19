@@ -63,6 +63,7 @@ zMenu accepte de nombreuses sources de matériaux grâce à ses loaders :
 | **ExecutableItems**  | `ei:<item id>`                                          | Payant   | [SpigotMC](https://www.spigotmc.org/resources/83070/)                          |
 | **ExecutableBlocks** | `eb:<block id>`                                         | Payant   | [SpigotMC](https://www.spigotmc.org/resources/94696/)                          |
 | **Nexo**             | `nexo:<item id>`                                        | Payant   | [MCModels](https://mcmodels.net/products/13172/nexo)                           |
+| **PhoenixPack**      | `phoenixpack:<item id>`                                 | -        | -                                                                              |
 | **MMOItems**         | `mmoitems:<type>:<item id>`                             | Payant   | [SpigotMC](https://www.spigotmc.org/resources/39267/)                          |
 | **MythicMobs**       | `mythicmobs:<item id>`                                  | Gratuit  | [SpigotMC](https://www.spigotmc.org/resources/5702/)                           |
 | **Eco**              | `eco:<item id>`                                         | Gratuit  | [GitHub](https://github.com/Auxilor/eco)                                       |
@@ -241,6 +242,29 @@ Définit comment le lore se combine avec le lore déjà présent sur l'item. C'e
 | `REPLACE` | Remplace entièrement le lore existant (défaut)   |
 | `APPEND`  | Ajoute les lignes après le lore existant         |
 | `PREPEND` | Ajoute les lignes avant le lore existant         |
+
+---
+
+### center-name
+
+Centre le nom de l'item dans l'infobulle. Par défaut : `false`.
+
+```yaml
+item:
+  material: DIAMOND
+  name: "<gold>Shop"
+  center-name: true
+  center-lore: true
+  lore:
+    - "<gray>Buy and sell every item of the server"
+    - "<yellow>Click to open"
+```
+
+Des espaces sont ajoutés avant la ligne, pour la placer au milieu de la ligne la plus large du nom et du lore. Les largeurs sont celles de la police par défaut de Minecraft : avec une autre police ou un pack de ressources, le résultat est approximatif.
+
+### center-lore
+
+Centre chaque ligne du lore de la même façon. Par défaut : `false`.
 
 ---
 

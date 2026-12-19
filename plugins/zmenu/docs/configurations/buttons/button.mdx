@@ -308,12 +308,13 @@ items:
 
 | Key       | Description                                               |
 |-----------|-----------------------------------------------------------|
-| `link`    | The URL to open                                           |
+| `link`    | The URL to open, or the value used by `action`            |
+| `action`  | Optional. What the click does with `link`: `OPEN_URL` (default), `RUN_COMMAND`, `SUGGEST_COMMAND` or `COPY_TO_CLIPBOARD` |
 | `replace` | The text of the messages to replace by the clickable text |
 | `message` | The clickable text (MiniMessage)                          |
 | `hover`   | The lines shown when hovering the clickable text          |
 
-All four keys are needed. Alias: `openLink`.
+`link`, `replace`, `message` and `hover` are needed. An unknown `action` logs a warning and `OPEN_URL` is used. Alias: `openLink`.
 
 <CalloutContainer type="info">
 

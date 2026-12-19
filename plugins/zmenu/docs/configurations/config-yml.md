@@ -109,7 +109,7 @@ The `messages.yml` of zMenu 1.1 is moved to `lang/en/messages.yml` at the first 
 
 | Option | Default | Meaning |
 |---|---|---|
-| `enable-information-message` | `true` | Show information messages in the console, for example when an inventory or a command is loaded |
+| `enable-information-message` | `true` | Show information messages in the console, for example when an inventory or a command is loaded. Errors are always shown |
 | `skip-update-check` | `false` | Skip the update check at startup |
 | `generate-default-file` | `true` | Create the default files (inventories, commands, patterns...) when they don't exist |
 | `enable-mini-message-format` | `true` | Enables dialogs support (Paper 1.21.7+). MiniMessage formatting itself is always on |
@@ -193,7 +193,7 @@ Only useful when several servers share the same database. See [servers sharing a
 
 | Option | Default | Meaning |
 |---|---|---|
-| `main-menu` | `example` | Default menu, opened when no specific one is given |
+| `main-menu` | `basic_inventory` | Default menu, opened when no specific one is given. A warning is shown when no menu has this name |
 | `use-swap-item-off-hand-key-to-open-main-menu` | `false` | Open the main menu with the swap offhand key (F) |
 | `use-swap-item-off-hand-key-to-open-main-menu-needs-shift` | `false` | Only with shift + the swap offhand key |
 | `specify-path-menus` | `[]` | Paths of extra menu files to load at startup |
@@ -321,7 +321,7 @@ anti-dupe-actions:
 anti-dupe-actions-cooldown: 10
 ```
 
-zMenu removes the item first, then runs these actions. Any zMenu action works: `discord`, `console_command`, `message`, `broadcast`... They are not run for a click on a button of the open menu (the click is only cancelled), nor when zMenu cleans up its own items (a menu closing, a crash). Players with `zmenu.antidupe.bypass` are skipped.
+zMenu removes the item first, then runs these actions. Any zMenu action works: `discord`, `console_command`, `message`, `broadcast`... They are not run for a click on a button of the open menu (the click is only cancelled), nor when zMenu cleans up its own items (a menu closing, a crash). Players with `zmenu.antidupe.bypass` are skipped. Operators do not have this permission by default.
 
 Placeholders: `%player%`, `%uuid%`, `%item_name%`, `%material%`, `%amount%`, `%source%` (`interact`, `interact_entity`, `place`, `consume`, `drop`, `pickup`, `swap`, `click`), `%menu%` (when still known), `%world%`, `%x%`, `%y%`, `%z%`, `%count%`.
 
@@ -332,7 +332,7 @@ The actions run at most once every `anti-dupe-actions-cooldown` seconds per play
 <CalloutTitle>Changed in 1.2.0.0</CalloutTitle>
 
 <CalloutDescription>
-`enable-anti-dupe-discord-notification`, `anti-dupe-discord-webhook-url` and `anti-dupe-message` are no longer in the default file. Write a `discord` action in `anti-dupe-actions` instead. The old keys still work while `anti-dupe-actions` is empty, and zMenu logs how to write them as an action.
+`enable-anti-dupe-discord-notification`, `anti-dupe-discord-webhook-url` and `anti-dupe-message` are no longer in the default file. Write a `discord` action in `anti-dupe-actions` instead. When zMenu updates a 1.1.x `config.yml`, an enabled alert is written as a `discord` action for you, if `anti-dupe-actions` is empty.
 
 The buttons zMenu writes in the player inventory are always marked, whatever `enable-anti-dupe` says.
 </CalloutDescription>

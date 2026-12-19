@@ -208,7 +208,7 @@ messaging-poll-interval: 2
 | `REDIS` | Redis pub/sub (the `redis` section), even with MySQL or MariaDB as storage. Changes and server switches are instant. Recommended for a network |
 | `NONE` | Nothing is sent: a server only sees the changes of the others when it reads them again (a player joining, a restart) |
 
-The default file writes `NONE`: set it to `AUTO` or `REDIS` on a network. `messaging-poll-interval` accepts decimals, minimum `0.25`.
+`NONE` is the default, also when the key is missing: set it to `AUTO` or `REDIS` on a network. `messaging-poll-interval` accepts decimals, minimum `0.25`.
 
 ### Players switching servers
 

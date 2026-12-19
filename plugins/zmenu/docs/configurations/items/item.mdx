@@ -63,6 +63,7 @@ zMenu supports many material sources through its loader system:
 | **ExecutableItems**  | `ei:<item id>`                                          | Paid     | [SpigotMC](https://www.spigotmc.org/resources/83070/)                          |
 | **ExecutableBlocks** | `eb:<block id>`                                         | Paid     | [SpigotMC](https://www.spigotmc.org/resources/94696/)                          |
 | **Nexo**             | `nexo:<item id>`                                        | Paid     | [MCModels](https://mcmodels.net/products/13172/nexo)                           |
+| **PhoenixPack**      | `phoenixpack:<item id>`                                 | -        | -                                                                              |
 | **MMOItems**         | `mmoitems:<type>:<item id>`                             | Paid     | [SpigotMC](https://www.spigotmc.org/resources/39267/)                          |
 | **MythicMobs**       | `mythicmobs:<item id>`                                  | Free     | [SpigotMC](https://www.spigotmc.org/resources/5702/)                           |
 | **Eco**              | `eco:<item id>`                                         | Free     | [GitHub](https://github.com/Auxilor/eco)                                       |
@@ -241,6 +242,29 @@ Define how the lore should interact with existing item lore. This is especially 
 | `REPLACE` | Replace the existing lore entirely (default) |
 | `APPEND`  | Add lines after the existing lore            |
 | `PREPEND` | Add lines before the existing lore           |
+
+---
+
+### center-name
+
+Center the item name in the tooltip. Default: `false`.
+
+```yaml
+item:
+  material: DIAMOND
+  name: "<gold>Shop"
+  center-name: true
+  center-lore: true
+  lore:
+    - "<gray>Buy and sell every item of the server"
+    - "<yellow>Click to open"
+```
+
+Spaces are added before the line, to put it in the middle of the widest line of the name and lore. Widths are those of the default Minecraft font: with another font or a resource pack, the result is approximate.
+
+### center-lore
+
+Center every lore line the same way. Default: `false`.
 
 ---
 

@@ -67,6 +67,18 @@ actions:
 
 Une action retardée qui écrirait dans un menu que le joueur a déjà fermé ne fait rien.
 
+Un `withdraw` ou un `take_item` retardé retient les actions écrites après lui : elles s'exécutent une fois qu'il s'est exécuté, et seulement s'il a réussi. Chacune garde son propre délai, compté depuis le début de la liste. Si le joueur est parti entre-temps, le reste de la liste ne s'exécute pas.
+
+```yaml
+actions:
+  - type: withdraw
+    amount: 50
+    delay: 20
+  - type: console-command # S'exécute après 20 ticks, seulement si l'argent a été retiré
+    commands:
+      - "give %player% diamond 1"
+```
+
 ### chance et deny-chance-actions
 
 ```yaml
@@ -1340,7 +1352,7 @@ actions:
     z: 0
 ```
 
-Une action qui échoue d'une manière qui doit arrêter la suite (comme `take_item` sans assez d'items) arrête les actions suivantes de la même liste.
+Une action qui échoue d'une manière qui doit arrêter la suite (comme `take_item` sans assez d'items, ou `withdraw` sans assez d'argent) arrête les actions suivantes de la même liste, même avec un [`delay`](#delay).
 
 ## Utiliser les actions dans les exigences
 

@@ -19,7 +19,7 @@ Write `type: MAINMENU` (or `mainmenu`), in one word. `MAIN_MENU` is not a button
 
 ## Configuration
 
-First, set the main menu in `config.yml` (default: `example`). You can also change it in game with `/zm settings`.
+First, set the main menu in `config.yml` (default: `basic_inventory`). You can also change it in game with `/zm settings`.
 
 ```yaml
 # config.yml

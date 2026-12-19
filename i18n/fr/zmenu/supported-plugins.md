@@ -133,6 +133,23 @@ item:
 
 ---
 
+### PhoenixPack
+
+**Fonctionnalités activées :**
+- Préfixe de matériau `phoenixpack:`
+- Règle d'item `phoenixpack`
+- Glyphes dans tous les textes formatés par zMenu : `<phoenixpack:glyph_id>`, ou `<phoenixpack:glyph_id:index>` pour une seule case du glyphe
+
+```yaml
+item:
+  material: phoenixpack:<item_id>
+  name: "<phoenixpack:my_glyph> <gold>Shop"
+```
+
+Les textes sont rafraîchis quand PhoenixPack charge ou recharge son contenu. Un identifiant de glyphe inconnu n'affiche rien.
+
+---
+
 ### Oraxen
 
 **Téléchargement** : [SpigotMC](https://www.spigotmc.org/resources/oraxen.72448/)
@@ -473,6 +490,7 @@ item:
 | ItemsAdder 4 | Items personnalisés | `itemsadder:` | Items, règle d'item, images de police, images de canvas |
 | Nexo | Items personnalisés | `nexo:` | Items, règle d'item, glyphes, images de canvas |
 | CraftEngine | Items personnalisés | `craftengine:` | Items, règle d'item, images de canvas |
+| PhoenixPack | Items personnalisés | `phoenixpack:` | Items, règle d'item, glyphes |
 | Oraxen | Items personnalisés | `oraxen:` | Items, règle d'item, images de police |
 | HeadDatabase | Têtes | `hdb:` | Têtes, règle d'item |
 | Slimefun | Items personnalisés | `slimefun:` | Items, règle d'item |

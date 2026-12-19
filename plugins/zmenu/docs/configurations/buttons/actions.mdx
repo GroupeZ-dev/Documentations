@@ -67,6 +67,18 @@ actions:
 
 A delayed action that would write into a menu the player has already closed does nothing.
 
+A delayed `withdraw` or `take_item` holds back the actions written after it: they run once it has run, and only if it succeeded. Each of them keeps its own delay, counted from the start of the list. If the player left in the meantime, the rest of the list does not run.
+
+```yaml
+actions:
+  - type: withdraw
+    amount: 50
+    delay: 20
+  - type: console-command # Runs after 20 ticks, only if the money was taken
+    commands:
+      - "give %player% diamond 1"
+```
+
 ### chance and deny-chance-actions
 
 ```yaml
@@ -1340,7 +1352,7 @@ actions:
     z: 0
 ```
 
-An action that fails in a way that must stop the rest (such as `take_item` without enough items) stops the actions after it in the same list.
+An action that fails in a way that must stop the rest (such as `take_item` without enough items, or `withdraw` without enough money) stops the actions after it in the same list, also when it has a [`delay`](#delay).
 
 ## Using Actions in Requirements
 
