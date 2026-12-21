@@ -272,6 +272,8 @@ search-start: "<#8a8a8a>Veuillez taper votre recherche dans le chat."
 search-cleared: "<#8a8a8a>Recherche effacée."
 search-no-results: "<#8a8a8a>Aucun objet trouvé pour <#ffffff>%query%<#8a8a8a>."
 search-searching: "<#8a8a8a>Recherche de <#ffffff>%query%<#8a8a8a>..."
+player-listings-open: "<#8a8a8a>Ouverture des ventes de <#ffffff>%player%<#8a8a8a>..."
+player-listings-empty: "<error>%player% n'a rien en vente."
 # Affichage de la recherche active dans la lore des boutons (%search_query%). Texte brut, sans couleurs.
 # Placeholders : %field%, %mode%, %value%
 search-display-format: "%field% %mode% : %value%"

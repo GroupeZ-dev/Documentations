@@ -36,6 +36,7 @@ You can customize aliases in `config.yml` under `commands.main-command.aliases`.
 | `/ah purchased` | View items you've bought | `zauctionhouse.purchased` |
 | `/ah history` | View your sales history | `zauctionhouse.history` |
 | `/ah search [query]` | Search items in the auction house (opens the search dialog without argument) | `zauctionhouse.use` |
+| `/ah player <player> [page]` | View only the items sold by a player | `zauctionhouse.use` (configurable) |
 | `/ah option` | Open the options GUI | `zauctionhouse.option` |
 | `/ah option <option> [value]` | Toggle or set a player option | `zauctionhouse.option` |
 
@@ -119,6 +120,60 @@ The `query` argument is always optional, even if a `config.yml` created by an ol
 </CalloutDescription>
 
 </CalloutContainer>
+
+### Player Command Details
+
+```bash
+/ah player <player> [page]
+```
+
+Opens the auction house with only the items sold by one player, online or not. The name is not case-sensitive. The filter is a regular search on the seller: the search button shows it and can clear it.
+
+**Examples:**
+```bash
+# Items sold by Notch
+/ah player Notch
+
+# Second page
+/ah player Notch 2
+```
+
+The command is configured in `commands.player` of `config.yml`:
+
+```yaml
+commands:
+  player:
+    # Set to false to remove the command.
+    enable: true
+    # Permission required to use the command. Leave empty ("") for no permission.
+    permission: "zauctionhouse.use"
+    aliases:
+      - player
+      - seller
+    # Remove the category selected by the viewer, so that every item of the seller is shown. Applied on reload.
+    reset-category: true
+    # Open the inventory even when the player has nothing for sale. If false, the player-listings-empty message is sent. Applied on reload.
+    open-when-empty: false
+    # The player argument is always required. Remove the page argument to disable it.
+    # Special values for auto-completion:
+    #   %sellers%        - Players who currently have items for sale
+    #   %online-players% - Online players
+    arguments:
+      - name: player
+        display-name: player
+        required: true
+        auto-completion:
+          - '%sellers%'
+      - name: page
+        display-name: page
+        required: false
+        auto-completion:
+          - '1'
+          - '2'
+          - '3'
+```
+
+`reset-category` and `open-when-empty` are applied by `/ah admin reload`. The other options need a server restart.
 
 ### Sell Inventory Mode
 

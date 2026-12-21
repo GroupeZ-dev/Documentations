@@ -422,6 +422,8 @@ search-no-results: "<#8a8a8a>No items found for <#ffffff>%query%<#8a8a8a>."
 # Shown when a search is being executed
 # Placeholder: %query%
 search-searching: "<#8a8a8a>Searching for <#ffffff>%query%<#8a8a8a>..."
+player-listings-open: "<#8a8a8a>Opening the listings of <#ffffff>%player%<#8a8a8a>..."
+player-listings-empty: "<error>%player% has nothing for sale."
 
 # Format used to display the active search in %search_query% (plain text, inserted into item lore)
 # Placeholders: %field%, %mode%, %value%
