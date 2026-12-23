@@ -261,6 +261,21 @@ click-requirement:
               - "<red>Your inventory is full!"
 ```
 
+### Position du joueur
+
+Nouveau en 1.2.0.0. Les coordonnées sont celles du bloc où se trouve le joueur, arrondies en dessous.
+
+| Placeholder               | Description                      | Exemple |
+|---------------------------|----------------------------------|---------|
+| `%zmenu_player_x%`        | Coordonnée X                     | `-120`  |
+| `%zmenu_player_y%`        | Coordonnée Y                     | `64`    |
+| `%zmenu_player_z%`        | Coordonnée Z                     | `35`    |
+| `%zmenu_player_chunk_x%`  | Coordonnée X du chunk du joueur  | `-8`    |
+| `%zmenu_player_chunk_z%`  | Coordonnée Z du chunk du joueur  | `2`     |
+| `%zmenu_player_world%`    | Nom du monde du joueur           | `world` |
+
+Un joueur hors ligne donne `0`, et un texte vide pour le monde.
+
 ### Statistiques
 
 | Placeholder                      | Description                       | Exemple      |
@@ -411,6 +426,8 @@ Un placeholder `%zmenu_…%` qui échoue reste tel qu'il est écrit et son erreu
 | Item       | `%zmenu_item_<source>:<slot>_<property>%`                  | Propriété d'un item       |
 | Inventaire | `%zmenu_player_empty_slots%`                               | Slots libres              |
 | Inventaire | `%zmenu_player_item_count_<MAT>%`                          | Nombre d'items            |
+| Position   | `%zmenu_player_x%`, `_y%`, `_z%`, `_world%`                | Bloc et monde             |
+| Position   | `%zmenu_player_chunk_x%`, `_chunk_z%`                      | Chunk                     |
 | Stats      | `%zmenu_statistic_hours_played%`                           | Heures de jeu             |
 
 ## Étapes suivantes
