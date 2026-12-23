@@ -198,6 +198,26 @@ Each list item is a new line. Empty strings (`""`) create blank lines.
 
 ---
 
+### lore-wrap
+
+Break the lore lines wider than a width, in pixels, so a long description does not have to be cut by hand. Default: `0` (no wrapping). Minimum: `20`.
+
+```yaml
+item:
+  material: BOOK
+  name: "<gold>Rules"
+  lore:
+    - "<gray>A long description that no longer needs to be cut by hand, <yellow>its colors included<gray>."
+  lore-wrap: 200
+```
+
+- Lines are broken between words, after the placeholders are replaced. A word wider than the line is cut.
+- A letter is about 6 pixels wide, so `200` is about 35 letters.
+- Only the `lore` you write is wrapped, not the lines a plugin item already has (see [`lore-type`](#lore-type)).
+- The width is measured in Minecraft's default font: with another font or a resource pack, the result is approximate.
+
+---
+
 ### lore-type
 
 Define how the lore should interact with existing item lore. This is especially useful when using material loaders (ItemsAdder, Oraxen, etc.) where the loaded item already has lore.

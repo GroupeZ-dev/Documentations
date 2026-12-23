@@ -198,6 +198,26 @@ Chaque élément de la liste est une nouvelle ligne. Les chaînes vides (`""`) c
 
 ---
 
+### lore-wrap
+
+Coupe les lignes du lore plus larges qu'une largeur donnée, en pixels : une longue description n'a plus besoin d'être coupée à la main. Défaut : `0` (pas de coupure). Minimum : `20`.
+
+```yaml
+item:
+  material: BOOK
+  name: "<gold>Règles"
+  lore:
+    - "<gray>Une longue description qu'il n'est plus nécessaire de couper à la main, <yellow>couleurs comprises<gray>."
+  lore-wrap: 200
+```
+
+- Les lignes sont coupées entre les mots, une fois les placeholders remplacés. Un mot plus large que la ligne est coupé.
+- Une lettre fait environ 6 pixels de large : `200` correspond à environ 35 lettres.
+- Seul le `lore` que vous écrivez est coupé, pas les lignes qu'un item de plugin a déjà (voir [`lore-type`](#lore-type)).
+- La largeur est mesurée avec la police par défaut de Minecraft : avec une autre police ou un pack de ressources, le résultat est approximatif.
+
+---
+
 ### lore-type
 
 Définit comment le lore se combine avec le lore déjà présent sur l'item. C'est surtout utile avec les items de plugins (ItemsAdder, Oraxen, etc.) qui ont déjà un lore.
