@@ -104,6 +104,17 @@ name: "<gold>Shop <gray>(Page %page%/%max-page%)"
 | `%page%` | The current page |
 | `%max-page%` (or `%maxPage%`) | The number of pages |
 
+**Centered title:**
+
+`center-name: true` puts the title in the middle of the window. Default: `false`.
+
+```yaml
+name: "<gold>Shop"
+center-name: true
+```
+
+It works for chest and hopper inventories. The game places the title of the other types itself, so the option does nothing there and a warning is logged. The width is measured in Minecraft's default font: with another font or a resource pack, the result is approximate. Each frame of a [`title-animation`](#title-animation) is centered too.
+
 ---
 
 ### size

@@ -104,6 +104,17 @@ name: "<gold>Boutique <gray>(Page %page%/%max-page%)"
 | `%page%` | La page actuelle |
 | `%max-page%` (ou `%maxPage%`) | Le nombre de pages |
 
+**Titre centré :**
+
+`center-name: true` place le titre au milieu de la fenêtre. Défaut : `false`.
+
+```yaml
+name: "<gold>Boutique"
+center-name: true
+```
+
+L'option fonctionne avec les inventaires de type coffre et entonnoir (`HOPPER`). Pour les autres types, le jeu place lui-même le titre : l'option n'a aucun effet et un avertissement est affiché. La largeur est mesurée avec la police par défaut de Minecraft : avec une autre police ou un pack de ressources, le résultat est approximatif. Chaque image d'une [`title-animation`](#title-animation) est centrée aussi.
+
 ---
 
 ### size
