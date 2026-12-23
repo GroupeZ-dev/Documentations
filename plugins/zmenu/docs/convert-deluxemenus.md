@@ -81,8 +81,8 @@ Each converted file starts with a header like this:
 # Review it before use: https://docs.groupez.dev/zmenu/getting-started
 #
 # Not converted exactly:
-# - shop.yml: the action "[meta] set points INTEGER 5" is not supported, the actions after it will not run
-# - shop.yml: the requirement money_check "has meta" is not supported, it always denies
+# - shop.yml: "[broadcastsoundworld] ENTITY_PLAYER_LEVELUP" plays to the whole server in zMenu, not only to the player's world
+# - shop.yml: stop_at_success in items.sword.click_requirement is not supported, every requirement is checked
 name: '&8Shop'
 size: 27
 items:
@@ -192,8 +192,9 @@ DeluxeMenus click, open and close commands are converted into zMenu [actions](./
 | `[broadcastsoundworld]` / `[broadcastrawsoundworld]` | `broadcast-sound`, played to the whole server (warning) |
 | `[takemoney]` / `[givemoney]` | `withdraw` / `deposit` (Vault) |
 | `[giveexp]` / `[takeexp]` | `/xp add` console command (`L` suffix = levels) |
+| `[meta]` | `data` (see [Meta](#meta)) |
 
-Any other tag (`[meta]`, `[json]`, `[givepermission]`...) is reported, and the actions after it **do not run**, so a menu can never give a reward without the step that was supposed to come before it.
+Any other tag (`[json]`, `[givepermission]`...) is reported, and the actions after it **do not run**, so a menu can never give a reward without the step that was supposed to come before it.
 
 ### Requirements
 
@@ -214,10 +215,27 @@ Any other tag (`[meta]`, `[json]`, `[givepermission]`...) is reported, and the a
 | `has money` | `money` (Vault) | No |
 | `has exp` (with `level: true`) | `placeholder` on `%player_level%` | No |
 | `has item` (material, `model_data`, `amount`) | `item` | No |
+| `has meta` | `data` (see [Meta](#meta)) | Yes |
 
 Long names (`has permission`), short names (`hasperm`, `perm`) and symbols are all recognized, ignoring case.
 
 `minimum_requirements` is supported when every requirement is optional. When required and optional requirements are mixed, zMenu requires all of them and reports it.
+
+### Meta
+
+DeluxeMenus saves meta values on the player. zMenu uses its own [player data](./configurations/player-data) instead:
+
+| DeluxeMenus | zMenu |
+|-------------|-------|
+| `[meta] set`, `add`, `subtract`, `remove` | `data` action with `SET`, `ADD`, `SUBTRACT`, `REMOVE` |
+| `[meta] switch` | `data` action with `TOGGLE` |
+| `has meta` with `STRING` or `BOOLEAN` | `data` requirement, equal to `value` ignoring the case |
+| `has meta` with `INTEGER`, `LONG` or `DOUBLE` | `data` requirement, greater than or equal to `value` |
+
+- The values DeluxeMenus already saved on your players are **not copied**: every player starts without them. The converted file says so.
+- Replace `%deluxemenus_meta_...%` placeholders with `%zmenu_player_value_<key>%`.
+- zMenu data has no type, so writing a value of another type replaces the old one, where DeluxeMenus did nothing.
+- A `[meta]` line DeluxeMenus cannot read is left out and reported: DeluxeMenus ignores it too.
 
 ## What is not converted
 

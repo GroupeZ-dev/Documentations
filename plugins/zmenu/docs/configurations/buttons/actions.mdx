@@ -805,9 +805,9 @@ Change a stored value: a player value, a server variable or a global variable. S
 
 | Option    | Type    | Default  | Description                                                                 |
 |-----------|---------|----------|-----------------------------------------------------------------------------|
-| `action`  | String  | `SET`    | `SET`, `ADD`, `SUBTRACT` or `REMOVE`                                        |
+| `action`  | String  | `SET`    | `SET`, `ADD`, `SUBTRACT`, `REMOVE` or `TOGGLE`                              |
 | `key`     | String  | -        | The key of the value                                                        |
-| `value`   | Any     | -        | The value (placeholders allowed). Not needed for `REMOVE`                   |
+| `value`   | Any     | -        | The value (placeholders allowed). Not needed for `REMOVE` and `TOGGLE`      |
 | `math`    | Boolean | `false`  | Read `value` as a math expression                                           |
 | `seconds` | Number  | `0`      | The value expires after this many seconds. `0` or negative: never (placeholders allowed) |
 | `scope`   | String  | `player` | `player`, `server` or `global`                                              |
@@ -818,6 +818,7 @@ Change a stored value: a player value, a server variable or a global variable. S
 | `ADD`      | Add to the current value                             |
 | `SUBTRACT` | Subtract from the current value                      |
 | `REMOVE`   | Delete the key                                       |
+| `TOGGLE`   | `true` becomes `false`, `false` or a missing value becomes `true` (new in 1.2.0.0) |
 
 #### Scopes
 

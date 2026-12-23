@@ -81,8 +81,8 @@ Chaque fichier converti commence par un en-tête comme celui-ci :
 # Review it before use: https://docs.groupez.dev/zmenu/getting-started
 #
 # Not converted exactly:
-# - shop.yml: the action "[meta] set points INTEGER 5" is not supported, the actions after it will not run
-# - shop.yml: the requirement money_check "has meta" is not supported, it always denies
+# - shop.yml: "[broadcastsoundworld] ENTITY_PLAYER_LEVELUP" plays to the whole server in zMenu, not only to the player's world
+# - shop.yml: stop_at_success in items.sword.click_requirement is not supported, every requirement is checked
 name: '&8Shop'
 size: 27
 items:
@@ -192,8 +192,9 @@ Les commandes de clic, d'ouverture et de fermeture de DeluxeMenus sont convertie
 | `[broadcastsoundworld]` / `[broadcastrawsoundworld]` | `broadcast-sound`, joué à tout le serveur (avertissement) |
 | `[takemoney]` / `[givemoney]` | `withdraw` / `deposit` (Vault) |
 | `[giveexp]` / `[takeexp]` | Commande console `/xp add` (suffixe `L` = niveaux) |
+| `[meta]` | `data` (voir [Meta](#meta)) |
 
-Tout autre tag (`[meta]`, `[json]`, `[givepermission]`...) est signalé, et les actions qui le suivent **ne s'exécutent pas** : un menu ne peut donc jamais donner une récompense sans l'étape qui devait la précéder.
+Tout autre tag (`[json]`, `[givepermission]`...) est signalé, et les actions qui le suivent **ne s'exécutent pas** : un menu ne peut donc jamais donner une récompense sans l'étape qui devait la précéder.
 
 ### Conditions
 
@@ -214,10 +215,27 @@ Tout autre tag (`[meta]`, `[json]`, `[givepermission]`...) est signalé, et les 
 | `has money` | `money` (Vault) | Non |
 | `has exp` (avec `level: true`) | `placeholder` sur `%player_level%` | Non |
 | `has item` (matériau, `model_data`, `amount`) | `item` | Non |
+| `has meta` | `data` (voir [Meta](#meta)) | Oui |
 
 Les noms longs (`has permission`), les noms courts (`hasperm`, `perm`) et les symboles sont tous reconnus, sans tenir compte de la casse.
 
 `minimum_requirements` est supporté quand toutes les conditions sont optionnelles. Quand des conditions obligatoires et optionnelles sont mélangées, zMenu les exige toutes et le signale.
+
+### Meta
+
+DeluxeMenus enregistre les valeurs meta sur le joueur. zMenu utilise ses propres [données joueur](./configurations/player-data) :
+
+| DeluxeMenus | zMenu |
+|-------------|-------|
+| `[meta] set`, `add`, `subtract`, `remove` | Action `data` avec `SET`, `ADD`, `SUBTRACT`, `REMOVE` |
+| `[meta] switch` | Action `data` avec `TOGGLE` |
+| `has meta` avec `STRING` ou `BOOLEAN` | Exigence `data`, égale à `value` sans tenir compte de la casse |
+| `has meta` avec `INTEGER`, `LONG` ou `DOUBLE` | Exigence `data`, supérieure ou égale à `value` |
+
+- Les valeurs que DeluxeMenus a déjà enregistrées sur vos joueurs ne sont **pas copiées** : chaque joueur repart sans elles. Le fichier converti le signale.
+- Remplacez les placeholders `%deluxemenus_meta_...%` par `%zmenu_player_value_<clé>%`.
+- Les données zMenu n'ont pas de type : écrire une valeur d'un autre type remplace l'ancienne, là où DeluxeMenus ne faisait rien.
+- Une ligne `[meta]` que DeluxeMenus ne peut pas lire est retirée et signalée : DeluxeMenus l'ignore aussi.
 
 ## Ce qui n'est pas converti
 

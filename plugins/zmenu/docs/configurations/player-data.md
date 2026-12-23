@@ -59,7 +59,7 @@ When a key does not exist, `%zmenu_<scope>_value_<key>%` returns the value from 
 ```yaml
 actions:
   - type: data
-    action: SET      # SET, ADD, SUBTRACT or REMOVE
+    action: SET      # SET, ADD, SUBTRACT, REMOVE or TOGGLE
     key: "coins"
     value: "100"
     scope: player    # player (default), server or global
@@ -69,9 +69,9 @@ actions:
 
 | Key | Description | Default |
 |-----|-------------|---------|
-| `action` | `SET`, `ADD`, `SUBTRACT` or `REMOVE` | `SET` |
+| `action` | `SET`, `ADD`, `SUBTRACT`, `REMOVE` or `TOGGLE` | `SET` |
 | `key` | Name of the variable. Placeholders are allowed | - |
-| `value` | The value. Placeholders are allowed | - |
+| `value` | The value. Placeholders are allowed. Not needed for `REMOVE` and `TOGGLE` | - |
 | `scope` | `player`, `server` or `global` | `player` |
 | `seconds` | Expiry in seconds, `0` for never. Placeholders are allowed | `0` |
 | `math` | Evaluate `value` as a math expression | `false` |
@@ -82,13 +82,14 @@ actions:
 | `ADD` | Add a number to the value (a missing value counts as 0) |
 | `SUBTRACT` | Subtract a number from the value |
 | `REMOVE` | Delete the variable |
+| `TOGGLE` | `true` becomes `false`, `false` or a missing value becomes `true` (new in 1.2.0.0). Another value is left as it is, with an error in the console. Without `seconds`, the expiry of the current value is kept |
 
 <CalloutContainer type="warning">
 
 <CalloutTitle>No MULTIPLY or DIVIDE</CalloutTitle>
 
 <CalloutDescription>
-Only `SET`, `ADD`, `SUBTRACT` and `REMOVE` exist. To multiply or divide, use `SET` with `math: true`, for example `value: "%zmenu_player_value_coins%*2"`.
+Only `SET`, `ADD`, `SUBTRACT`, `REMOVE` and `TOGGLE` exist. To multiply or divide, use `SET` with `math: true`, for example `value: "%zmenu_player_value_coins%*2"`.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -276,37 +277,37 @@ Add `coins: 0` to `default_values.yml` so the requirement reads `0` for new play
 ```yaml
 items:
   toggle-notifications:
-    type: SWITCH
     slot: 13
-    key: "%zmenu_player_value_notifications%"
     item:
       material: LIME_DYE
       name: "<green><bold>Notifications: ON"
       lore:
         - "<gray>Click to turn off"
+    view-requirement:
+      requirements:
+        - type: data
+          key: "notifications"
+          value: true
     actions:
       - type: data
-        action: SET
+        action: TOGGLE
         key: "notifications"
-        value: "false"
       - type: refresh
-    buttons:
-      "false":
-        slot: 13
-        item:
-          material: GRAY_DYE
-          name: "<gray><bold>Notifications: OFF"
-          lore:
-            - "<gray>Click to turn on"
-        actions:
-          - type: data
-            action: SET
-            key: "notifications"
-            value: "true"
-          - type: refresh
+    else:
+      slot: 13
+      item:
+        material: GRAY_DYE
+        name: "<gray><bold>Notifications: OFF"
+        lore:
+          - "<gray>Click to turn on"
+      actions:
+        - type: data
+          action: TOGGLE
+          key: "notifications"
+        - type: refresh
 ```
 
-The main item is shown when no sub-button matches (here: no value yet, or `true`). See [Switch](./buttons/types/switch).
+A player who never clicked has no value, so the `else` button is shown. See the [`data` requirement](./requirements#data).
 
 ### Daily reward
 

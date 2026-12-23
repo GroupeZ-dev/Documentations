@@ -805,9 +805,9 @@ Modifie une valeur enregistrée : une valeur de joueur, une variable de serveur 
 
 | Option    | Type    | Défaut   | Description                                                                 |
 |-----------|---------|----------|-----------------------------------------------------------------------------|
-| `action`  | Texte   | `SET`    | `SET`, `ADD`, `SUBTRACT` ou `REMOVE`                                        |
+| `action`  | Texte   | `SET`    | `SET`, `ADD`, `SUBTRACT`, `REMOVE` ou `TOGGLE`                              |
 | `key`     | Texte   | -        | La clé de la valeur                                                         |
-| `value`   | Tout    | -        | La valeur (placeholders acceptés). Inutile pour `REMOVE`                    |
+| `value`   | Tout    | -        | La valeur (placeholders acceptés). Inutile pour `REMOVE` et `TOGGLE`        |
 | `math`    | Booléen | `false`  | Lit `value` comme une expression mathématique                               |
 | `seconds` | Nombre  | `0`      | La valeur expire après ce nombre de secondes. `0` ou négatif : jamais (placeholders acceptés) |
 | `scope`   | Texte   | `player` | `player`, `server` ou `global`                                              |
@@ -818,6 +818,7 @@ Modifie une valeur enregistrée : une valeur de joueur, une variable de serveur 
 | `ADD`      | Ajoute à la valeur actuelle                   |
 | `SUBTRACT` | Soustrait de la valeur actuelle               |
 | `REMOVE`   | Supprime la clé                               |
+| `TOGGLE`   | `true` devient `false`, `false` ou une valeur absente devient `true` (nouveau en 1.2.0.0) |
 
 #### Portées
 

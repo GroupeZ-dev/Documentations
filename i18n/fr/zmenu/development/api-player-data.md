@@ -153,7 +153,7 @@ Les menus écrivent les variables avec l'action `data` (et la section `datas` d'
 ```yaml
 actions:
   - type: data
-    action: ADD        # SET, REMOVE, ADD, SUBTRACT
+    action: ADD        # SET, REMOVE, ADD, SUBTRACT, TOGGLE
     key: coins
     value: 10
     seconds: 0         # expiry, 0 for never
@@ -169,7 +169,7 @@ Une entrée de données chargée depuis un menu est une `ActionPlayerData` (`api
 | Méthode | Description |
 |---|---|
 | `getKey()` | le nom de la variable |
-| `getType()` | `ActionPlayerDataType` : `SET`, `REMOVE`, `ADD`, `SUBTRACT` |
+| `getType()` | `ActionPlayerDataType` : `SET`, `REMOVE`, `ADD`, `SUBTRACT`, `TOGGLE` |
 | `getValue()` | la valeur configurée |
 | `getSeconds()` | l'expiration en secondes, en texte (peut contenir des placeholders), `"0"` pour jamais |
 | `isMathExpression()` | si la valeur est une expression mathématique |
