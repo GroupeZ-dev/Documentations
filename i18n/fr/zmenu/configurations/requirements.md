@@ -229,6 +229,44 @@ Pratique pour des prix dynamiques, des coûts progressifs ou des conditions comp
 
 ---
 
+### data
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Nouveau en 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Vérifie une valeur écrite par l'[action `data`](./buttons/actions#data), sans placeholder.
+</CalloutDescription>
+
+</CalloutContainer>
+
+```yaml
+requirements:
+  # Le joueur a au moins 100 pièces
+  - type: data
+    key: "coins"
+    action: SUPERIOR_OR_EQUAL
+    value: 100
+  # Le joueur n'a pas encore pris la récompense
+  - type: data
+    key: "daily_claimed"
+    negate: true
+```
+
+| Clé | Type | Description |
+|-----|------|-------------|
+| `key` | Texte | La clé de la valeur (placeholders acceptés). Obligatoire |
+| `value` | Nombre/Texte | La valeur à comparer (placeholders acceptés). Sans elle, la donnée doit seulement exister |
+| `action` | Texte | Une des [comparaisons](#comparaisons) ci-dessus (défaut `EQUALS_STRING`). Elle a besoin d'une `value` |
+| `scope` | Texte | `player` (défaut), `server` ou `global`. Voir [Données joueur](./player-data) |
+| `target` | Texte | Lit la valeur de ce joueur (un nom ou un UUID, placeholders acceptés) au lieu du joueur qui a cliqué |
+| `negate` | Booléen | Inverse la vérification (défaut `false`) |
+
+Avec une `value`, une donnée absente ou expirée est comparée avec sa valeur par défaut de `default_values.yml`. Sans valeur par défaut, la vérification échoue. Tant que la donnée est en cours de lecture dans la base, l'exigence refuse, même avec `negate: true`.
+
+---
+
 ### money
 
 Vérifie que le joueur a assez d'argent. Utilise [CurrenciesAPI](https://github.com/Traqueur-dev/CurrenciesAPI), qui prend en charge Vault, PlayerPoints, BeastTokens, ElementalTokens, ElementalGems, Level, Experience, zEssentials, EcoBits, CoinsEngine, VotingPlugin et d'autres.

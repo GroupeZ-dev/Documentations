@@ -106,6 +106,21 @@ name: "<gold>Shop <gray>(Page %page%/%max-page%)"
 
 ---
 
+### center-name
+
+Center the title in the window. Default: `false`.
+
+```yaml
+name: "<gold><bold>My Server Menu"
+center-name: true
+```
+
+- Works in chest and hopper menus. The game places the title of the other windows itself: there, the option does nothing and a warning says so.
+- The title is measured with its placeholders, and each frame of a [`title-animation`](#title-animation) is centered too.
+- Widths are those of the default Minecraft font: with another font or a resource pack, the result is approximate.
+
+---
+
 ### size
 
 The number of slots of a `CHEST` inventory: a multiple of 9 between 9 and 54. Default: `54`. Any other value stops the inventory from loading, with an error that gives the closest valid size.
@@ -439,6 +454,33 @@ Prevent players from picking up items while the inventory is open. Alias: `cance
 ```yaml
 cancel-item-pickup: true
 ```
+
+---
+
+### prevent-close
+
+Show the menu again when its player closes it with Escape or the inventory key. Default: `false`.
+
+```yaml
+prevent-close: true
+
+items:
+  accept:
+    slot: 13
+    item:
+      material: LIME_DYE
+      name: "<green>I accept the rules"
+    actions:
+      - type: close
+```
+
+The client closes the window before the server knows it, so the menu may flicker. The menu still closes:
+
+- with a button, an action, another menu, another plugin, a teleport or a death,
+- for a player with the permission `zmenu.prevent-close.bypass` (given to nobody by default),
+- when the player closes it more than 10 times in 5 seconds.
+
+Give the menu a button that closes it or opens another one: a warning is logged when nothing in the menu does.
 
 ---
 

@@ -40,6 +40,8 @@ item:
   material: DIAMOND_SWORD
 ```
 
+Un bloc qui n'existe pas en item (`WATER`, `FIRE`, `NETHER_PORTAL`...) ne peut pas être affiché : de la pierre est affichée à la place, avec une erreur dans la console.
+
 #### Sources de matériaux
 
 zMenu accepte de nombreuses sources de matériaux grâce à ses loaders :
@@ -265,6 +267,27 @@ Des espaces sont ajoutés avant la ligne, pour la placer au milieu de la ligne l
 ### center-lore
 
 Centre chaque ligne du lore de la même façon. Par défaut : `false`.
+
+---
+
+### lore-wrap
+
+Coupe les lignes du lore plus larges que ce nombre de pixels, entre deux mots. Par défaut : `0` (les lignes ne sont pas coupées).
+
+```yaml
+item:
+  material: BOOK
+  name: "<gold>Quête"
+  lore-wrap: 200
+  lore:
+    - "<gray>Apportez 64 bûches de chêne au bûcheron à la lisière de la forêt, puis revenez chercher votre récompense"
+```
+
+- Les nouvelles lignes gardent les couleurs du texte, et les placeholders sont mesurés avec leur valeur.
+- La plus petite largeur est `20`.
+- Avec `center-lore`, les lignes obtenues sont centrées.
+- Les lignes que l'item d'un autre plugin possède déjà ne sont pas touchées.
+- Les largeurs sont celles de la police par défaut de Minecraft : avec une autre police ou un pack de ressources, le résultat est approximatif.
 
 ---
 
@@ -1046,6 +1069,8 @@ item:
     - HIDE_ENCHANTS
     - HIDE_ATTRIBUTES
 ```
+
+Un flag inconnu est signalé dans la console avec l'item, le fichier et les noms valides. Pour masquer le contenu d'un sac (bundle), utilisez `HIDE_ADDITIONAL_TOOLTIP`.
 
 <details>
 <summary>Cliquez pour voir tous les flags</summary>

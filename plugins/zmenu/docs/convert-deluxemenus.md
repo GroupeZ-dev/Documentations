@@ -81,8 +81,8 @@ Each converted file starts with a header like this:
 # Review it before use: https://docs.groupez.dev/zmenu/getting-started
 #
 # Not converted exactly:
-# - shop.yml: the action "[meta] set points INTEGER 5" is not supported, the actions after it will not run
-# - shop.yml: the requirement money_check "has meta" is not supported, it always denies
+# - shop.yml: the action "[json] {"text":"Hello"}" is not supported, the actions after it will not run
+# - shop.yml: the requirement spawn_check "is near" is not supported, it always denies
 name: '&8Shop'
 size: 27
 items:
@@ -192,8 +192,19 @@ DeluxeMenus click, open and close commands are converted into zMenu [actions](./
 | `[broadcastsoundworld]` / `[broadcastrawsoundworld]` | `broadcast-sound`, played to the whole server (warning) |
 | `[takemoney]` / `[givemoney]` | `withdraw` / `deposit` (Vault) |
 | `[giveexp]` / `[takeexp]` | `/xp add` console command (`L` suffix = levels) |
+| `[meta]` `set` / `remove` / `add` / `subtract` / `switch` | `data` with `SET` / `REMOVE` / `ADD` / `SUBTRACT` / `TOGGLE` |
 
-Any other tag (`[meta]`, `[json]`, `[givepermission]`...) is reported, and the actions after it **do not run**, so a menu can never give a reward without the step that was supposed to come before it.
+Any other tag (`[json]`, `[givepermission]`...) is reported, and the actions after it **do not run**, so a menu can never give a reward without the step that was supposed to come before it.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Meta values</CalloutTitle>
+
+<CalloutDescription>
+Meta values become zMenu [player data](./configurations/player-data). The ones DeluxeMenus already saved on players are not copied. Replace the `%deluxemenus_meta_...%` placeholders with `%zmenu_player_value_<key>%`.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ### Requirements
 
@@ -214,6 +225,7 @@ Any other tag (`[meta]`, `[json]`, `[givepermission]`...) is reported, and the a
 | `has money` | `money` (Vault) | No |
 | `has exp` (with `level: true`) | `placeholder` on `%player_level%` | No |
 | `has item` (material, `model_data`, `amount`) | `item` | No |
+| `has meta` | `data` (numbers: at least the value; texts: equal, ignoring case) | Yes |
 
 Long names (`has permission`), short names (`hasperm`, `perm`) and symbols are all recognized, ignoring case.
 

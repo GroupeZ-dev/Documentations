@@ -153,7 +153,7 @@ Menus write variables with the `data` action (and the `datas` section of a butto
 ```yaml
 actions:
   - type: data
-    action: ADD        # SET, REMOVE, ADD, SUBTRACT
+    action: ADD        # SET, REMOVE, ADD, SUBTRACT, TOGGLE
     key: coins
     value: 10
     seconds: 0         # expiry, 0 for never
@@ -169,7 +169,7 @@ A data entry loaded from a menu is an `ActionPlayerData` (`api.action.data`). A 
 | Method | Description |
 |---|---|
 | `getKey()` | the variable name |
-| `getType()` | `ActionPlayerDataType`: `SET`, `REMOVE`, `ADD`, `SUBTRACT` |
+| `getType()` | `ActionPlayerDataType`: `SET`, `REMOVE`, `ADD`, `SUBTRACT`, `TOGGLE` |
 | `getValue()` | the configured value |
 | `getSeconds()` | expiry in seconds, as text (may hold placeholders), `"0"` for never |
 | `isMathExpression()` | whether the value is a math expression |

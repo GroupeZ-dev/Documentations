@@ -26,6 +26,8 @@ First, set the main menu in `config.yml` (default: `basic_inventory`). You can a
 main-menu: "main"  # Name of the main menu inventory
 ```
 
+If your server has no main menu, set `main-menu: ""`. The button then closes the menu and tells the player there is no main menu (message `inventory-open-error-no-main-menu`), and the swap-hand key swaps the items as usual.
+
 ## Usage
 
 ```yaml

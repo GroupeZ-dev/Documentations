@@ -253,7 +253,7 @@ ContainerMenu menu = menuService.newContainerMenu(chest, plugin, "shop")
 menuService.open(player, menu);
 ```
 
-A builder builds once. Besides `name`, `size`, `buttons` and `patterns`, it takes `fillItem(FillItem)`, `updateInterval`, `clearInventory`, `clearInventoryMode`, `cancelItemPickup`, `settings(MenuSettings)`, `openRequirement`, `openActions`, `closeActions`, `openWithItem`, `replacement`, `titleAnimation`, `openAnimation`, `closeAnimation` and `attribute(...)`. `FillItem(MenuItem item, boolean useCache)` is the item put in every slot before the buttons; `ContainerMenu.fill(item)` uses the cache. Buttons and items are built as shown in [Buttons](./api-buttons) and [Menu items](./api-menu-item-stack).
+A builder builds once. Besides `name`, `size`, `buttons` and `patterns`, it takes `fillItem(FillItem)`, `updateInterval`, `clearInventory`, `clearInventoryMode`, `cancelItemPickup`, `centerName(boolean)`, `preventClose(boolean)`, `settings(MenuSettings)`, `openRequirement`, `openActions`, `closeActions`, `openWithItem`, `replacement`, `titleAnimation`, `openAnimation`, `closeAnimation` and `attribute(...)`. `FillItem(MenuItem item, boolean useCache)` is the item put in every slot before the buttons; `ContainerMenu.fill(item)` uses the cache. Buttons and items are built as shown in [Buttons](./api-buttons) and [Menu items](./api-menu-item-stack).
 
 ### `MenuAttribute`
 

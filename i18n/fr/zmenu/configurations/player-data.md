@@ -59,7 +59,7 @@ Quand une clé n'existe pas, `%zmenu_<scope>_value_<key>%` renvoie la valeur de 
 ```yaml
 actions:
   - type: data
-    action: SET      # SET, ADD, SUBTRACT ou REMOVE
+    action: SET      # SET, ADD, SUBTRACT, REMOVE ou TOGGLE
     key: "coins"
     value: "100"
     scope: player    # player (par défaut), server ou global
@@ -69,7 +69,7 @@ actions:
 
 | Clé | Description | Défaut |
 |-----|-------------|--------|
-| `action` | `SET`, `ADD`, `SUBTRACT` ou `REMOVE` | `SET` |
+| `action` | `SET`, `ADD`, `SUBTRACT`, `REMOVE` ou `TOGGLE` | `SET` |
 | `key` | Nom de la variable. Placeholders acceptés | - |
 | `value` | La valeur. Placeholders acceptés | - |
 | `scope` | `player`, `server` ou `global` | `player` |
@@ -82,13 +82,14 @@ actions:
 | `ADD` | Ajoute un nombre à la valeur (une valeur absente compte pour 0) |
 | `SUBTRACT` | Soustrait un nombre de la valeur |
 | `REMOVE` | Supprime la variable |
+| `TOGGLE` | Change `true` en `false`, et `false` ou une valeur absente en `true`. `value` est inutile |
 
 <CalloutContainer type="warning">
 
 <CalloutTitle>Pas de MULTIPLY ni de DIVIDE</CalloutTitle>
 
 <CalloutDescription>
-Seuls `SET`, `ADD`, `SUBTRACT` et `REMOVE` existent. Pour multiplier ou diviser, utilisez `SET` avec `math: true`, par exemple `value: "%zmenu_player_value_coins%*2"`.
+Seuls `SET`, `ADD`, `SUBTRACT`, `REMOVE` et `TOGGLE` existent. Pour multiplier ou diviser, utilisez `SET` avec `math: true`, par exemple `value: "%zmenu_player_value_coins%*2"`.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -129,6 +130,21 @@ actions:
 
 Une valeur expirée est masquée tout de suite, puis supprimée de la base de données plus tard par un nettoyage périodique.
 
+## L'exigence `data`
+
+Pour vérifier une variable dans une exigence, utilisez `type: data`. Aucun placeholder n'est nécessaire :
+
+```yaml
+view-requirement:
+  requirements:
+    - type: data
+      key: "coins"
+      action: SUPERIOR_OR_EQUAL
+      value: 100
+```
+
+Sans `value`, la variable doit seulement exister. Voir l'[exigence `data`](./requirements#data) pour toutes les clés.
+
 ## `datas` sur un bouton
 
 Un bouton peut modifier des variables à chaque clic avec une section `datas`. Ici la clé est `type` (et non `action`) ; les autres clés sont les mêmes que pour l'action `data` :
@@ -167,7 +183,7 @@ values:
   coins: 0
 ```
 
-Les valeurs par défaut sont seulement affichées par les placeholders : rien n'est écrit dans la base de données.
+Les valeurs par défaut sont utilisées par les placeholders, l'exigence `data` et `TOGGLE` : elles ne sont pas écrites dans la base de données.
 
 ## Commandes
 

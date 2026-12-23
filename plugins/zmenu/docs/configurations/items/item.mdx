@@ -40,6 +40,8 @@ item:
   material: DIAMOND_SWORD
 ```
 
+A block without an item form (`WATER`, `FIRE`, `NETHER_PORTAL`...) cannot be shown: stone is shown instead, with an error in the console.
+
 #### Material Loaders
 
 zMenu supports many material sources through its loader system:
@@ -265,6 +267,27 @@ Spaces are added before the line, to put it in the middle of the widest line of 
 ### center-lore
 
 Center every lore line the same way. Default: `false`.
+
+---
+
+### lore-wrap
+
+Break the lore lines wider than this number of pixels, between two words. Default: `0` (lines are not broken).
+
+```yaml
+item:
+  material: BOOK
+  name: "<gold>Quest"
+  lore-wrap: 200
+  lore:
+    - "<gray>Bring 64 oak logs to the lumberjack at the edge of the forest, then come back to claim your reward"
+```
+
+- The new lines keep the colors of the text, and placeholders are measured with their value.
+- The smallest width is `20`.
+- With `center-lore`, the resulting lines are centered.
+- The lines an item of another plugin already has are left alone.
+- Widths are those of the default Minecraft font: with another font or a resource pack, the result is approximate.
 
 ---
 
@@ -1046,6 +1069,8 @@ item:
     - HIDE_ENCHANTS
     - HIDE_ATTRIBUTES
 ```
+
+An unknown flag is reported in the console with the item, the file and the valid names. To hide what a bundle holds, use `HIDE_ADDITIONAL_TOOLTIP`.
 
 <details>
 <summary>Click to show all available flags</summary>

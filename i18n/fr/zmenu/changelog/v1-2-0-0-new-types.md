@@ -273,6 +273,8 @@ ContainerMenu.Builder updateInterval(int);
 ContainerMenu.Builder clearInventory(boolean);
 ContainerMenu.Builder clearInventoryMode(ClearInventoryMode);
 ContainerMenu.Builder cancelItemPickup(boolean);
+ContainerMenu.Builder centerName(boolean);
+ContainerMenu.Builder preventClose(boolean);
 ContainerMenu.Builder settings(MenuSettings);
 ContainerMenu.Builder targetPlayerNamePlaceholder(String);
 ContainerMenu.Builder openRequirement(Requirement);
@@ -416,6 +418,7 @@ MenuItemBuilder trimConfiguration(TrimConfiguration);
 MenuItemBuilder itemRarity(MenuItemRarity);
 MenuItemBuilder centerLore(boolean);
 MenuItemBuilder centerName(boolean);
+MenuItemBuilder loreWrap(int);
 MenuItemBuilder loreType(LoreType);
 MenuItemBuilder itemModel(NamespacedKey);
 MenuItemBuilder itemModel(String);
@@ -3514,6 +3517,7 @@ static Setting<String> NUMBER_STYLE;
 static Setting<Boolean> CACHE_PLACEHOLDER_API;
 static Setting<Long> CACHE_PLACEHOLDER_API_MILLISECONDS;
 static Setting<Integer> DIALOG_LIST_MAX_DEPTH;
+static Setting<Integer> DIALOG_CANVAS_WIDTH_MARKER_ALPHA;
 static Setting<Boolean> DOWNLOAD_COMMAND;
 static Setting<List<String>> ALLOWED_DOWNLOADABLE_WEBSITE;
 static Setting<Boolean> WEBSITE_AUTO_CONNECT;
@@ -3542,6 +3546,21 @@ static Setting<Boolean> feature(Feature);
 ### AutoSlotAnimationLoader
 
 `annotation.AutoSlotAnimationLoader` (annotation). Marque un `SlotAnimationLoader` de zMenu enregistré au démarrage.
+
+## Conditions
+
+### DataPermissible
+
+`requirement.type.DataPermissible` (classe abstraite). Vérifie une valeur écrite par l'action `data` : qu'elle existe, ou comment elle se compare à une autre valeur.
+
+```java
+new DataPermissible(List<Action>, List<Action>);
+String getKey();
+PlaceholderAction getAction();
+String getValue();
+VariableScope getScope();
+boolean isNegated();
+```
 
 ## Règles d'items
 

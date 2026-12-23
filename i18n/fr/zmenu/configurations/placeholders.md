@@ -261,6 +261,19 @@ click-requirement:
               - "<red>Your inventory is full!"
 ```
 
+### Position du joueur
+
+| Placeholder | Description | Exemple |
+|---|---|---|
+| `%zmenu_player_x%` | X du bloc où se trouve le joueur | `128` |
+| `%zmenu_player_y%` | Y du bloc | `64` |
+| `%zmenu_player_z%` | Z du bloc | `-42` |
+| `%zmenu_player_world%` | Nom du monde | `world` |
+| `%zmenu_player_chunk_x%` | X du chunk | `8` |
+| `%zmenu_player_chunk_z%` | Z du chunk | `-3` |
+
+Ils ne fonctionnent que pour les joueurs en ligne : un joueur hors ligne donne `0`, et un monde vide.
+
 ### Statistiques
 
 | Placeholder                      | Description                       | Exemple      |
@@ -411,6 +424,7 @@ Un placeholder `%zmenu_…%` qui échoue reste tel qu'il est écrit et son erreu
 | Item       | `%zmenu_item_<source>:<slot>_<property>%`                  | Propriété d'un item       |
 | Inventaire | `%zmenu_player_empty_slots%`                               | Slots libres              |
 | Inventaire | `%zmenu_player_item_count_<MAT>%`                          | Nombre d'items            |
+| Position   | `%zmenu_player_x%`, `_y%`, `_z%`, `_world%`                | Bloc et monde             |
 | Stats      | `%zmenu_statistic_hours_played%`                           | Heures de jeu             |
 
 ## Étapes suivantes

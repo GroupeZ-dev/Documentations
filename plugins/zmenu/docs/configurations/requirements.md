@@ -229,6 +229,44 @@ Useful for dynamic prices, scaling costs or complex conditions.
 
 ---
 
+### data
+
+<CalloutContainer type="info">
+
+<CalloutTitle>New in 1.2.0.0</CalloutTitle>
+
+<CalloutDescription>
+Checks a value written by the [`data` action](./buttons/actions#data), without a placeholder.
+</CalloutDescription>
+
+</CalloutContainer>
+
+```yaml
+requirements:
+  # The player has at least 100 coins
+  - type: data
+    key: "coins"
+    action: SUPERIOR_OR_EQUAL
+    value: 100
+  # The player has not claimed the reward yet
+  - type: data
+    key: "daily_claimed"
+    negate: true
+```
+
+| Key | Type | Description |
+|-----|------|-------------|
+| `key` | String | The key of the value (placeholders allowed). Required |
+| `value` | Number/String | The value to compare with (placeholders allowed). Without it, the data only has to exist |
+| `action` | String | One of the [comparisons](#comparisons) above (default `EQUALS_STRING`). It needs a `value` |
+| `scope` | String | `player` (default), `server` or `global`. See [Player Data](./player-data) |
+| `target` | String | Read the value of this player (a name or a UUID, placeholders allowed) instead of the player who clicked |
+| `negate` | Boolean | Pass when the check fails, and the reverse (default `false`) |
+
+With a `value`, a missing or expired data is compared as its default of `default_values.yml`. Without a default, the check fails. While the data is still being read from the database, the requirement denies, even with `negate: true`.
+
+---
+
 ### money
 
 Checks that the player has enough money. Uses [CurrenciesAPI](https://github.com/Traqueur-dev/CurrenciesAPI), which supports Vault, PlayerPoints, BeastTokens, ElementalTokens, ElementalGems, Level, Experience, zEssentials, EcoBits, CoinsEngine, VotingPlugin and more.

@@ -59,7 +59,7 @@ When a key does not exist, `%zmenu_<scope>_value_<key>%` returns the value from 
 ```yaml
 actions:
   - type: data
-    action: SET      # SET, ADD, SUBTRACT or REMOVE
+    action: SET      # SET, ADD, SUBTRACT, REMOVE or TOGGLE
     key: "coins"
     value: "100"
     scope: player    # player (default), server or global
@@ -69,7 +69,7 @@ actions:
 
 | Key | Description | Default |
 |-----|-------------|---------|
-| `action` | `SET`, `ADD`, `SUBTRACT` or `REMOVE` | `SET` |
+| `action` | `SET`, `ADD`, `SUBTRACT`, `REMOVE` or `TOGGLE` | `SET` |
 | `key` | Name of the variable. Placeholders are allowed | - |
 | `value` | The value. Placeholders are allowed | - |
 | `scope` | `player`, `server` or `global` | `player` |
@@ -82,13 +82,14 @@ actions:
 | `ADD` | Add a number to the value (a missing value counts as 0) |
 | `SUBTRACT` | Subtract a number from the value |
 | `REMOVE` | Delete the variable |
+| `TOGGLE` | Turn `true` into `false`, and `false` or a missing value into `true`. `value` is not needed |
 
 <CalloutContainer type="warning">
 
 <CalloutTitle>No MULTIPLY or DIVIDE</CalloutTitle>
 
 <CalloutDescription>
-Only `SET`, `ADD`, `SUBTRACT` and `REMOVE` exist. To multiply or divide, use `SET` with `math: true`, for example `value: "%zmenu_player_value_coins%*2"`.
+Only `SET`, `ADD`, `SUBTRACT`, `REMOVE` and `TOGGLE` exist. To multiply or divide, use `SET` with `math: true`, for example `value: "%zmenu_player_value_coins%*2"`.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -129,6 +130,21 @@ actions:
 
 An expired value is hidden at once and removed from the database later by a periodic purge.
 
+## The `data` requirement
+
+To check a variable in a requirement, use `type: data`. No placeholder is needed:
+
+```yaml
+view-requirement:
+  requirements:
+    - type: data
+      key: "coins"
+      action: SUPERIOR_OR_EQUAL
+      value: 100
+```
+
+Without `value`, the variable only has to exist. See the [`data` requirement](./requirements#data) for every key.
+
 ## `datas` on a button
 
 A button can change variables on every click with a `datas` section. Here the key is `type` (not `action`); the other keys are the same as the `data` action:
@@ -167,7 +183,7 @@ values:
   coins: 0
 ```
 
-Default values are only shown by the placeholders: nothing is written to the database.
+Default values are used by the placeholders, the `data` requirement and `TOGGLE`: nothing is written to the database for them.
 
 ## Commands
 

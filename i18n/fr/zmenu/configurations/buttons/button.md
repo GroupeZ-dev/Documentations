@@ -390,7 +390,7 @@ items:
 | Clé | Type | Défaut | Description |
 |-----|------|--------|-------------|
 | `key` | String | — | La clé de la donnée à modifier |
-| `type` | String | `SET` | `SET`, `REMOVE`, `ADD` ou `SUBTRACT` |
+| `type` | String | `SET` | `SET`, `REMOVE`, `ADD`, `SUBTRACT` ou `TOGGLE` |
 | `value` | Any | `true` | La valeur à appliquer (les placeholders sont lus) |
 | `math` | Boolean | `false` | Évalue d'abord la valeur comme une expression mathématique |
 | `seconds` | Long | `0` | Si supérieur à 0, la valeur expire après ce nombre de secondes |

@@ -106,6 +106,21 @@ name: "<gold>Boutique <gray>(Page %page%/%max-page%)"
 
 ---
 
+### center-name
+
+Centre le titre dans la fenêtre. Par défaut : `false`.
+
+```yaml
+name: "<gold><bold>Menu du serveur"
+center-name: true
+```
+
+- Fonctionne dans les menus coffre et entonnoir. Le jeu place lui-même le titre des autres fenêtres : l'option n'y fait rien et un avertissement le signale.
+- Le titre est mesuré avec ses placeholders, et chaque image d'une [`title-animation`](#title-animation) est centrée aussi.
+- Les largeurs sont celles de la police par défaut de Minecraft : avec une autre police ou un pack de ressources, le résultat est approximatif.
+
+---
+
 ### size
 
 Le nombre de cases d'un inventaire `CHEST` : un multiple de 9 entre 9 et 54. Par défaut : `54`. Toute autre valeur empêche le chargement de l'inventaire, avec une erreur qui indique la taille valide la plus proche.
@@ -439,6 +454,33 @@ Empêche les joueurs de ramasser des items tant que l'inventaire est ouvert. Ali
 ```yaml
 cancel-item-pickup: true
 ```
+
+---
+
+### prevent-close
+
+Affiche à nouveau le menu quand le joueur le ferme avec Échap ou la touche d'inventaire. Par défaut : `false`.
+
+```yaml
+prevent-close: true
+
+items:
+  accept:
+    slot: 13
+    item:
+      material: LIME_DYE
+      name: "<green>J'accepte les règles"
+    actions:
+      - type: close
+```
+
+Le client ferme la fenêtre avant que le serveur le sache, le menu peut donc clignoter. Le menu se ferme quand même :
+
+- avec un bouton, une action, un autre menu, un autre plugin, une téléportation ou une mort,
+- pour un joueur avec la permission `zmenu.prevent-close.bypass` (donnée à personne par défaut),
+- quand le joueur le ferme plus de 10 fois en 5 secondes.
+
+Donnez au menu un bouton qui le ferme ou qui en ouvre un autre : un avertissement est affiché quand rien dans le menu ne le fait.
 
 ---
 

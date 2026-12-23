@@ -81,8 +81,8 @@ Chaque fichier converti commence par un en-tête comme celui-ci :
 # Review it before use: https://docs.groupez.dev/zmenu/getting-started
 #
 # Not converted exactly:
-# - shop.yml: the action "[meta] set points INTEGER 5" is not supported, the actions after it will not run
-# - shop.yml: the requirement money_check "has meta" is not supported, it always denies
+# - shop.yml: the action "[json] {"text":"Hello"}" is not supported, the actions after it will not run
+# - shop.yml: the requirement spawn_check "is near" is not supported, it always denies
 name: '&8Shop'
 size: 27
 items:
@@ -192,8 +192,19 @@ Les commandes de clic, d'ouverture et de fermeture de DeluxeMenus sont convertie
 | `[broadcastsoundworld]` / `[broadcastrawsoundworld]` | `broadcast-sound`, joué à tout le serveur (avertissement) |
 | `[takemoney]` / `[givemoney]` | `withdraw` / `deposit` (Vault) |
 | `[giveexp]` / `[takeexp]` | Commande console `/xp add` (suffixe `L` = niveaux) |
+| `[meta]` `set` / `remove` / `add` / `subtract` / `switch` | `data` avec `SET` / `REMOVE` / `ADD` / `SUBTRACT` / `TOGGLE` |
 
-Tout autre tag (`[meta]`, `[json]`, `[givepermission]`...) est signalé, et les actions qui le suivent **ne s'exécutent pas** : un menu ne peut donc jamais donner une récompense sans l'étape qui devait la précéder.
+Tout autre tag (`[json]`, `[givepermission]`...) est signalé, et les actions qui le suivent **ne s'exécutent pas** : un menu ne peut donc jamais donner une récompense sans l'étape qui devait la précéder.
+
+<CalloutContainer type="info">
+
+<CalloutTitle>Valeurs meta</CalloutTitle>
+
+<CalloutDescription>
+Les valeurs meta deviennent des [données joueur](./configurations/player-data) de zMenu. Celles que DeluxeMenus a déjà enregistrées sur les joueurs ne sont pas copiées. Remplacez les placeholders `%deluxemenus_meta_...%` par `%zmenu_player_value_<key>%`.
+</CalloutDescription>
+
+</CalloutContainer>
 
 ### Conditions
 
@@ -214,6 +225,7 @@ Tout autre tag (`[meta]`, `[json]`, `[givepermission]`...) est signalé, et les 
 | `has money` | `money` (Vault) | Non |
 | `has exp` (avec `level: true`) | `placeholder` sur `%player_level%` | Non |
 | `has item` (matériau, `model_data`, `amount`) | `item` | Non |
+| `has meta` | `data` (nombres : au moins la valeur ; textes : égaux, sans tenir compte de la casse) | Oui |
 
 Les noms longs (`has permission`), les noms courts (`hasperm`, `perm`) et les symboles sont tous reconnus, sans tenir compte de la casse.
 

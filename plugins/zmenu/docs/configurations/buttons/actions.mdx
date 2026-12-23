@@ -817,9 +817,9 @@ Change a stored value: a player value, a server variable or a global variable. S
 
 | Option    | Type    | Default  | Description                                                                 |
 |-----------|---------|----------|-----------------------------------------------------------------------------|
-| `action`  | String  | `SET`    | `SET`, `ADD`, `SUBTRACT` or `REMOVE`                                        |
+| `action`  | String  | `SET`    | `SET`, `ADD`, `SUBTRACT`, `REMOVE` or `TOGGLE`                                     |
 | `key`     | String  | -        | The key of the value                                                        |
-| `value`   | Any     | -        | The value (placeholders allowed). Not needed for `REMOVE`                   |
+| `value`   | Any     | -        | The value (placeholders allowed). Not needed for `REMOVE` and `TOGGLE`                   |
 | `math`    | Boolean | `false`  | Read `value` as a math expression                                           |
 | `seconds` | Number  | `0`      | The value expires after this many seconds. `0` or negative: never (placeholders allowed) |
 | `scope`   | String  | `player` | `player`, `server` or `global`                                              |
@@ -830,6 +830,7 @@ Change a stored value: a player value, a server variable or a global variable. S
 | `ADD`      | Add to the current value                             |
 | `SUBTRACT` | Subtract from the current value                      |
 | `REMOVE`   | Delete the key                                       |
+| `TOGGLE`   | Turn `true` into `false`, and `false` or a missing value into `true` |
 
 #### Scopes
 
@@ -870,6 +871,16 @@ Numbers are stored as numbers: `ADD` and `SUBTRACT` accept decimals (`2.5`), and
   value: "%zmenu_player_value_base%*1.5"
   math: true
 ```
+
+**Switch between `true` and `false`:**
+
+```yaml
+- type: data
+  action: TOGGLE
+  key: "fly_enabled"
+```
+
+`TOGGLE` leaves any other value as it is, with an error in the console. Without `seconds`, the value keeps its expiry. Read it with the [`data` requirement](../requirements#data).
 
 **Temporary value (expires after 24 hours):**
 

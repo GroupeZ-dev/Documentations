@@ -192,6 +192,7 @@ Les types lus par zMenu ont une classe abstraite dans `fr.maxlego08.menu.api.req
 |---|---|---|
 | `permission` | `PermissionPermissible` | `getPermission()`, `isReverse()` |
 | `placeholder` | `PlaceholderPermissible` | `getPlaceholder()`, `getPlaceholderAction()`, `getValue()` |
+| `data` | `DataPermissible` | `getKey()`, `getAction()`, `getValue()`, `getScope()`, `isNegated()` |
 | `money` | `CurrencyPermissible` | `getAmount()` (une `String`), `getCurrencyName()` |
 | `item` | `ItemPermissible` | `getMenuItemStack()`, `getAmount()` |
 | `item-rule` | `RulePermissible` | `getRule()`, `getItemSource()`, `getAmount()` |

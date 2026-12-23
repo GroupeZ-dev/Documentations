@@ -26,6 +26,8 @@ Définissez d'abord le menu principal dans `config.yml` (par défaut : `basic_in
 main-menu: "main"  # Name of the main menu inventory
 ```
 
+Si votre serveur n'a pas de menu principal, mettez `main-menu: ""`. Le bouton ferme alors le menu et indique au joueur qu'il n'y a pas de menu principal (message `inventory-open-error-no-main-menu`), et la touche d'échange de main échange les items comme d'habitude.
+
 ## Utilisation
 
 ```yaml

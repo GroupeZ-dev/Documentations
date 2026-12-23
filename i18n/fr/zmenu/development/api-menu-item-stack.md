@@ -150,7 +150,7 @@ MenuItem item = menuPlugin.getItemStackService().newItem()
         .build();
 ```
 
-Méthodes principales : `material(String)`, `material(Material)`, `amount(String)`, `displayName(String)`, `lore(List<String>)`, `translatedDisplayName(Map<String, String>)`, `translatedLore(Map<String, List<String>>)`, `glowing(boolean)`, `modelId(int)`, `modelId(String)`, `itemModel(String)`, `itemModel(NamespacedKey)`, `tooltipStyle(String)`, `enchantments(Map<Enchantment, Integer>)`, `flags(List<ItemFlag>)`, `attributes(List<AttributeWrapper>)`, `itemRarity(MenuItemRarity)`, `centerName(boolean)`, `centerLore(boolean)`, `loreType(LoreType)`, `url(String)`, `targetPlayer(String)`, `durability(int)`, `component(ItemComponent)`. `material` accepte les mêmes valeurs qu'un fichier de menu, y compris `<loader>:<value>` (voir [Chargeurs de matériaux](#chargeurs-de-matériaux)).
+Méthodes principales : `material(String)`, `material(Material)`, `amount(String)`, `displayName(String)`, `lore(List<String>)`, `loreWrap(int)`, `translatedDisplayName(Map<String, String>)`, `translatedLore(Map<String, List<String>>)`, `glowing(boolean)`, `modelId(int)`, `modelId(String)`, `itemModel(String)`, `itemModel(NamespacedKey)`, `tooltipStyle(String)`, `enchantments(Map<Enchantment, Integer>)`, `flags(List<ItemFlag>)`, `attributes(List<AttributeWrapper>)`, `itemRarity(MenuItemRarity)`, `centerName(boolean)`, `centerLore(boolean)`, `loreType(LoreType)`, `url(String)`, `targetPlayer(String)`, `durability(int)`, `component(ItemComponent)`. `material` accepte les mêmes valeurs qu'un fichier de menu, y compris `<loader>:<value>` (voir [Chargeurs de matériaux](#chargeurs-de-matériaux)).
 
 <CalloutContainer type="warning">
 

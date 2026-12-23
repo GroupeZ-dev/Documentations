@@ -50,7 +50,7 @@ The settings editor shows `[reload]` or `[restart]` next to each setting that do
 ## config-version
 
 ```yaml
-config-version: 1
+config-version: 2
 ```
 
 Version of the file. zMenu uses it to add its new options to your file after an update. Do not change it.
@@ -193,7 +193,7 @@ Only useful when several servers share the same database. See [servers sharing a
 
 | Option | Default | Meaning |
 |---|---|---|
-| `main-menu` | `basic_inventory` | Default menu, opened when no specific one is given. A warning is shown when no menu has this name |
+| `main-menu` | `basic_inventory` | Default menu, opened when no specific one is given. A warning is shown when no menu has this name. Empty (`""`): no main menu |
 | `use-swap-item-off-hand-key-to-open-main-menu` | `false` | Open the main menu with the swap offhand key (F) |
 | `use-swap-item-off-hand-key-to-open-main-menu-needs-shift` | `false` | Only with shift + the swap offhand key |
 | `specify-path-menus` | `[]` | Paths of extra menu files to load at startup |
@@ -409,6 +409,7 @@ Dialogs need Paper 1.21.7+ and `enable-mini-message-format: true`. See [Dialogs]
 | `dialog-canvas.resource-pack.standalone.url` | `""` | Where you upload `zmenu-pack.zip`, for `standalone` |
 | `dialog-canvas.resource-pack.standalone.required` | `false` | Kick players who decline the pack |
 | `dialog-canvas.resource-pack.standalone.prompt` | `<gray>Interface of the server menus` | Text shown when the pack is offered (MiniMessage), empty for none |
+| `dialog-canvas.resource-pack.width-marker-alpha` | `16` | Alpha (1 to 25) of the invisible pixel that marks the width of canvas images |
 | `dialog-canvas.require-pack` | `auto` | When players see the fallback text of a canvas: `auto`, `true`, `false` |
 | `dialog-canvas.click-lifetime-seconds` | `600` | How long the buttons of an opened canvas keep working |
 | `dialog-canvas.download-vanilla-assets` | `true` | Download the vanilla font, textures and models from Mojang once per Minecraft version, when a canvas needs them |
@@ -425,6 +426,12 @@ A list sends every dialog it contains, nested lists included, in the packet that
 | `nexo`, `itemsadder`, `craftengine` | That plugin |
 | `standalone` | zMenu sends `plugins/zMenu/resource-pack/zmenu-pack.zip` from `standalone.url`. zMenu does not host it: upload it again each time zMenu says the pack changed |
 | `none` | You add `zmenu-pack.zip` (or the `output` folder) to your pack yourself |
+
+### dialog-canvas.resource-pack.width-marker-alpha
+
+zMenu adds a pixel in the top right corner of its images, so that the client measures their full width. It is too faint to be drawn.
+
+Change this value only when canvas images lose half of their surface, move or disappear because the text shader of another pack uses the same alpha. Avoid `1`, `2` and `3`, which such shaders use. Run `/zm reload` after a change, then rebuild the pack.
 
 ### dialog-canvas.item-icons
 
