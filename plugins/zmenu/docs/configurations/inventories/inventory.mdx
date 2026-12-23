@@ -453,6 +453,32 @@ cancel-item-pickup: true
 
 ---
 
+### prevent-close
+
+Show the inventory again when the player closes it with Escape or the inventory key. Default: `false`. New in 1.2.0.0.
+
+```yaml
+prevent-close: true
+items:
+  accept:
+    slot: 13
+    item:
+      material: LIME_DYE
+      name: "<green>I accept the rules"
+    actions:
+      - type: close
+```
+
+A Minecraft client always closes the window by itself, so the inventory opens again right after: the player may see it flicker. The page, the items and the emptied player inventory stay as they were, and `open-actions` and `close-actions` do not run.
+
+Only the player's own close is refused. The inventory still closes with a `close`, `back` or `inventory` action, `close-inventory: true` on a button, another plugin, `close-on-move`, `close-on-damage`, a teleport or a death.
+
+- Give the inventory a button that closes it. zMenu logs a warning when nothing in it can.
+- Players with `zmenu.prevent-close.bypass` can always close it.
+- More than 10 closes in 5 seconds close it for good, so nobody is ever stuck. Do not rely on `prevent-close` to stop a determined player.
+
+---
+
 ### target-player-name-placeholder
 
 The placeholder giving the name of the target player, used for the player heads and texts of the buttons when the inventory is opened for another player. Alias: `target_player_name_placeholder`. Default: `%player_name%`.

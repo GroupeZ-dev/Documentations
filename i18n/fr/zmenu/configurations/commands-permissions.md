@@ -285,6 +285,7 @@ Vous venez de DeluxeMenus ? Convertissez tous vos menus en inventaires zMenu en 
 | Permission | Description |
 |---|---|
 | `zmenu.antidupe.bypass` | Les `anti-dupe-actions` de `config.yml` ne s'exécutent pas pour ce joueur (l'item est quand même retiré) |
+| `zmenu.prevent-close.bypass` | Fermer les inventaires avec [`prevent-close`](./inventories/inventory#prevent-close). Les opérateurs ne l'ont pas par défaut |
 | `zmenu.paper.warning` | Reçoit à la connexion l'avertissement « zMenu demande Paper », sur un serveur qui n'est pas Paper |
 
 ## Permissions des commandes personnalisées
