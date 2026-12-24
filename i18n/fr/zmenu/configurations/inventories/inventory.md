@@ -732,9 +732,27 @@ Un item qui ouvre cet inventaire quand le joueur l'utilise.
 
 **Alias :** `open-with-item` et `openWithItem` sont interchangeables.
 
-**`actions` :** les clics qui ouvrent l'inventaire : `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR` ou `LEFT_CLICK_BLOCK`. Une valeur invalide, ou une liste vide, est signalée dans la console avec la liste des valeurs valides.
+**`actions` :** les clics qui ouvrent l'inventaire : `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR` ou `LEFT_CLICK_BLOCK`. Une valeur invalide, ou une liste vide, est signalée dans la console avec la liste des valeurs valides. Minecraft n'envoie `LEFT_CLICK_AIR` que si aucun bloc n'est à portée, pas même de l'herbe : ajoutez `LEFT_CLICK_BLOCK` pour accepter tous les clics gauches.
 
-**`type` :** la façon dont l'item tenu est comparé à `item`. Par défaut : `full` (l'item entier doit correspondre). Les autres comparaisons sont `material`, `name`, `lore`, `modelId` et `itemModel`. Un type inconnu est signalé dans la console et lu comme `full`.
+**`type` :** la façon dont l'item tenu est comparé à `item`. Par défaut : `full` (l'item entier doit correspondre). Les autres comparaisons sont `material`, `name`, `lore`, `modelId` et `itemModel`. Un type inconnu est signalé dans la console et lu comme `full`. Deux autres types existent ici :
+
+- `tag` : seuls les items donnés par zMenu ouvrent l'inventaire.
+- `rule` : tous les items acceptés par la section `rule` l'ouvrent, voir [Règles d'items](../item-rules).
+
+```yaml
+open-with-item:
+  item:
+    material: COMPASS
+    name: "<gold>Menu"
+  actions:
+    - RIGHT_CLICK_AIR
+  type: rule
+  rule:
+    type: material
+    materials:
+      - COMPASS
+      - CLOCK
+```
 
 L'item fonctionne dans les deux mains. Un clic refusé par un autre plugin, par exemple dans une zone protégée, n'ouvre pas l'inventaire. Quand deux inventaires ont le même item, le premier par ordre de nom s'ouvre et un avertissement s'affiche dans la console.
 
@@ -742,6 +760,28 @@ Donnez l'item à un joueur avec :
 ```
 /zm giveopenitem <inventory> <player>
 ```
+
+Ce qui ne rentre pas dans l'inventaire tombe aux pieds du joueur.
+
+#### Le tag caché
+
+Un item donné par zMenu porte un tag caché avec le nom de son inventaire :
+
+- Il continue d'ouvrir l'inventaire quand un placeholder de son nom ou de son lore change, ou quand vous modifiez l'item dans le fichier.
+- Les placeholders de son nom et de son lore sont relus quand le joueur s'arrête ou ouvre son inventaire en marchant, ouvre un coffre ou un menu, clique dans un inventaire ou change d'emplacement en main. Seul le texte envoyé au joueur change, jamais le vrai item. Minecraft ne prévient pas le serveur quand un joueur survole un item : une valeur qui change pendant que le joueur reste immobile est mise à jour au prochain de ces moments.
+- Il prend son apparence actuelle quand le joueur se connecte et après un reload. Tout autre changement fait sur lui, comme un enchantement, est alors perdu. Un item qui contient d'autres items, comme un sac rempli, est laissé tel quel.
+- Il n'est pas posé, mangé, lancé, utilisé dans un craft, ni donné à un bloc ou à une créature par erreur. Un coffre cliqué avec lui s'ouvre toujours. Avec `usable: true`, il s'utilise comme n'importe quel item, et son apparence n'est plus mise à jour.
+
+Les items sans tag, donnés avant cette version ou par un autre plugin, sont reconnus avec `type`. Ils reçoivent le tag la première fois qu'un joueur clique avec, même si ce clic n'ouvre pas l'inventaire, quand ces deux conditions sont vraies :
+
+- `type` vaut `full`.
+- `item` a un nom, un lore ou un modèle. Une boussole ordinaire ne reçoit jamais le tag.
+
+| Option | Type | Défaut | Description |
+|---|---|---|---|
+| `convert` | Booléen | `true` | Donne le tag à un item qui n'en a pas à son premier clic. Mettez `false` quand un autre plugin donne l'item et le cherche dans l'inventaire : avec le tag, c'est un item différent pour ce plugin. |
+| `usable` | Booléen | `false` | Permet aux joueurs de poser, manger, lancer ou utiliser dans un craft l'item qui porte le tag. |
+| `live-text` | Booléen | `true` | Garde à jour les placeholders du nom et du lore. Avec `false`, ils sont lus une seule fois, quand l'item est donné, et l'item garde ce texte, même si vous modifiez le nom ou le lore dans le fichier. |
 
 ---
 

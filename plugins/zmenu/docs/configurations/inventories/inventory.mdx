@@ -732,9 +732,27 @@ An item that opens this inventory when the player uses it.
 
 **Aliases:** `open-with-item` and `openWithItem` are interchangeable.
 
-**`actions`:** the clicks that open the inventory: `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR` or `LEFT_CLICK_BLOCK`. An invalid value, or an empty list, is logged with the list of valid ones.
+**`actions`:** the clicks that open the inventory: `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR` or `LEFT_CLICK_BLOCK`. An invalid value, or an empty list, is logged with the list of valid ones. Minecraft sends `LEFT_CLICK_AIR` only when no block is in reach, not even grass: add `LEFT_CLICK_BLOCK` to accept every left click.
 
-**`type`:** how the held item is compared with `item`. Default: `full` (the whole item must match). Other comparisons are `material`, `name`, `lore`, `modelId` and `itemModel`. An unknown type is logged and read as `full`.
+**`type`:** how the held item is compared with `item`. Default: `full` (the whole item must match). Other comparisons are `material`, `name`, `lore`, `modelId` and `itemModel`. An unknown type is logged and read as `full`. Two more types exist here:
+
+- `tag`: only the items given by zMenu open the inventory.
+- `rule`: every item accepted by the `rule` section opens it, see [Item Rules](../item-rules).
+
+```yaml
+open-with-item:
+  item:
+    material: COMPASS
+    name: "<gold>Menu"
+  actions:
+    - RIGHT_CLICK_AIR
+  type: rule
+  rule:
+    type: material
+    materials:
+      - COMPASS
+      - CLOCK
+```
 
 The item works from both hands. A click that another plugin denies, such as in a protected area, does not open the inventory. When two inventories have the same item, the first one by name opens and a warning is logged.
 
@@ -742,6 +760,28 @@ Give the item to a player with:
 ```
 /zm giveopenitem <inventory> <player>
 ```
+
+What does not fit in the inventory is dropped at the player's feet.
+
+#### The hidden tag
+
+An item given by zMenu has a hidden tag with the name of its inventory:
+
+- It keeps opening the inventory when a placeholder of its name or lore changes, or when you edit the item in the file.
+- The placeholders of its name and lore are read again when the player stops moving or opens their inventory while walking, opens a chest or a menu, clicks in an inventory, or changes the held slot. Only the text sent to the player changes, never the real item. Minecraft does not tell the server when a player hovers over an item, so a value that changes while the player stands still is updated at the next of these moments.
+- It gets its current look when the player joins and after a reload. Anything else changed on it, such as an enchantment, is lost then. An item that contains other items, such as a filled bundle, is left as it is.
+- It is not placed, eaten, thrown, crafted, or given to a block or a mob by mistake. A chest clicked with it still opens. With `usable: true`, it can be used like any other item, and its look is no longer updated.
+
+Items without the tag, given before this version or by another plugin, are recognized with `type`. They get the tag the first time a player clicks with them, even when this click does not open the inventory, when both are true:
+
+- `type` is `full`.
+- `item` has a name, a lore or a model. An ordinary compass is never tagged.
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `convert` | Boolean | `true` | Give the tag to an item without one on its first click. Use `false` when another plugin gives the item and looks for it in the inventory: the tag makes it a different item for that plugin. |
+| `usable` | Boolean | `false` | Let players place, eat, throw or craft the tagged item. |
+| `live-text` | Boolean | `true` | Keep the placeholders of the name and lore up to date. With `false`, they are read once, when the item is given, and the item keeps this text, even if you edit the name or lore in the file. |
 
 ---
 
