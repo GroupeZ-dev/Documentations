@@ -76,7 +76,7 @@ public class AddLevelsAction extends Action {
 
 ### Stopping the rest of the list
 
-An action can stop the actions after it, for example when a payment fails. Override `executeChain` and return an `ActionResult`:
+An action can stop the actions after it, for example when a payment fails. Override `executeChain` and return an `ActionResult`, and return `true` from `canStop()`:
 
 | Value | Effect |
 |---|---|
@@ -106,6 +106,11 @@ public class TakeLevelsAction extends Action {
     }
 
     @Override
+    public boolean canStop() {
+        return true;
+    }
+
+    @Override
     protected ActionResult executeChain(@NotNull MenuContext context) {
         Player player = context.player();
         if (player.getLevel() < this.levels) {
@@ -131,10 +136,10 @@ actions:
 
 <CalloutContainer type="warning">
 
-<CalloutTitle>Delayed actions always continue</CalloutTitle>
+<CalloutTitle>Delayed actions and canStop()</CalloutTitle>
 
 <CalloutDescription>
-An action with a `delay` has not run yet when the list moves on, so it always reports `CONTINUE`. Do not put a delay on an action that is meant to gate the ones after it.
+With a `delay`, an action whose `canStop()` is `true` holds back the rest of the list until it has run, and the rest runs only if it did not stop. Without `canStop()`, a delayed action always lets the list go on. Only `Action.runAll` holds the list back: do not loop over `preExecuteChain` yourself.
 </CalloutDescription>
 
 </CalloutContainer>
@@ -146,10 +151,12 @@ An action with a `delay` has not run yet when the list moves on, so it always re
 | `preExecuteChain(MenuContext)` | registers `player`, rolls the `chance` (runs `deny-chance-actions` on a miss), waits for the `delay`, then calls `executeChain`; returns the `ActionResult` |
 | `executeChain(MenuContext)` | calls `execute` and returns `CONTINUE`; override it to report `STOP` |
 | `execute(MenuContext)` | what the action does |
+| `canStop()` | `false` by default; return `true` when `executeChain` may return `STOP` |
 | `preExecute(MenuContext)` | runs the action and ignores its result |
 | `Action.runAll(List<Action>, MenuContext)` | runs a list in order until an action returns `STOP`; returns `STOP` if one did |
+| `Action.runAll(List<Action>, MenuContext, Predicate<Action>, BiConsumer<Action, RuntimeException>)` | the same for the actions that pass the filter; the last argument receives the exception of an action that throws, then the list goes on (`null`: the exception is thrown) |
 
-Prefer `Action.runAll` whenever you run a list yourself, so that an action like `TakeLevelsAction` can stop the rest.
+Prefer `Action.runAll` whenever you run a list yourself, so that an action like `TakeLevelsAction` can stop the rest. When a delayed action holds the list back, `runAll` returns `CONTINUE` before the rest has run.
 
 ### Writing an action back to YAML
 

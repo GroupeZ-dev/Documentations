@@ -244,7 +244,7 @@ rule:
     - "myitems:*"      # wildcard
 ```
 
-**Available plugin rule types:** `craftengine`, `denizen`, `eco`, `executableblocks`, `executableitems`, `headdatabase`, `itemsadder`, `mmoitems`, `nexo`, `nextgens`, `nova`, `oraxen`, `slimefun`.
+**Available plugin rule types:** `craftengine`, `denizen`, `eco`, `executableblocks`, `executableitems`, `headdatabase`, `itemsadder`, `mmoitems`, `nexo`, `nextgens`, `nova`, `oraxen`, `phoenixpack`, `slimefun`.
 
 | Key | Type | Description |
 |-----|------|-------------|

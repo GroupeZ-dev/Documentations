@@ -284,8 +284,8 @@ Migrating from DeluxeMenus? Convert all your menus into zMenu inventories in one
 
 | Permission | Description |
 |---|---|
-| `zmenu.antidupe.bypass` | The `anti-dupe-actions` of `config.yml` do not run for this player (the item is removed anyway) |
-| `zmenu.prevent-close.bypass` | Close the inventories with [`prevent-close`](./inventories/inventory#prevent-close). Not given to operators by default |
+| `zmenu.antidupe.bypass` | The `anti-dupe-actions` of `config.yml` do not run for this player (the item is removed anyway). Not given to operators by default |
+| `zmenu.prevent-close.bypass` | This player can close the menus with [`prevent-close`](./inventories/inventory#prevent-close). Not given to operators by default |
 | `zmenu.paper.warning` | Receive the "zMenu requires Paper" warning on join, on a server that is not Paper |
 
 ## Custom Command Permissions

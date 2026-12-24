@@ -283,7 +283,7 @@ Chaque option possede :
 
 | Option | Type | Requis | Description |
 |--------|------|--------|-------------|
-| `id` | String | Non | La valeur retournee quand l'option est selectionnee (par defaut : nom de la cle) |
+| `id` | String | Non | La valeur de `%cle%` quand cette option est choisie. Sans `id`, la valeur est l'index de l'option (la première vaut `0`) |
 | `display` | String | Oui | Le texte affiche dans la liste deroulante |
 | `initial` | Boolean | Non | Si cette option est selectionnee par defaut (une seule peut etre `true`) |
 
@@ -322,8 +322,10 @@ Certaines saisies exposent aussi des valeurs supplementaires, avec `%cle.<valeur
 | Saisie | Placeholders supplementaires |
 |--------|------------------------------|
 | `bedrock_slider` | `%cle.min%`, `%cle.max%`, `%cle.percent%` |
-| `bedrock_dropdown` | `%cle.index%`, `%cle.count%`, `%cle.display%` (le texte de l'option choisie) |
+| `bedrock_dropdown` | `%cle.index%`, `%cle.count%`, `%cle.display%` (le texte de l'option choisie), `%cle.id%` (quand les options ont un `id`) |
 | `bedrock_toggle` | `%cle.bool%`, `%cle.int%` (`1`/`0`), `%cle.yesno%`, `%cle.onoff%`, `%cle.not%` |
+
+Pour un `bedrock_dropdown`, `%cle%` est l'`id` de l'option choisie. `%cle.index%` donne toujours son index.
 
 Toutes les valeurs acceptent aussi les [modificateurs de placeholders](./placeholders#modificateurs-de-placeholders), par exemple `%text.trim.safe%`.
 

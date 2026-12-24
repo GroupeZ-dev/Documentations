@@ -104,16 +104,20 @@ name: "<gold>Shop <gray>(Page %page%/%max-page%)"
 | `%page%` | The current page |
 | `%max-page%` (or `%maxPage%`) | The number of pages |
 
-**Centered title:**
+---
 
-`center-name: true` puts the title in the middle of the window. Default: `false`.
+### center-name
+
+Center the title in the window. Default: `false`.
 
 ```yaml
-name: "<gold>Shop"
+name: "<gold><bold>My Server Menu"
 center-name: true
 ```
 
-It works for chest and hopper inventories. The game places the title of the other types itself, so the option does nothing there and a warning is logged. The width is measured in Minecraft's default font: with another font or a resource pack, the result is approximate. Each frame of a [`title-animation`](#title-animation) is centered too.
+- Works in chest and hopper menus. The game places the title of the other windows itself: there, the option does nothing and a warning says so.
+- The title is measured with its placeholders, and each frame of a [`title-animation`](#title-animation) is centered too.
+- Widths are those of the default Minecraft font: with another font or a resource pack, the result is approximate.
 
 ---
 
@@ -403,7 +407,7 @@ Alias: `clearInventory`. Default: `false`.
 
 ### clear-inventory-type
 
-How the inventory is emptied. Default: `default`. The value is read without case (`PACKET_EVENT` and `packet_event` are the same).
+How the inventory is emptied. Default: `default`. The value is read without case, and `-` is the same as `_` (`PACKET_EVENT`, `packet_event` and `packet-event` are the same).
 
 | Type | What happens |
 |---|---|
@@ -455,10 +459,11 @@ cancel-item-pickup: true
 
 ### prevent-close
 
-Show the inventory again when the player closes it with Escape or the inventory key. Default: `false`. New in 1.2.0.0.
+Show the menu again when its player closes it with Escape or the inventory key. Default: `false`.
 
 ```yaml
 prevent-close: true
+
 items:
   accept:
     slot: 13
@@ -469,13 +474,13 @@ items:
       - type: close
 ```
 
-A Minecraft client always closes the window by itself, so the inventory opens again right after: the player may see it flicker. The page, the items and the emptied player inventory stay as they were, and `open-actions` and `close-actions` do not run.
+The client closes the window before the server knows it, so the menu may flicker. The menu still closes:
 
-Only the player's own close is refused. The inventory still closes with a `close`, `back` or `inventory` action, `close-inventory: true` on a button, another plugin, `close-on-move`, `close-on-damage`, a teleport or a death.
+- with a button, an action, another menu, another plugin, a teleport or a death,
+- for a player with the permission `zmenu.prevent-close.bypass` (given to nobody by default),
+- when the player closes it more than 10 times in 5 seconds.
 
-- Give the inventory a button that closes it. zMenu logs a warning when nothing in it can.
-- Players with `zmenu.prevent-close.bypass` can always close it.
-- More than 10 closes in 5 seconds close it for good, so nobody is ever stuck. Do not rely on `prevent-close` to stop a determined player.
+Give the menu a button that closes it or opens another one: a warning is logged when nothing in the menu does.
 
 ---
 
@@ -727,14 +732,56 @@ An item that opens this inventory when the player uses it.
 
 **Aliases:** `open-with-item` and `openWithItem` are interchangeable.
 
-**`actions`:** the clicks that open the inventory: `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR`, `LEFT_CLICK_BLOCK` or `PHYSICAL`. An invalid value is logged with the list of valid ones.
+**`actions`:** the clicks that open the inventory: `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR` or `LEFT_CLICK_BLOCK`. An invalid value, or an empty list, is logged with the list of valid ones. Minecraft sends `LEFT_CLICK_AIR` only when no block is in reach, not even grass: add `LEFT_CLICK_BLOCK` to accept every left click.
 
-**`type`:** how the held item is compared with `item`. Default: `full` (the whole item must match). Other comparisons are `material`, `name`, `lore`, `modelId` and `itemModel`.
+**`type`:** how the held item is compared with `item`. Default: `full` (the whole item must match). Other comparisons are `material`, `name`, `lore`, `modelId` and `itemModel`. An unknown type is logged and read as `full`. Two more types exist here:
+
+- `tag`: only the items given by zMenu open the inventory.
+- `rule`: every item accepted by the `rule` section opens it, see [Item Rules](../item-rules).
+
+```yaml
+open-with-item:
+  item:
+    material: COMPASS
+    name: "<gold>Menu"
+  actions:
+    - RIGHT_CLICK_AIR
+  type: rule
+  rule:
+    type: material
+    materials:
+      - COMPASS
+      - CLOCK
+```
+
+The item works from both hands. A click that another plugin denies, such as in a protected area, does not open the inventory. When two inventories have the same item, the first one by name opens and a warning is logged.
 
 Give the item to a player with:
 ```
 /zm giveopenitem <inventory> <player>
 ```
+
+What does not fit in the inventory is dropped at the player's feet.
+
+#### The hidden tag
+
+An item given by zMenu has a hidden tag with the name of its inventory:
+
+- It keeps opening the inventory when a placeholder of its name or lore changes, or when you edit the item in the file.
+- The placeholders of its name and lore are read again when the player stops moving or opens their inventory while walking, opens a chest or a menu, clicks in an inventory, or changes the held slot. Only the text sent to the player changes, never the real item. Minecraft does not tell the server when a player hovers over an item, so a value that changes while the player stands still is updated at the next of these moments.
+- It gets its current look when the player joins and after a reload. Anything else changed on it, such as an enchantment, is lost then. An item that contains other items, such as a filled bundle, is left as it is.
+- It is not placed, eaten, thrown, crafted, or given to a block or a mob by mistake. A chest clicked with it still opens. With `usable: true`, it can be used like any other item, and its look is no longer updated.
+
+Items without the tag, given before this version or by another plugin, are recognized with `type`. They get the tag the first time a player clicks with them, even when this click does not open the inventory, when both are true:
+
+- `type` is `full`.
+- `item` has a name, a lore or a model. An ordinary compass is never tagged.
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `convert` | Boolean | `true` | Give the tag to an item without one on its first click. Use `false` when another plugin gives the item and looks for it in the inventory: the tag makes it a different item for that plugin. |
+| `usable` | Boolean | `false` | Let players place, eat, throw or craft the tagged item. |
+| `live-text` | Boolean | `true` | Keep the placeholders of the name and lore up to date. With `false`, they are read once, when the item is given, and the item keeps this text, even if you edit the name or lore in the file. |
 
 ---
 

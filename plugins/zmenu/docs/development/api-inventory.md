@@ -253,7 +253,7 @@ ContainerMenu menu = menuService.newContainerMenu(chest, plugin, "shop")
 menuService.open(player, menu);
 ```
 
-A builder builds once. Besides `name`, `size`, `buttons` and `patterns`, it takes `fillItem(FillItem)`, `updateInterval`, `clearInventory`, `clearInventoryMode`, `cancelItemPickup`, `settings(MenuSettings)`, `openRequirement`, `openActions`, `closeActions`, `openWithItem`, `replacement`, `titleAnimation`, `openAnimation`, `closeAnimation` and `attribute(...)`. `FillItem(MenuItem item, boolean useCache)` is the item put in every slot before the buttons; `ContainerMenu.fill(item)` uses the cache. Buttons and items are built as shown in [Buttons](./api-buttons) and [Menu items](./api-menu-item-stack).
+A builder builds once. Besides `name`, `size`, `buttons` and `patterns`, it takes `fillItem(FillItem)`, `updateInterval`, `clearInventory`, `clearInventoryMode`, `cancelItemPickup`, `centerName(boolean)`, `preventClose(boolean)`, `settings(MenuSettings)`, `openRequirement`, `openActions`, `closeActions`, `openWithItem`, `replacement`, `titleAnimation`, `openAnimation`, `closeAnimation` and `attribute(...)`. `FillItem(MenuItem item, boolean useCache)` is the item put in every slot before the buttons; `ContainerMenu.fill(item)` uses the cache. Buttons and items are built as shown in [Buttons](./api-buttons) and [Menu items](./api-menu-item-stack).
 
 ### `MenuAttribute`
 
@@ -467,7 +467,7 @@ A menu with `clear-inventory: true` empties the player inventory while it is ope
 | `zmenu:nms` | leaves the items on the server and hides them from the client with zMenu's packet handler (recommended) |
 | `zmenu:packet_event` | the same through PacketEvents, registered by the PacketEvents hook |
 
-`clear-inventory-type: PACKET_EVENT` is read as `zmenu:packet_event` (case ignored, see `ClearInventoryMode.parseKey`). A mode nobody registered falls back to the default. `ContainerMenu#getClearInventoryMode()` and `MenuView#getClearInventoryMode()` return the mode of a menu.
+`clear-inventory-type: PACKET_EVENT` is read as `zmenu:packet_event` (case ignored, `-` read as `_`, see `ClearInventoryMode.parseKey`). A mode nobody registered falls back to the default. `ContainerMenu#getClearInventoryMode()` and `MenuView#getClearInventoryMode()` return the mode of a menu.
 
 A mode only decides how the slots look: zMenu takes the items out, keeps them and gives them back the same way for every mode. To add your own, implement `key()`, `storesInventory()`, `hideSlot(Player, int)`, `clearButtonSlot(Player, int)` and `reveal(Player)`, then register it:
 

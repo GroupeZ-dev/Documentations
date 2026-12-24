@@ -108,7 +108,7 @@ A `TextTemplate` has `source()`, `placeholders()`, `isStatic()` and `render(Valu
 |---|---|
 | `TextService.compileItemLine(String)` | Compiles an item name, not italic unless the text asks for italic (as zMenu does for items) |
 | `TextService.compileItemLines(List<String>)` | Same for lore lines; a line holding `\n` gives several lines |
-| `TextService.itemLineStyle(String)` | The root style used by the two methods above |
+| `TextService.itemLineStyle(String)` | The default style used by the two methods above: not italic. Give it to `Template.defaultStyle`, not to `Template.style`, which would also remove the italic the text asks for |
 | `TextService.text(String)` | `compileText` that accepts null (gives null) |
 | `TextService.texts(List<String>)` | Compiles each line as a `TextTemplate` |
 | `TextService.render(TextTemplate, Placeholders, Pointered)` | Renders a `TextTemplate` with zMenu's values; null for a null template |
@@ -174,6 +174,7 @@ item.setItemMeta(itemMeta);
 - `render(String, Placeholders, Player)`: a configured text, compiled once (cached by its text), rendered with your values, then PlaceholderAPI.
 - `getComponent(String)`: formats a text without values.
 - `updateDisplayName` (from text, or a `Component`), `updateLore(ItemMeta, List<String>, LoreType)`, `updateLoreComponents`.
+- `formatLore(List<String>)`: lore lines formatted as `updateLore` does, to change before `updateLoreComponents`.
 - `createInventory` with a text or a `Component` title.
 - `withValueTag(name, ValueTag)`: a tag computed at each render for the viewer (`<name:args>`, also `%name:args%`). `withTagResolver(TagResolver)` adds tags whose output never changes. For tags that go away with your plugin, prefer the [text tag registry](#custom-minimessage-tags).
 - `getLegacyMessage(String)`, `getMiniMessage(Component)`, `openBook(...)`.

@@ -185,7 +185,7 @@ enable-cooldown-click: true
 cooldown-click-milliseconds: 250
 
 # Inventory opened by /zm openMainMenu and the main menu button
-main-menu: "example"
+main-menu: "basic_inventory"
 ```
 
 You can also change these options in game with `/zm settings` (Paper 1.21.7+) or from the console with `/zm settings set`. See [config.yml](./configurations/config-yml) for every option and [Commands & Permissions](./configurations/commands-permissions#settings-commands) for the settings commands.
@@ -209,6 +209,8 @@ If you see YAML errors:
 3. Quote values with special characters
 
 A menu file with an error is reported and not loaded; on `/zm reload`, it keeps its previous version.
+
+A menu that uses a button, action or requirement type nobody registered (a typo, or a missing plugin) is not loaded either. Once the server has started, and after `/zm reload`, the console shows an error with the names it waits for.
 
 ### Placeholders Not Working
 

@@ -263,18 +263,16 @@ click-requirement:
 
 ### Player Position
 
-New in 1.2.0.0. Coordinates are those of the block the player stands in, rounded down.
+| Placeholder | Description | Example Output |
+|---|---|---|
+| `%zmenu_player_x%` | X of the block the player is in | `128` |
+| `%zmenu_player_y%` | Y of the block | `64` |
+| `%zmenu_player_z%` | Z of the block | `-42` |
+| `%zmenu_player_world%` | Name of the world | `world` |
+| `%zmenu_player_chunk_x%` | X of the chunk | `8` |
+| `%zmenu_player_chunk_z%` | Z of the chunk | `-3` |
 
-| Placeholder               | Description                      | Example Output |
-|---------------------------|----------------------------------|----------------|
-| `%zmenu_player_x%`        | X coordinate                     | `-120`         |
-| `%zmenu_player_y%`        | Y coordinate                     | `64`           |
-| `%zmenu_player_z%`        | Z coordinate                     | `35`           |
-| `%zmenu_player_chunk_x%`  | X coordinate of the player's chunk | `-8`         |
-| `%zmenu_player_chunk_z%`  | Z coordinate of the player's chunk | `2`          |
-| `%zmenu_player_world%`    | Name of the player's world       | `world`        |
-
-An offline player gives `0`, and an empty text for the world.
+They only work for online players: an offline player gives `0`, and an empty world.
 
 ### Statistics
 
@@ -427,7 +425,6 @@ A `%zmenu_…%` placeholder that fails is left as written and its error is logge
 | Inventory | `%zmenu_player_empty_slots%`                               | Free slots               |
 | Inventory | `%zmenu_player_item_count_<MAT>%`                          | Item count               |
 | Position  | `%zmenu_player_x%`, `_y%`, `_z%`, `_world%`                | Block and world          |
-| Position  | `%zmenu_player_chunk_x%`, `_chunk_z%`                      | Chunk                    |
 | Stats     | `%zmenu_statistic_hours_played%`                           | Hours played             |
 
 ## Next Steps

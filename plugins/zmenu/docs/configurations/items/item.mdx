@@ -40,6 +40,8 @@ item:
   material: DIAMOND_SWORD
 ```
 
+A block without an item form (`WATER`, `FIRE`, `NETHER_PORTAL`...) cannot be shown: stone is shown instead, with an error in the console.
+
 #### Material Loaders
 
 zMenu supports many material sources through its loader system:
@@ -63,6 +65,7 @@ zMenu supports many material sources through its loader system:
 | **ExecutableItems**  | `ei:<item id>`                                          | Paid     | [SpigotMC](https://www.spigotmc.org/resources/83070/)                          |
 | **ExecutableBlocks** | `eb:<block id>`                                         | Paid     | [SpigotMC](https://www.spigotmc.org/resources/94696/)                          |
 | **Nexo**             | `nexo:<item id>`                                        | Paid     | [MCModels](https://mcmodels.net/products/13172/nexo)                           |
+| **PhoenixPack**      | `phoenixpack:<item id>`                                 | -        | -                                                                              |
 | **MMOItems**         | `mmoitems:<type>:<item id>`                             | Paid     | [SpigotMC](https://www.spigotmc.org/resources/39267/)                          |
 | **MythicMobs**       | `mythicmobs:<item id>`                                  | Free     | [SpigotMC](https://www.spigotmc.org/resources/5702/)                           |
 | **Eco**              | `eco:<item id>`                                         | Free     | [GitHub](https://github.com/Auxilor/eco)                                       |
@@ -198,26 +201,6 @@ Each list item is a new line. Empty strings (`""`) create blank lines.
 
 ---
 
-### lore-wrap
-
-Break the lore lines wider than a width, in pixels, so a long description does not have to be cut by hand. Default: `0` (no wrapping). Minimum: `20`.
-
-```yaml
-item:
-  material: BOOK
-  name: "<gold>Rules"
-  lore:
-    - "<gray>A long description that no longer needs to be cut by hand, <yellow>its colors included<gray>."
-  lore-wrap: 200
-```
-
-- Lines are broken between words, after the placeholders are replaced. A word wider than the line is cut.
-- A letter is about 6 pixels wide, so `200` is about 35 letters.
-- Only the `lore` you write is wrapped, not the lines a plugin item already has (see [`lore-type`](#lore-type)).
-- The width is measured in Minecraft's default font: with another font or a resource pack, the result is approximate.
-
----
-
 ### lore-type
 
 Define how the lore should interact with existing item lore. This is especially useful when using material loaders (ItemsAdder, Oraxen, etc.) where the loaded item already has lore.
@@ -261,6 +244,50 @@ Define how the lore should interact with existing item lore. This is especially 
 | `REPLACE` | Replace the existing lore entirely (default) |
 | `APPEND`  | Add lines after the existing lore            |
 | `PREPEND` | Add lines before the existing lore           |
+
+---
+
+### center-name
+
+Center the item name in the tooltip. Default: `false`.
+
+```yaml
+item:
+  material: DIAMOND
+  name: "<gold>Shop"
+  center-name: true
+  center-lore: true
+  lore:
+    - "<gray>Buy and sell every item of the server"
+    - "<yellow>Click to open"
+```
+
+Spaces are added before the line, to put it in the middle of the widest line of the name and lore. Widths are those of the default Minecraft font: with another font or a resource pack, the result is approximate.
+
+### center-lore
+
+Center every lore line the same way. Default: `false`.
+
+---
+
+### lore-wrap
+
+Break the lore lines wider than this number of pixels, between two words. Default: `0` (lines are not broken).
+
+```yaml
+item:
+  material: BOOK
+  name: "<gold>Quest"
+  lore-wrap: 200
+  lore:
+    - "<gray>Bring 64 oak logs to the lumberjack at the edge of the forest, then come back to claim your reward"
+```
+
+- The new lines keep the colors of the text, and placeholders are measured with their value.
+- The smallest width is `20`.
+- With `center-lore`, the resulting lines are centered.
+- The lines an item of another plugin already has are left alone.
+- Widths are those of the default Minecraft font: with another font or a resource pack, the result is approximate.
 
 ---
 
@@ -1042,6 +1069,8 @@ item:
     - HIDE_ENCHANTS
     - HIDE_ATTRIBUTES
 ```
+
+An unknown flag is reported in the console with the item, the file and the valid names. To hide what a bundle holds, use `HIDE_ADDITIONAL_TOOLTIP`.
 
 <details>
 <summary>Click to show all available flags</summary>

@@ -244,7 +244,7 @@ rule:
     - "myitems:*"      # joker
 ```
 
-**Types de règles de plugins disponibles :** `craftengine`, `denizen`, `eco`, `executableblocks`, `executableitems`, `headdatabase`, `itemsadder`, `mmoitems`, `nexo`, `nextgens`, `nova`, `oraxen`, `slimefun`.
+**Types de règles de plugins disponibles :** `craftengine`, `denizen`, `eco`, `executableblocks`, `executableitems`, `headdatabase`, `itemsadder`, `mmoitems`, `nexo`, `nextgens`, `nova`, `oraxen`, `phoenixpack`, `slimefun`.
 
 | Clé | Type | Description |
 |-----|------|-------------|

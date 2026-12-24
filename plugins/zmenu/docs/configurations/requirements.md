@@ -236,41 +236,34 @@ Useful for dynamic prices, scaling costs or complex conditions.
 <CalloutTitle>New in 1.2.0.0</CalloutTitle>
 
 <CalloutDescription>
-Reads a value written by the [`data` action](./player-data), without a placeholder.
+Checks a value written by the [`data` action](./buttons/actions#data), without a placeholder.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ```yaml
 requirements:
+  # The player has at least 100 coins
   - type: data
-    key: "notifications"
-    value: true
+    key: "coins"
+    action: SUPERIOR_OR_EQUAL
+    value: 100
+  # The player has not claimed the reward yet
+  - type: data
+    key: "daily_claimed"
+    negate: true
 ```
 
 | Key | Type | Description |
 |-----|------|-------------|
 | `key` | String | The key of the value (placeholders allowed). Required |
-| `value` | Any | The value to compare with (placeholders allowed). Without it, the data only has to exist |
-| `action` | String | One of the [comparisons](#comparisons), `EQUALS_STRING` by default |
-| `scope` | String | `player` (default), `server` or `global` |
-| `target` | String | Read the data of this player (a name or a UUID, placeholders allowed) instead of the player who clicked |
-| `negate` | Boolean | Pass when the check fails (default `false`) |
+| `value` | Number/String | The value to compare with (placeholders allowed). Without it, the data only has to exist |
+| `action` | String | One of the [comparisons](#comparisons) above (default `EQUALS_STRING`). It needs a `value` |
+| `scope` | String | `player` (default), `server` or `global`. See [Player Data](./player-data) |
+| `target` | String | Read the value of this player (a name or a UUID, placeholders allowed) instead of the player who clicked |
+| `negate` | Boolean | Pass when the check fails, and the reverse (default `false`) |
 
-An expired value is a missing value. A missing value is compared as its default of `default_values.yml`, and does not match when it has none.
-
-```yaml
-requirements:
-  - type: data          # at least 10 points
-    key: "points"
-    action: ">="
-    value: 10
-  - type: data          # never claimed, or the claim expired
-    key: "daily_reward"
-    negate: true
-```
-
-The data of an offline `target` is read in the background: the requirement denies until it is there, even with `negate`.
+With a `value`, a missing or expired data is compared as its default of `default_values.yml`. Without a default, the check fails. While the data is still being read from the database, the requirement denies, even with `negate: true`.
 
 ---
 

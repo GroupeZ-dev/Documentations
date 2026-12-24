@@ -208,6 +208,23 @@ database-configuration:
   debug: false
 ```
 
+### PostgreSQL
+
+zQuests also supports PostgreSQL. The PostgreSQL driver is downloaded automatically by the server, and connections use HikariCP pooling:
+
+```yaml
+storage-type: POSTGRESQL
+
+database-configuration:
+  table-prefix: "zquests_"
+  host: 192.168.10.10
+  port: 5432
+  user: your_username
+  password: 'your_password'
+  database: zquests
+  debug: false
+```
+
 ## Troubleshooting
 
 ### Plugin Not Loading

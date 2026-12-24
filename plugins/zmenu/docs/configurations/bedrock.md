@@ -283,7 +283,7 @@ Each option has:
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `id` | String | No | The value returned when selected (defaults to option key name) |
+| `id` | String | No | The value of `%key%` when this option is selected. Without it, the value is the index of the option (the first is `0`) |
 | `display` | String | Yes | The text displayed in the dropdown |
 | `initial` | Boolean | No | Whether this option is selected by default (only one can be `true`) |
 
@@ -322,8 +322,10 @@ Some inputs also expose extra values, using `%key.<value>%`:
 | Input | Extra placeholders |
 |-------|--------------------|
 | `bedrock_slider` | `%key.min%`, `%key.max%`, `%key.percent%` |
-| `bedrock_dropdown` | `%key.index%`, `%key.count%`, `%key.display%` (the selected option text) |
+| `bedrock_dropdown` | `%key.index%`, `%key.count%`, `%key.display%` (the selected option text), `%key.id%` (when the options have an `id`) |
 | `bedrock_toggle` | `%key.bool%`, `%key.int%` (`1`/`0`), `%key.yesno%`, `%key.onoff%`, `%key.not%` |
+
+For a `bedrock_dropdown`, `%key%` is the `id` of the selected option. `%key.index%` always gives its index.
 
 All values also accept the [placeholder modifiers](./placeholders#placeholder-modifiers), for example `%text.trim.safe%`.
 

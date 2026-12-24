@@ -108,7 +108,7 @@ Un `TextTemplate` a `source()`, `placeholders()`, `isStatic()` et `render(Values
 |---|---|
 | `TextService.compileItemLine(String)` | Compile un nom d'item, sans italique sauf si le texte le demande (comme zMenu le fait pour les items) |
 | `TextService.compileItemLines(List<String>)` | Pareil pour les lignes de lore ; une ligne contenant `\n` donne plusieurs lignes |
-| `TextService.itemLineStyle(String)` | Le style racine utilisé par les deux méthodes ci-dessus |
+| `TextService.itemLineStyle(String)` | Le style par défaut utilisé par les deux méthodes ci-dessus : sans italique. Donnez-le à `Template.defaultStyle`, pas à `Template.style`, qui retirerait aussi l'italique demandé par le texte |
 | `TextService.text(String)` | `compileText` qui accepte null (et donne null) |
 | `TextService.texts(List<String>)` | Compile chaque ligne en `TextTemplate` |
 | `TextService.render(TextTemplate, Placeholders, Pointered)` | Rend un `TextTemplate` avec les valeurs de zMenu ; null pour un template null |
@@ -174,6 +174,7 @@ item.setItemMeta(itemMeta);
 - `render(String, Placeholders, Player)` : un texte configuré, compilé une fois (mis en cache par son texte), rendu avec vos valeurs, puis PlaceholderAPI.
 - `getComponent(String)` : formate un texte sans valeurs.
 - `updateDisplayName` (depuis un texte ou un `Component`), `updateLore(ItemMeta, List<String>, LoreType)`, `updateLoreComponents`.
+- `formatLore(List<String>)` : les lignes de lore formatées comme le fait `updateLore`, à modifier avant `updateLoreComponents`.
 - `createInventory` avec un titre en texte ou en `Component`.
 - `withValueTag(name, ValueTag)` : une balise calculée à chaque rendu pour le spectateur (`<name:args>`, aussi `%name:args%`). `withTagResolver(TagResolver)` ajoute des balises dont le résultat ne change jamais. Pour des balises qui disparaissent avec votre plugin, préférez le [registre des balises](#balises-minimessage-personnalisées).
 - `getLegacyMessage(String)`, `getMiniMessage(Component)`, `openBook(...)`.

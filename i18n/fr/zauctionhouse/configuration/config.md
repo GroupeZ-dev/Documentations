@@ -199,6 +199,8 @@ commands:
       - p
 ```
 
+La commande `/ah player` a ses propres options (`enable`, `permission`, `reset-category`, `open-when-empty`), voir [Détails de la commande Player](../commands-permissions#détails-de-la-commande-player).
+
 ### Commandes d'Inventaire Personnalisées
 
 Créez des raccourcis vers des inventaires spécifiques :

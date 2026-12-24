@@ -71,7 +71,7 @@ actions:
 |-----|-------------|---------|
 | `action` | `SET`, `ADD`, `SUBTRACT`, `REMOVE` or `TOGGLE` | `SET` |
 | `key` | Name of the variable. Placeholders are allowed | - |
-| `value` | The value. Placeholders are allowed. Not needed for `REMOVE` and `TOGGLE` | - |
+| `value` | The value. Placeholders are allowed | - |
 | `scope` | `player`, `server` or `global` | `player` |
 | `seconds` | Expiry in seconds, `0` for never. Placeholders are allowed | `0` |
 | `math` | Evaluate `value` as a math expression | `false` |
@@ -82,7 +82,7 @@ actions:
 | `ADD` | Add a number to the value (a missing value counts as 0) |
 | `SUBTRACT` | Subtract a number from the value |
 | `REMOVE` | Delete the variable |
-| `TOGGLE` | `true` becomes `false`, `false` or a missing value becomes `true` (new in 1.2.0.0). Another value is left as it is, with an error in the console. Without `seconds`, the expiry of the current value is kept |
+| `TOGGLE` | Turn `true` into `false`, and `false` or a missing value into `true`. `value` is not needed |
 
 <CalloutContainer type="warning">
 
@@ -130,6 +130,21 @@ actions:
 
 An expired value is hidden at once and removed from the database later by a periodic purge.
 
+## The `data` requirement
+
+To check a variable in a requirement, use `type: data`. No placeholder is needed:
+
+```yaml
+view-requirement:
+  requirements:
+    - type: data
+      key: "coins"
+      action: SUPERIOR_OR_EQUAL
+      value: 100
+```
+
+Without `value`, the variable only has to exist. See the [`data` requirement](./requirements#data) for every key.
+
 ## `datas` on a button
 
 A button can change variables on every click with a `datas` section. Here the key is `type` (not `action`); the other keys are the same as the `data` action:
@@ -168,7 +183,7 @@ values:
   coins: 0
 ```
 
-Default values are only shown by the placeholders: nothing is written to the database.
+Default values are used by the placeholders, the `data` requirement and `TOGGLE`: nothing is written to the database for them.
 
 ## Commands
 
@@ -277,37 +292,37 @@ Add `coins: 0` to `default_values.yml` so the requirement reads `0` for new play
 ```yaml
 items:
   toggle-notifications:
+    type: SWITCH
     slot: 13
+    key: "%zmenu_player_value_notifications%"
     item:
       material: LIME_DYE
       name: "<green><bold>Notifications: ON"
       lore:
         - "<gray>Click to turn off"
-    view-requirement:
-      requirements:
-        - type: data
-          key: "notifications"
-          value: true
     actions:
       - type: data
-        action: TOGGLE
+        action: SET
         key: "notifications"
+        value: "false"
       - type: refresh
-    else:
-      slot: 13
-      item:
-        material: GRAY_DYE
-        name: "<gray><bold>Notifications: OFF"
-        lore:
-          - "<gray>Click to turn on"
-      actions:
-        - type: data
-          action: TOGGLE
-          key: "notifications"
-        - type: refresh
+    buttons:
+      "false":
+        slot: 13
+        item:
+          material: GRAY_DYE
+          name: "<gray><bold>Notifications: OFF"
+          lore:
+            - "<gray>Click to turn on"
+        actions:
+          - type: data
+            action: SET
+            key: "notifications"
+            value: "true"
+          - type: refresh
 ```
 
-A player who never clicked has no value, so the `else` button is shown. See the [`data` requirement](./requirements#data).
+The main item is shown when no sub-button matches (here: no value yet, or `true`). See [Switch](./buttons/types/switch).
 
 ### Daily reward
 

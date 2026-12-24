@@ -117,6 +117,8 @@ dialog-canvas:
 | `true` | Tant qu'aucun pack de ressources n'est signalé comme chargé |
 | `false` | Jamais |
 
+Si des images sont coupées en deux, se déplacent ou disparaissent avec un autre pack de ressources, son shader de texte utilise sans doute le même repère que zMenu : changez [`width-marker-alpha`](./config-yml#dialog-canvasresource-packwidth-marker-alpha).
+
 ### D'où viennent les images
 
 Chaque `glyph` (et `texture`) est l'un de ceux-ci :

@@ -236,41 +236,34 @@ Pratique pour des prix dynamiques, des coûts progressifs ou des conditions comp
 <CalloutTitle>Nouveau en 1.2.0.0</CalloutTitle>
 
 <CalloutDescription>
-Lit une valeur écrite par l'[action `data`](./player-data), sans placeholder.
+Vérifie une valeur écrite par l'[action `data`](./buttons/actions#data), sans placeholder.
 </CalloutDescription>
 
 </CalloutContainer>
 
 ```yaml
 requirements:
+  # Le joueur a au moins 100 pièces
   - type: data
-    key: "notifications"
-    value: true
+    key: "coins"
+    action: SUPERIOR_OR_EQUAL
+    value: 100
+  # Le joueur n'a pas encore pris la récompense
+  - type: data
+    key: "daily_claimed"
+    negate: true
 ```
 
 | Clé | Type | Description |
 |-----|------|-------------|
 | `key` | Texte | La clé de la valeur (placeholders acceptés). Obligatoire |
-| `value` | Tout | La valeur à comparer (placeholders acceptés). Sans elle, la donnée doit seulement exister |
-| `action` | Texte | Une des [comparaisons](#comparaisons), `EQUALS_STRING` par défaut |
-| `scope` | Texte | `player` (défaut), `server` ou `global` |
-| `target` | Texte | Lit la donnée de ce joueur (un nom ou un UUID, placeholders acceptés) au lieu du joueur qui a cliqué |
-| `negate` | Booléen | Accepte quand la vérification échoue (défaut `false`) |
+| `value` | Nombre/Texte | La valeur à comparer (placeholders acceptés). Sans elle, la donnée doit seulement exister |
+| `action` | Texte | Une des [comparaisons](#comparaisons) ci-dessus (défaut `EQUALS_STRING`). Elle a besoin d'une `value` |
+| `scope` | Texte | `player` (défaut), `server` ou `global`. Voir [Données joueur](./player-data) |
+| `target` | Texte | Lit la valeur de ce joueur (un nom ou un UUID, placeholders acceptés) au lieu du joueur qui a cliqué |
+| `negate` | Booléen | Inverse la vérification (défaut `false`) |
 
-Une valeur expirée est une valeur absente. Une valeur absente est comparée comme sa valeur par défaut de `default_values.yml`, et ne correspond pas quand elle n'en a pas.
-
-```yaml
-requirements:
-  - type: data          # au moins 10 points
-    key: "points"
-    action: ">="
-    value: 10
-  - type: data          # jamais récupérée, ou expirée
-    key: "daily_reward"
-    negate: true
-```
-
-Les données d'un `target` hors ligne sont lues en arrière-plan : l'exigence refuse tant qu'elles ne sont pas là, même avec `negate`.
+Avec une `value`, une donnée absente ou expirée est comparée avec sa valeur par défaut de `default_values.yml`. Sans valeur par défaut, la vérification échoue. Tant que la donnée est en cours de lecture dans la base, l'exigence refuse, même avec `negate: true`.
 
 ---
 

@@ -40,6 +40,8 @@ item:
   material: DIAMOND_SWORD
 ```
 
+Un bloc qui n'existe pas en item (`WATER`, `FIRE`, `NETHER_PORTAL`...) ne peut pas être affiché : de la pierre est affichée à la place, avec une erreur dans la console.
+
 #### Sources de matériaux
 
 zMenu accepte de nombreuses sources de matériaux grâce à ses loaders :
@@ -63,6 +65,7 @@ zMenu accepte de nombreuses sources de matériaux grâce à ses loaders :
 | **ExecutableItems**  | `ei:<item id>`                                          | Payant   | [SpigotMC](https://www.spigotmc.org/resources/83070/)                          |
 | **ExecutableBlocks** | `eb:<block id>`                                         | Payant   | [SpigotMC](https://www.spigotmc.org/resources/94696/)                          |
 | **Nexo**             | `nexo:<item id>`                                        | Payant   | [MCModels](https://mcmodels.net/products/13172/nexo)                           |
+| **PhoenixPack**      | `phoenixpack:<item id>`                                 | -        | -                                                                              |
 | **MMOItems**         | `mmoitems:<type>:<item id>`                             | Payant   | [SpigotMC](https://www.spigotmc.org/resources/39267/)                          |
 | **MythicMobs**       | `mythicmobs:<item id>`                                  | Gratuit  | [SpigotMC](https://www.spigotmc.org/resources/5702/)                           |
 | **Eco**              | `eco:<item id>`                                         | Gratuit  | [GitHub](https://github.com/Auxilor/eco)                                       |
@@ -198,26 +201,6 @@ Chaque élément de la liste est une nouvelle ligne. Les chaînes vides (`""`) c
 
 ---
 
-### lore-wrap
-
-Coupe les lignes du lore plus larges qu'une largeur donnée, en pixels : une longue description n'a plus besoin d'être coupée à la main. Défaut : `0` (pas de coupure). Minimum : `20`.
-
-```yaml
-item:
-  material: BOOK
-  name: "<gold>Règles"
-  lore:
-    - "<gray>Une longue description qu'il n'est plus nécessaire de couper à la main, <yellow>couleurs comprises<gray>."
-  lore-wrap: 200
-```
-
-- Les lignes sont coupées entre les mots, une fois les placeholders remplacés. Un mot plus large que la ligne est coupé.
-- Une lettre fait environ 6 pixels de large : `200` correspond à environ 35 lettres.
-- Seul le `lore` que vous écrivez est coupé, pas les lignes qu'un item de plugin a déjà (voir [`lore-type`](#lore-type)).
-- La largeur est mesurée avec la police par défaut de Minecraft : avec une autre police ou un pack de ressources, le résultat est approximatif.
-
----
-
 ### lore-type
 
 Définit comment le lore se combine avec le lore déjà présent sur l'item. C'est surtout utile avec les items de plugins (ItemsAdder, Oraxen, etc.) qui ont déjà un lore.
@@ -261,6 +244,50 @@ Définit comment le lore se combine avec le lore déjà présent sur l'item. C'e
 | `REPLACE` | Remplace entièrement le lore existant (défaut)   |
 | `APPEND`  | Ajoute les lignes après le lore existant         |
 | `PREPEND` | Ajoute les lignes avant le lore existant         |
+
+---
+
+### center-name
+
+Centre le nom de l'item dans l'infobulle. Par défaut : `false`.
+
+```yaml
+item:
+  material: DIAMOND
+  name: "<gold>Shop"
+  center-name: true
+  center-lore: true
+  lore:
+    - "<gray>Buy and sell every item of the server"
+    - "<yellow>Click to open"
+```
+
+Des espaces sont ajoutés avant la ligne, pour la placer au milieu de la ligne la plus large du nom et du lore. Les largeurs sont celles de la police par défaut de Minecraft : avec une autre police ou un pack de ressources, le résultat est approximatif.
+
+### center-lore
+
+Centre chaque ligne du lore de la même façon. Par défaut : `false`.
+
+---
+
+### lore-wrap
+
+Coupe les lignes du lore plus larges que ce nombre de pixels, entre deux mots. Par défaut : `0` (les lignes ne sont pas coupées).
+
+```yaml
+item:
+  material: BOOK
+  name: "<gold>Quête"
+  lore-wrap: 200
+  lore:
+    - "<gray>Apportez 64 bûches de chêne au bûcheron à la lisière de la forêt, puis revenez chercher votre récompense"
+```
+
+- Les nouvelles lignes gardent les couleurs du texte, et les placeholders sont mesurés avec leur valeur.
+- La plus petite largeur est `20`.
+- Avec `center-lore`, les lignes obtenues sont centrées.
+- Les lignes que l'item d'un autre plugin possède déjà ne sont pas touchées.
+- Les largeurs sont celles de la police par défaut de Minecraft : avec une autre police ou un pack de ressources, le résultat est approximatif.
 
 ---
 
@@ -1042,6 +1069,8 @@ item:
     - HIDE_ENCHANTS
     - HIDE_ATTRIBUTES
 ```
+
+Un flag inconnu est signalé dans la console avec l'item, le fichier et les noms valides. Pour masquer le contenu d'un sac (bundle), utilisez `HIDE_ADDITIONAL_TOOLTIP`.
 
 <details>
 <summary>Cliquez pour voir tous les flags</summary>

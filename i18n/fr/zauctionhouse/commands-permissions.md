@@ -35,7 +35,8 @@ Vous pouvez personnaliser les alias dans `config.yml` sous `commands.main-comman
 | `/ah expired` | Voir vos objets expirés | `zauctionhouse.expired` |
 | `/ah purchased` | Voir les objets que vous avez achetés | `zauctionhouse.purchased` |
 | `/ah history` | Voir votre historique de ventes | `zauctionhouse.history` |
-| `/ah search <requête>` | Rechercher des objets dans l'hôtel des ventes | `zauctionhouse.use` |
+| `/ah search [requête]` | Rechercher des objets dans l'hôtel des ventes (ouvre le dialog de recherche sans argument) | `zauctionhouse.use` |
+| `/ah player <joueur> [page]` | Voir uniquement les objets vendus par un joueur | `zauctionhouse.use` (configurable) |
 | `/ah option` | Ouvrir l'interface des options | `zauctionhouse.option` |
 | `/ah option <option> [valeur]` | Basculer ou définir une option joueur | `zauctionhouse.option` |
 
@@ -65,10 +66,12 @@ Vous pouvez personnaliser les alias dans `config.yml` sous `commands.main-comman
 ### Détails de la commande Search
 
 ```bash
-/ah search <requête>
+/ah search [requête]
 ```
 
-Rechercher des objets dans l'hôtel des ventes. Sans opérateur, la requête effectue une recherche insensible à la casse sur le nom, le matériau, le lore et le vendeur.
+Rechercher des objets dans l'hôtel des ventes. Sans argument, la commande ouvre le [dialog de recherche](./inventories/buttons#dialog-de-recherche) (ou la saisie par chat si le dialog n'est pas disponible, par exemple sous Paper antérieur à 1.21.6). Avec un argument, la recherche est appliquée directement.
+
+Sans opérateur, la requête effectue une recherche insensible à la casse sur le nom, le matériau, le lore et le vendeur. Les recherches insensibles à la casse (sans opérateur, `~=` et `==`) trouvent aussi le texte écrit en petites capitales : `ᴅɪᴀᴍᴏɴᴅ` est trouvé par `diamond`.
 
 **Filtres avancés :**
 
@@ -83,6 +86,7 @@ Utilisez le format `champ opérateur valeur` pour des recherches ciblées. Les e
 
 | Champ | Description |
 |-------|-------------|
+| `all` | Nom, lore, matériau et vendeur à la fois |
 | `name` | Nom affiché de l'objet |
 | `material` | Type de matériau de l'objet |
 | `lore` | Texte du lore de l'objet |
@@ -101,7 +105,77 @@ Utilisez le format `champ opérateur valeur` pour des recherches ciblées. Les e
 
 # Trouver les épées (insensible à la casse)
 /ah search material ~= sword
+
+# Rechercher dans tous les champs (équivalent à une recherche simple)
+/ah search all ~= diamond
+
+# Ouvrir le dialog de recherche
+/ah search
 ```
+
+<CalloutContainer type="info">
+
+<CalloutDescription>
+L'argument `query` est toujours optionnel, même si un `config.yml` créé par une version précédente indique encore `required: true`. Une recherche avancée peut contenir des espaces : `/ah search name == Diamond Sword`.
+</CalloutDescription>
+
+</CalloutContainer>
+
+### Détails de la commande Player
+
+```bash
+/ah player <joueur> [page]
+```
+
+Ouvre l'hôtel des ventes avec uniquement les objets vendus par un joueur, en ligne ou non. Le pseudo est insensible à la casse. Le filtre est une recherche classique sur le vendeur : le bouton de recherche l'affiche et permet de l'effacer.
+
+**Exemples :**
+```bash
+# Objets vendus par Notch
+/ah player Notch
+
+# Deuxième page
+/ah player Notch 2
+```
+
+La commande se configure dans `commands.player` de `config.yml` :
+
+```yaml
+commands:
+  player:
+    # Mettre false pour supprimer la commande.
+    enable: true
+    # Permission requise pour utiliser la commande. Laisser vide ("") pour aucune permission.
+    permission: "zauctionhouse.use"
+    aliases:
+      - player
+      - seller
+      - joueur
+      - vendeur
+    # Retire la catégorie sélectionnée par le joueur, pour afficher tous les objets du vendeur. Appliqué au reload.
+    reset-category: true
+    # Ouvre l'inventaire même si le joueur ne vend rien. Si false, le message player-listings-empty est envoyé. Appliqué au reload.
+    open-when-empty: false
+    # L'argument player est toujours obligatoire. Retirez l'argument page pour le désactiver.
+    # Valeurs spéciales pour auto-completion :
+    #   %sellers%        - Joueurs ayant actuellement des objets en vente
+    #   %online-players% - Joueurs en ligne
+    arguments:
+      - name: player
+        display-name: joueur
+        required: true
+        auto-completion:
+          - '%sellers%'
+      - name: page
+        display-name: page
+        required: false
+        auto-completion:
+          - '1'
+          - '2'
+          - '3'
+```
+
+`reset-category` et `open-when-empty` sont appliqués par `/ah admin reload`. Les autres options nécessitent un redémarrage du serveur.
 
 ### Mode vente d'inventaire
 

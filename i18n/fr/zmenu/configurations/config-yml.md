@@ -50,7 +50,7 @@ L'éditeur de paramètres affiche `[reload]` ou `[restart]` à côté de chaque 
 ## config-version
 
 ```yaml
-config-version: 1
+config-version: 2
 ```
 
 Version du fichier. zMenu l'utilise pour ajouter ses nouvelles options à votre fichier après une mise à jour. Ne la modifiez pas.
@@ -109,7 +109,7 @@ Le `messages.yml` de zMenu 1.1 est déplacé dans `lang/en/messages.yml` au prem
 
 | Option | Défaut | Signification |
 |---|---|---|
-| `enable-information-message` | `true` | Afficher les messages d'information dans la console, par exemple quand un inventaire ou une commande est chargé |
+| `enable-information-message` | `true` | Afficher les messages d'information dans la console, par exemple quand un inventaire ou une commande est chargé. Les erreurs sont toujours affichées |
 | `skip-update-check` | `false` | Ne pas vérifier les mises à jour au démarrage |
 | `generate-default-file` | `true` | Créer les fichiers par défaut (inventaires, commandes, patterns...) quand ils n'existent pas |
 | `enable-mini-message-format` | `true` | Active la prise en charge des dialogues (Paper 1.21.7+). Le formatage MiniMessage est toujours actif |
@@ -193,7 +193,7 @@ Utile seulement quand plusieurs serveurs partagent la même base de données. Vo
 
 | Option | Défaut | Signification |
 |---|---|---|
-| `main-menu` | `example` | Menu par défaut, ouvert quand aucun menu précis n'est donné |
+| `main-menu` | `basic_inventory` | Menu par défaut, ouvert quand aucun menu précis n'est donné. Un avertissement est affiché quand aucun menu ne porte ce nom. Vide (`""`) : pas de menu principal |
 | `use-swap-item-off-hand-key-to-open-main-menu` | `false` | Ouvrir le menu principal avec la touche d'échange de main (F) |
 | `use-swap-item-off-hand-key-to-open-main-menu-needs-shift` | `false` | Seulement avec shift + la touche d'échange de main |
 | `specify-path-menus` | `[]` | Chemins de fichiers de menus supplémentaires à charger au démarrage |
@@ -321,7 +321,7 @@ anti-dupe-actions:
 anti-dupe-actions-cooldown: 10
 ```
 
-zMenu supprime d'abord l'item, puis exécute ces actions. Toutes les actions de zMenu fonctionnent : `discord`, `console_command`, `message`, `broadcast`... Elles ne sont pas exécutées pour un clic sur un bouton du menu ouvert (le clic est seulement annulé), ni quand zMenu nettoie ses propres items (fermeture d'un menu, crash). Les joueurs ayant `zmenu.antidupe.bypass` sont ignorés.
+zMenu supprime d'abord l'item, puis exécute ces actions. Toutes les actions de zMenu fonctionnent : `discord`, `console_command`, `message`, `broadcast`... Elles ne sont pas exécutées pour un clic sur un bouton du menu ouvert (le clic est seulement annulé), ni quand zMenu nettoie ses propres items (fermeture d'un menu, crash). Les joueurs ayant `zmenu.antidupe.bypass` sont ignorés. Les opérateurs n'ont pas cette permission par défaut.
 
 Placeholders : `%player%`, `%uuid%`, `%item_name%`, `%material%`, `%amount%`, `%source%` (`interact`, `interact_entity`, `place`, `consume`, `drop`, `pickup`, `swap`, `click`), `%menu%` (quand il est encore connu), `%world%`, `%x%`, `%y%`, `%z%`, `%count%`.
 
@@ -332,7 +332,7 @@ Les actions sont exécutées au plus une fois toutes les `anti-dupe-actions-cool
 <CalloutTitle>Modifié en 1.2.0.0</CalloutTitle>
 
 <CalloutDescription>
-`enable-anti-dupe-discord-notification`, `anti-dupe-discord-webhook-url` et `anti-dupe-message` ne sont plus dans le fichier par défaut. Écrivez plutôt une action `discord` dans `anti-dupe-actions`. Les anciennes clés fonctionnent encore tant que `anti-dupe-actions` est vide, et zMenu indique dans la console comment les écrire sous forme d'action.
+`enable-anti-dupe-discord-notification`, `anti-dupe-discord-webhook-url` et `anti-dupe-message` ne sont plus dans le fichier par défaut. Écrivez plutôt une action `discord` dans `anti-dupe-actions`. Quand zMenu met à jour un `config.yml` de la 1.1.x, une alerte activée est écrite pour vous sous forme d'action `discord`, si `anti-dupe-actions` est vide.
 
 Les boutons que zMenu écrit dans l'inventaire du joueur sont toujours marqués, quelle que soit la valeur de `enable-anti-dupe`.
 </CalloutDescription>
@@ -409,9 +409,11 @@ Les dialogues nécessitent Paper 1.21.7+ et `enable-mini-message-format: true`. 
 | `dialog-canvas.resource-pack.standalone.url` | `""` | Où vous hébergez `zmenu-pack.zip`, pour `standalone` |
 | `dialog-canvas.resource-pack.standalone.required` | `false` | Expulser les joueurs qui refusent le pack |
 | `dialog-canvas.resource-pack.standalone.prompt` | `<gray>Interface of the server menus` | Texte affiché quand le pack est proposé (MiniMessage), vide pour aucun |
+| `dialog-canvas.resource-pack.width-marker-alpha` | `16` | Alpha (1 à 25) du pixel invisible qui marque la largeur des images des canvas |
 | `dialog-canvas.require-pack` | `auto` | Quand les joueurs voient le texte de remplacement d'un canvas : `auto`, `true`, `false` |
 | `dialog-canvas.click-lifetime-seconds` | `600` | Durée pendant laquelle les boutons d'un canvas ouvert fonctionnent |
 | `dialog-canvas.download-vanilla-assets` | `true` | Télécharger la police et les textures vanilla depuis Mojang une fois par version de Minecraft, quand un canvas en a besoin |
+| `dialog-canvas.item-icons` | `model` | Comment les canvas dessinent les icônes d'items (`minecraft-item:<id>`) : `model` les dessine depuis le modèle de l'item, `texture` utilise sa texture plate |
 | `dialog-canvas.hide-focus-outline` | `false` | Expérimental : masquer le contour blanc que le client dessine autour d'un canvas cliqué |
 
 Une liste envoie tous les dialogues qu'elle contient, listes imbriquées comprises, dans le paquet qui l'ouvre : une imbrication profonde agrandit ce paquet et peut déconnecter le joueur. `dialog-list-max-depth` ne limite pas le nombre de dialogues d'une liste.
@@ -424,6 +426,12 @@ Une liste envoie tous les dialogues qu'elle contient, listes imbriquées compris
 | `nexo`, `itemsadder`, `craftengine` | Ce plugin |
 | `standalone` | zMenu envoie `plugins/zMenu/resource-pack/zmenu-pack.zip` depuis `standalone.url`. zMenu ne l'héberge pas : renvoyez-le à chaque fois que zMenu indique que le pack a changé |
 | `none` | Vous ajoutez vous-même `zmenu-pack.zip` (ou le dossier `output`) à votre pack |
+
+### dialog-canvas.resource-pack.width-marker-alpha
+
+zMenu ajoute un pixel dans le coin supérieur droit de ses images, pour que le client mesure toute leur largeur. Il est trop transparent pour être dessiné.
+
+Changez cette valeur seulement si les images des canvas perdent la moitié de leur surface, se déplacent ou disparaissent parce que le shader de texte d'un autre pack utilise le même alpha. Évitez `1`, `2` et `3`, utilisés par ces shaders. Lancez `/zm reload` après un changement, puis reconstruisez le pack.
 
 ### dialog-canvas.require-pack
 

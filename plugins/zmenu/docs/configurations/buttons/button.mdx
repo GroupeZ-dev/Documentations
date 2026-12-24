@@ -308,12 +308,13 @@ items:
 
 | Key       | Description                                               |
 |-----------|-----------------------------------------------------------|
-| `link`    | The URL to open                                           |
+| `link`    | The URL to open, or the value used by `action`            |
+| `action`  | Optional. What the click does with `link`: `OPEN_URL` (default), `RUN_COMMAND`, `SUGGEST_COMMAND` or `COPY_TO_CLIPBOARD` |
 | `replace` | The text of the messages to replace by the clickable text |
 | `message` | The clickable text (MiniMessage)                          |
 | `hover`   | The lines shown when hovering the clickable text          |
 
-All four keys are needed. Alias: `openLink`.
+`link`, `replace`, `message` and `hover` are needed. An unknown `action` logs a warning and `OPEN_URL` is used. Alias: `openLink`.
 
 <CalloutContainer type="info">
 
@@ -389,7 +390,7 @@ items:
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `key` | String | — | The data key to change |
-| `type` | String | `SET` | `SET`, `REMOVE`, `ADD` or `SUBTRACT` |
+| `type` | String | `SET` | `SET`, `REMOVE`, `ADD`, `SUBTRACT` or `TOGGLE` |
 | `value` | Any | `true` | The value to apply (placeholders are read) |
 | `math` | Boolean | `false` | Evaluate the value as a math expression first |
 | `seconds` | Long | `0` | If above 0, the value expires after this many seconds |

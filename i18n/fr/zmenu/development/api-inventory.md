@@ -253,7 +253,7 @@ ContainerMenu menu = menuService.newContainerMenu(chest, plugin, "shop")
 menuService.open(player, menu);
 ```
 
-Un builder ne construit qu'une fois. En plus de `name`, `size`, `buttons` et `patterns`, il accepte `fillItem(FillItem)`, `updateInterval`, `clearInventory`, `clearInventoryMode`, `cancelItemPickup`, `settings(MenuSettings)`, `openRequirement`, `openActions`, `closeActions`, `openWithItem`, `replacement`, `titleAnimation`, `openAnimation`, `closeAnimation` et `attribute(...)`. `FillItem(MenuItem item, boolean useCache)` est l'item placé dans chaque slot avant les boutons ; `ContainerMenu.fill(item)` utilise le cache. Les boutons et les items se construisent comme décrit dans [Boutons](./api-buttons) et [Items de menu](./api-menu-item-stack).
+Un builder ne construit qu'une fois. En plus de `name`, `size`, `buttons` et `patterns`, il accepte `fillItem(FillItem)`, `updateInterval`, `clearInventory`, `clearInventoryMode`, `cancelItemPickup`, `centerName(boolean)`, `preventClose(boolean)`, `settings(MenuSettings)`, `openRequirement`, `openActions`, `closeActions`, `openWithItem`, `replacement`, `titleAnimation`, `openAnimation`, `closeAnimation` et `attribute(...)`. `FillItem(MenuItem item, boolean useCache)` est l'item placé dans chaque slot avant les boutons ; `ContainerMenu.fill(item)` utilise le cache. Les boutons et les items se construisent comme décrit dans [Boutons](./api-buttons) et [Items de menu](./api-menu-item-stack).
 
 ### `MenuAttribute`
 
@@ -467,7 +467,7 @@ Un menu avec `clear-inventory: true` vide l'inventaire du joueur tant qu'il est 
 | `zmenu:nms` | laisse les items sur le serveur et les cache au client avec le gestionnaire de paquets de zMenu (recommandé) |
 | `zmenu:packet_event` | la même chose via PacketEvents, enregistré par le hook PacketEvents |
 
-`clear-inventory-type: PACKET_EVENT` est lu comme `zmenu:packet_event` (casse ignorée, voir `ClearInventoryMode.parseKey`). Un mode que personne n'a enregistré revient au mode par défaut. `ContainerMenu#getClearInventoryMode()` et `MenuView#getClearInventoryMode()` renvoient le mode d'un menu.
+`clear-inventory-type: PACKET_EVENT` est lu comme `zmenu:packet_event` (casse ignorée, `-` lu comme `_`, voir `ClearInventoryMode.parseKey`). Un mode que personne n'a enregistré revient au mode par défaut. `ContainerMenu#getClearInventoryMode()` et `MenuView#getClearInventoryMode()` renvoient le mode d'un menu.
 
 Un mode décide seulement de l'apparence des slots : zMenu retire les items, les garde et les rend de la même façon pour tous les modes. Pour ajouter le vôtre, implémentez `key()`, `storesInventory()`, `hideSlot(Player, int)`, `clearButtonSlot(Player, int)` et `reveal(Player)`, puis enregistrez-le :
 

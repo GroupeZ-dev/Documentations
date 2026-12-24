@@ -185,7 +185,7 @@ enable-cooldown-click: true
 cooldown-click-milliseconds: 250
 
 # Inventory opened by /zm openMainMenu and the main menu button
-main-menu: "example"
+main-menu: "basic_inventory"
 ```
 
 Vous pouvez aussi modifier ces options en jeu avec `/zm settings` (Paper 1.21.7+) ou depuis la console avec `/zm settings set`. Voir [config.yml](./configurations/config-yml) pour toutes les options et [Commandes et permissions](./configurations/commands-permissions#commandes-des-paramètres) pour les commandes des paramètres.
@@ -209,6 +209,8 @@ Si vous voyez des erreurs YAML :
 3. Mettez entre guillemets les valeurs avec des caractères spéciaux
 
 Un fichier de menu avec une erreur est signalé et n'est pas chargé ; avec `/zm reload`, il garde sa version précédente.
+
+Un menu qui utilise un type de bouton, d'action ou de condition que personne n'a enregistré (une faute de frappe, ou un plugin manquant) n'est pas chargé non plus. Une fois le serveur démarré, et après `/zm reload`, la console affiche une erreur avec les noms qu'il attend.
 
 ### Les placeholders ne fonctionnent pas
 

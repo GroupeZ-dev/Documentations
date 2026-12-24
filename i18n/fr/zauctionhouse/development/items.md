@@ -356,6 +356,33 @@ private String formatDuration(Duration duration) {
 }
 ```
 
+## Supprimer les Objets d'un Joueur
+
+`AuctionManager#removePlayerItems` supprime définitivement tout ce qu'un joueur possède dans l'hôtel des ventes : les objets qu'il vend, ses objets expirés et les objets qu'il a achetés sans les récupérer. Le joueur n'a pas besoin d'être connecté.
+
+```java
+AuctionManager manager = auctionPlugin.getAuctionManager();
+UUID target = ...;
+
+// Tous les stockages : LISTED, EXPIRED et PURCHASED
+manager.removePlayerItems(target).thenAccept(deleted ->
+    getLogger().info(deleted + " objets supprimés"));
+
+// Seulement certains stockages
+manager.removePlayerItems(target, StorageType.LISTED, StorageType.EXPIRED);
+```
+
+- Les objets passent en `StorageType.DELETED` : rien n'est rendu et aucun argent n'est remboursé.
+- `LISTED` et `EXPIRED` visent les objets vendus par le joueur, `PURCHASED` les objets qu'il a achetés.
+- Chaque objet passe par le même verrou cluster et les mêmes vérifications en base qu'un retrait admin. Un objet en cours d'achat, de récupération ou de retrait au même moment est ignoré et n'est pas compté dans le nombre renvoyé.
+
+Pour supprimer aussi les transactions en attente du joueur (l'argent qu'il n'a pas encore récupéré), utilisez `removePlayerContent`. Les transactions en attente sont clôturées sans payer le joueur :
+
+```java
+manager.removePlayerContent(target).thenAccept(deleted ->
+    getLogger().info(deleted + " objets supprimés, argent en attente effacé"));
+```
+
 ## Créer des Requêtes Personnalisées
 
 ```java

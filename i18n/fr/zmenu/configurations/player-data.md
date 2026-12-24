@@ -71,7 +71,7 @@ actions:
 |-----|-------------|--------|
 | `action` | `SET`, `ADD`, `SUBTRACT`, `REMOVE` ou `TOGGLE` | `SET` |
 | `key` | Nom de la variable. Placeholders acceptés | - |
-| `value` | La valeur. Placeholders acceptés. Inutile pour `REMOVE` et `TOGGLE` | - |
+| `value` | La valeur. Placeholders acceptés | - |
 | `scope` | `player`, `server` ou `global` | `player` |
 | `seconds` | Expiration en secondes, `0` pour jamais. Placeholders acceptés | `0` |
 | `math` | Évaluer `value` comme une expression mathématique | `false` |
@@ -82,7 +82,7 @@ actions:
 | `ADD` | Ajoute un nombre à la valeur (une valeur absente compte pour 0) |
 | `SUBTRACT` | Soustrait un nombre de la valeur |
 | `REMOVE` | Supprime la variable |
-| `TOGGLE` | `true` devient `false`, `false` ou une valeur absente devient `true` (nouveau en 1.2.0.0). Une autre valeur n'est pas modifiée, avec une erreur dans la console. Sans `seconds`, l'expiration de la valeur actuelle est conservée |
+| `TOGGLE` | Change `true` en `false`, et `false` ou une valeur absente en `true`. `value` est inutile |
 
 <CalloutContainer type="warning">
 
@@ -130,6 +130,21 @@ actions:
 
 Une valeur expirée est masquée tout de suite, puis supprimée de la base de données plus tard par un nettoyage périodique.
 
+## L'exigence `data`
+
+Pour vérifier une variable dans une exigence, utilisez `type: data`. Aucun placeholder n'est nécessaire :
+
+```yaml
+view-requirement:
+  requirements:
+    - type: data
+      key: "coins"
+      action: SUPERIOR_OR_EQUAL
+      value: 100
+```
+
+Sans `value`, la variable doit seulement exister. Voir l'[exigence `data`](./requirements#data) pour toutes les clés.
+
 ## `datas` sur un bouton
 
 Un bouton peut modifier des variables à chaque clic avec une section `datas`. Ici la clé est `type` (et non `action`) ; les autres clés sont les mêmes que pour l'action `data` :
@@ -168,7 +183,7 @@ values:
   coins: 0
 ```
 
-Les valeurs par défaut sont seulement affichées par les placeholders : rien n'est écrit dans la base de données.
+Les valeurs par défaut sont utilisées par les placeholders, l'exigence `data` et `TOGGLE` : elles ne sont pas écrites dans la base de données.
 
 ## Commandes
 
@@ -277,37 +292,37 @@ Ajoutez `coins: 0` à `default_values.yml` pour que la condition lise `0` pour l
 ```yaml
 items:
   toggle-notifications:
+    type: SWITCH
     slot: 13
+    key: "%zmenu_player_value_notifications%"
     item:
       material: LIME_DYE
       name: "<green><bold>Notifications: ON"
       lore:
         - "<gray>Click to turn off"
-    view-requirement:
-      requirements:
-        - type: data
-          key: "notifications"
-          value: true
     actions:
       - type: data
-        action: TOGGLE
+        action: SET
         key: "notifications"
+        value: "false"
       - type: refresh
-    else:
-      slot: 13
-      item:
-        material: GRAY_DYE
-        name: "<gray><bold>Notifications: OFF"
-        lore:
-          - "<gray>Click to turn on"
-      actions:
-        - type: data
-          action: TOGGLE
-          key: "notifications"
-        - type: refresh
+    buttons:
+      "false":
+        slot: 13
+        item:
+          material: GRAY_DYE
+          name: "<gray><bold>Notifications: OFF"
+          lore:
+            - "<gray>Click to turn on"
+        actions:
+          - type: data
+            action: SET
+            key: "notifications"
+            value: "true"
+          - type: refresh
 ```
 
-Un joueur qui n'a jamais cliqué n'a pas de valeur : le bouton `else` est affiché. Voir l'[exigence `data`](./requirements#data).
+L'item principal est affiché quand aucun sous-bouton ne correspond (ici : pas encore de valeur, ou `true`). Voir [Switch](./buttons/types/switch).
 
 ### Récompense quotidienne
 

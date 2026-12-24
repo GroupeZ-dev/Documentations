@@ -19,12 +19,14 @@ Le type de bouton `MAINMENU` ouvre l'inventaire défini comme menu principal dan
 
 ## Configuration
 
-Définissez d'abord le menu principal dans `config.yml` (par défaut : `example`). Vous pouvez aussi le changer en jeu avec `/zm settings`.
+Définissez d'abord le menu principal dans `config.yml` (par défaut : `basic_inventory`). Vous pouvez aussi le changer en jeu avec `/zm settings`.
 
 ```yaml
 # config.yml
 main-menu: "main"  # Name of the main menu inventory
 ```
+
+Si votre serveur n'a pas de menu principal, mettez `main-menu: ""`. Le bouton ferme alors le menu et indique au joueur qu'il n'y a pas de menu principal (message `inventory-open-error-no-main-menu`), et la touche d'échange de main échange les items comme d'habitude.
 
 ## Utilisation
 

@@ -406,6 +406,43 @@ claim-economy-success: "<success>You received <white>%amount%<success> from <whi
 claim-pending-notify: "#e6fff3You have pending money to claim! Use <white>/ah claim<#e6fff3> to receive <white>%amount%<#e6fff3>."
 ```
 
+## Search Messages [#search-messages]
+
+```yaml
+# Shown when the player starts a search via chat (chat input or dialog fallback)
+search-start: "<#8a8a8a>Please type your search in the chat."
+
+# Shown when the search is cleared
+search-cleared: "<#8a8a8a>Search cleared."
+
+# Shown when no items match the search query
+# Placeholder: %query%
+search-no-results: "<#8a8a8a>No items found for <#ffffff>%query%<#8a8a8a>."
+
+# Shown when a search is being executed
+# Placeholder: %query%
+search-searching: "<#8a8a8a>Searching for <#ffffff>%query%<#8a8a8a>..."
+player-listings-open: "<#8a8a8a>Opening the listings of <#ffffff>%player%<#8a8a8a>..."
+player-listings-empty: "<error>%player% has nothing for sale."
+
+# Format used to display the active search in %search_query% (plain text, inserted into item lore)
+# Placeholders: %field%, %mode%, %value%
+search-display-format: "%field% %mode%: %value%"
+
+# Labels of the search fields, used in search-display-format
+search-field-all: "Everything"
+search-field-name: "Name"
+search-field-lore: "Lore"
+search-field-material: "Material"
+search-field-seller: "Seller"
+
+# Labels of the match modes, used in search-display-format
+search-mode-contains: "contains"
+search-mode-exact: "exact"
+```
+
+With these defaults, `%search_query%` shows `Everything contains: diamond` for a simple search `diamond` and `Name exact: Sandaly` for `name == Sandaly`. A search without field uses `search-field-all`; `~` and `~=` use `search-mode-contains`, `=` and `==` use `search-mode-exact`. Keep these messages as plain text: they are inserted into item lore.
+
 ## Sales Notification
 
 ```yaml
