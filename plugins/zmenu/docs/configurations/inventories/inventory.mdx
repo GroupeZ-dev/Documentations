@@ -734,7 +734,7 @@ open-with-item:
 | `show-cooldown` | Boolean | `false` | Show the wait on the item with a grey overlay, as on an ender pearl. |
 | `convert` | Boolean | `true` | Give the [hidden tag](#the-hidden-tag) to an item without one on its first click. Use `false` when another plugin gives the item and looks for it in the inventory: the tag makes it a different item for that plugin. |
 | `usable` | Boolean | `false` | Let players place, eat, throw or craft the item. |
-| `live-text` | Boolean | `true` | Keep the placeholders of the name and lore up to date. With `false`, they are read once, when the item is given, and the item keeps this text, even if you edit the name or lore in the file. |
+| `live-text` | Boolean | `true` | Keep the placeholders of the name and lore up to date, also those of the `item-name`, `custom-name` and `lore` [components](../items/components). With `false`, they are read once, when the item is given, and the item keeps this text, even if you edit the name or lore in the file. |
 
 A mistake in an option is logged with the file and the values you can use.
 

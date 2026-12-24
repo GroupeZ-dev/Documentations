@@ -734,7 +734,7 @@ open-with-item:
 | `show-cooldown` | Booléen | `false` | Montre l'attente sur l'item avec un voile gris, comme sur une perle de l'Ender. |
 | `convert` | Booléen | `true` | Donne le [tag caché](#le-tag-caché) à un item qui n'en a pas à son premier clic. Mettez `false` quand un autre plugin donne l'item et le cherche dans l'inventaire : avec le tag, c'est un item différent pour ce plugin. |
 | `usable` | Booléen | `false` | Permet aux joueurs de poser, manger, lancer ou utiliser l'item dans un craft. |
-| `live-text` | Booléen | `true` | Garde à jour les placeholders du nom et du lore. Avec `false`, ils sont lus une seule fois, quand l'item est donné, et l'item garde ce texte, même si vous modifiez le nom ou le lore dans le fichier. |
+| `live-text` | Booléen | `true` | Garde à jour les placeholders du nom et du lore, y compris ceux des [composants](../items/components) `item-name`, `custom-name` et `lore`. Avec `false`, ils sont lus une seule fois, quand l'item est donné, et l'item garde ce texte, même si vous modifiez le nom ou le lore dans le fichier. |
 
 Une erreur dans une option est signalée dans la console avec le fichier et les valeurs possibles.
 
