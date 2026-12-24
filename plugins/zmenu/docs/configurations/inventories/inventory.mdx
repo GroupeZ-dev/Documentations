@@ -727,6 +727,9 @@ open-with-item:
 | `priority` | Integer | `0` | When the same item opens several inventories, the one with the highest priority opens. With the same priority, the first one by name opens and a warning is logged. |
 | `page` | Integer | `1` | The page to open. |
 | `data` | Section | none | Values given to the inventory, read there with `%open_<key>%`. Placeholders are allowed. |
+| `cooldown` | Number | `0` | Seconds a player waits before the item opens the inventory again, see [below](#cooldown). |
+| `cooldown-actions` | List | none | [Actions](../buttons/actions) run when the player clicks too soon. `%cooldown%` is the number of seconds left. |
+| `show-cooldown` | Boolean | `false` | Show the wait on the item with a grey overlay, as on an ender pearl. |
 | `convert` | Boolean | `true` | Give the [hidden tag](#the-hidden-tag) to an item without one on its first click. Use `false` when another plugin gives the item and looks for it in the inventory: the tag makes it a different item for that plugin. |
 | `usable` | Boolean | `false` | Let players place, eat, throw or craft the item. |
 | `live-text` | Boolean | `true` | Keep the placeholders of the name and lore up to date. With `false`, they are read once, when the item is given, and the item keeps this text, even if you edit the name or lore in the file. |
@@ -787,6 +790,28 @@ open-with-item:
 - The item is recognized by its id only. `type`, `convert` and `live-text` are not used.
 - It cannot be placed, eaten, thrown or crafted, unless you set `usable: true`.
 - When the item also has an `on-click` mechanic, the mechanic answers first: the inventory opens with the clicks the mechanic does not use.
+
+#### Cooldown
+
+```yaml
+open-with-item:
+  item:
+    material: PAPER
+    name: "<gold>Shop ticket"
+  cooldown: 10
+  show-cooldown: true
+  cooldown-actions:
+    - type: message
+      messages:
+        - "<red>Wait %cooldown% seconds."
+```
+
+- Each player has a cooldown for each inventory. It is forgotten when the player leaves the server.
+- It starts when the inventory opens. When the `open-requirement` refuses the player, nothing starts.
+- `0.5` is half a second. `%cooldown%` is rounded up to a whole second.
+- The overlay covers the items of this inventory only, not the other items of the same material. The items players already have show it once they are updated, see [the hidden tag](#the-hidden-tag).
+- An item without the tag shows no overlay, except with `type: material`: every item of this material then turns grey.
+- An item with a `use-cooldown` [component](../items/components) and its own `cooldown-group` keeps this group. Every item of the group then turns grey together.
 
 #### Give the item
 

@@ -159,6 +159,8 @@ ClickItem ticket = ClickItem.builder(menuItem)
         .filter(ClickFilter.of(List.of(ClickType.RIGHT), ClickTarget.ANY, ClickHand.MAIN))
         .page(2)
         .data("from", "ticket")
+        .cooldown(Duration.ofSeconds(10))
+        .showCooldown(true)
         .build();
 ContainerMenu menu = menuService.newContainerMenu(chest, plugin, "shop").openItem(ticket).build();
 ```

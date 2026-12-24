@@ -727,6 +727,9 @@ open-with-item:
 | `priority` | Entier | `0` | Quand le même item ouvre plusieurs inventaires, celui qui a la plus haute priorité s'ouvre. À priorité égale, le premier par ordre de nom s'ouvre et un avertissement s'affiche dans la console. |
 | `page` | Entier | `1` | La page à ouvrir. |
 | `data` | Section | aucun | Des valeurs données à l'inventaire, lues dedans avec `%open_<clé>%`. Les placeholders sont acceptés. |
+| `cooldown` | Nombre | `0` | Secondes à attendre avant que l'item ouvre de nouveau l'inventaire, voir [plus bas](#temps-dattente). |
+| `cooldown-actions` | Liste | aucun | [Actions](../buttons/actions) exécutées quand le joueur clique trop tôt. `%cooldown%` est le nombre de secondes restantes. |
+| `show-cooldown` | Booléen | `false` | Montre l'attente sur l'item avec un voile gris, comme sur une perle de l'Ender. |
 | `convert` | Booléen | `true` | Donne le [tag caché](#le-tag-caché) à un item qui n'en a pas à son premier clic. Mettez `false` quand un autre plugin donne l'item et le cherche dans l'inventaire : avec le tag, c'est un item différent pour ce plugin. |
 | `usable` | Booléen | `false` | Permet aux joueurs de poser, manger, lancer ou utiliser l'item dans un craft. |
 | `live-text` | Booléen | `true` | Garde à jour les placeholders du nom et du lore. Avec `false`, ils sont lus une seule fois, quand l'item est donné, et l'item garde ce texte, même si vous modifiez le nom ou le lore dans le fichier. |
@@ -787,6 +790,28 @@ open-with-item:
 - L'item est reconnu par son identifiant uniquement. `type`, `convert` et `live-text` ne sont pas utilisés.
 - Il ne peut pas être posé, mangé, lancé ou utilisé dans un craft, sauf avec `usable: true`.
 - Quand l'item a aussi une mécanique `on-click`, elle répond en premier : l'inventaire s'ouvre avec les clics qu'elle n'utilise pas.
+
+#### Temps d'attente
+
+```yaml
+open-with-item:
+  item:
+    material: PAPER
+    name: "<gold>Ticket de boutique"
+  cooldown: 10
+  show-cooldown: true
+  cooldown-actions:
+    - type: message
+      messages:
+        - "<red>Attendez %cooldown% secondes."
+```
+
+- Chaque joueur a un temps d'attente par inventaire. Il est oublié quand le joueur quitte le serveur.
+- Il commence quand l'inventaire s'ouvre. Quand l'`open-requirement` refuse le joueur, rien ne commence.
+- `0.5` vaut une demi-seconde. `%cooldown%` est arrondi à la seconde supérieure.
+- Le voile couvre seulement les items de cet inventaire, pas les autres items du même matériau. Les items que les joueurs ont déjà le montrent une fois mis à jour, voir [le tag caché](#le-tag-caché).
+- Un item sans le tag ne montre pas de voile, sauf avec `type: material` : tous les items de ce matériau deviennent alors gris.
+- Un item avec un [composant](../items/components) `use-cooldown` et son propre `cooldown-group` garde ce groupe. Tous les items du groupe deviennent alors gris ensemble.
 
 #### Donner l'item
 
