@@ -1224,6 +1224,29 @@ Alias : `item_give`, `item-give`.
 
 ---
 
+### open_item
+
+Donne au joueur l'item qui ouvre un menu : son [`open-with-item`](../inventories/inventory#open-with-item). Si l'inventaire est plein, le reste tombe à ses pieds.
+
+```yaml
+- type: open_item
+  menu: shop
+  amount: 2
+  uses: 1
+```
+
+| Option | Type | Défaut | Description |
+|--------|------|--------|-------------|
+| `menu` | String | - | L'inventaire, le dialogue ou le formulaire Bedrock. Si plusieurs ont le même nom, écrivez `dialog/<nom>` ou `bedrock/<nom>` |
+| `amount` | Integer | quantité de l'item | Le nombre d'items à donner |
+| `uses` | Integer | toutes | Les utilisations restantes de chaque item, au plus le `uses` de son fichier. Sans effet sur un item sans `uses` |
+
+Chaque option accepte les placeholders. Rien n'est donné si `amount` ou `uses` est inférieur à 1.
+
+Alias : `open_item`, `open-item`.
+
+---
+
 ### item_edit
 
 Remplace l'item d'un slot de l'inventaire du joueur.
@@ -1428,6 +1451,7 @@ click-requirement:
 | `set_item` | Place un item dans des slots |
 | `take_item` | Retire des items au joueur |
 | `item_give` | Donne un item au joueur |
+| `open_item` | Donne l'item qui ouvre un menu |
 | `item_edit` | Remplace un item de l'inventaire du joueur |
 
 ## Étapes suivantes

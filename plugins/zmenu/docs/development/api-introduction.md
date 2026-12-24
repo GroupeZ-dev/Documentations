@@ -166,6 +166,7 @@ Everything below is a getter of `MenuPlugin`. Each service is described on [Serv
 | `getClearedInventoryService()` | `ClearedInventoryService` | The player inventory emptied by `clear-inventory` menus |
 | `getItemStackService()` | `ItemStackService` | Read, build, serialize and compare menu items |
 | `getItemManager()` | `CustomItemService` | Custom items |
+| `getClickItemService()` | `ClickItemService` | The items that open a menu |
 | `getComponentsManager()` | `ItemComponentService` | Item component loaders |
 | `getSoundService()` | `SoundService` | Create and read sounds |
 | `getScheduler()` | `MenuScheduler` | Run tasks on Paper and Folia |

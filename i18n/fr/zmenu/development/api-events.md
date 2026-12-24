@@ -29,6 +29,7 @@ Tous les événements sont dans `fr.maxlego08.menu.api.event`. Aucun n'est async
 | `AnimationStartEvent` | Avant qu'une animation de slots ne joue dans un menu ouvert | Oui |
 | `AnimationEndEvent` | Une fois une animation de slots terminée | Non |
 | `MenuItemRemovedEvent` | zMenu a retiré un item de menu qu'un joueur a utilisé ou déplacé hors de son menu | Oui |
+| `ClickItemUseEvent` | Un joueur a cliqué avec un item qui ouvre un menu ou lance des actions | Oui |
 | `DialogResponseEvent` | Un joueur a cliqué sur un bouton de dialogue qui exécute des actions zMenu | Oui |
 | `CanvasClickEvent` | Un joueur a cliqué sur un élément d'un canvas de dialogue | Oui |
 | `CanvasStateChangeEvent` | Une valeur de l'état d'un canvas va changer | Oui |
@@ -179,6 +180,29 @@ import fr.maxlego08.menu.api.event.MenuItemRemovedEvent;
 @EventHandler
 public void onMenuItemRemoved(MenuItemRemovedEvent event) {
     logger.warning(event.getPlayer().getName() + " had a menu item (" + event.getSource().id() + ")");
+}
+```
+
+### ClickItemUseEvent
+
+Se déclenche quand un joueur clique avec un item qui ouvre un menu (`open-with-item`) ou lance des actions (la mécanique `on-click`), avant la vérification de ses conditions. Il ne se déclenche pas pendant son délai. Annulé, l'item ne fait rien et aucun délai ne démarre, mais un item qui ouvre un menu n'est toujours pas posé.
+
+| Méthode | Renvoie |
+|---|---|
+| `getPlayer()` | le joueur |
+| `getItemStack()` | une copie de l'item en main |
+| `getHand()` | la main |
+| `getClick()` | `LEFT`, `RIGHT`, `SHIFT_LEFT` ou `SHIFT_RIGHT` |
+| `getTarget()` | `AIR`, `BLOCK` ou `ENTITY` |
+| `getMenu()` | le menu à ouvrir, ou `null` quand l'item lance des actions |
+| `getItemId()` | l'identifiant de l'item personnalisé, ou `null` |
+
+```java
+import fr.maxlego08.menu.api.event.ClickItemUseEvent;
+
+@EventHandler
+public void onClickItemUse(ClickItemUseEvent event) {
+    if (event.getMenu() != null && this.isInCombat(event.getPlayer())) event.setCancelled(true);
 }
 ```
 

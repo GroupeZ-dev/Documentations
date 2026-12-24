@@ -21,6 +21,7 @@ zMenu registers these services with Bukkit's `ServicesManager` when it enables:
 | `PatternManager` | `fr.maxlego08.menu.api.menu.pattern` |
 | `SettingsService` | `fr.maxlego08.menu.api.settings` |
 | `ClearedInventoryService` | `fr.maxlego08.menu.api.menu.saved` |
+| `ClickItemService` | `fr.maxlego08.menu.api.item.click` |
 | `TextService` | `fr.maxlego08.menu.api.text` |
 | `DupeManager` | `fr.maxlego08.menu.api.item.dupe` |
 | `Enchantments` | `fr.maxlego08.menu.api.item.enchantment` |
@@ -85,7 +86,7 @@ if (dialogs != null) {
 
 ### `BedrockService`
 
-`getBedrockManager()`. Bedrock forms, for players connected through Geyser. Null when Floodgate is not installed.
+`getBedrockManager()`. Bedrock forms, for players connected through Geyser. Null when Floodgate is not installed. `open(MenuOpenRequest)` opens a form and tells whether it was sent.
 
 ```java
 BedrockService bedrock = menuPlugin.getBedrockManager();
@@ -132,6 +133,37 @@ ItemStack stack = item.build(player);
 if (menuPlugin.getItemManager().isCustomItem("magic_wand")) {
     menuPlugin.getItemManager().giveItem(player, "magic_wand");
 }
+```
+
+### `ClickItemService`
+
+`getClickItemService()`. The items that open a menu (`open-with-item`): `create(Player, Menu)` builds the item, `give(Player, Menu)` gives it, `give(Player, Menu, int amount, int uses)` gives several of them, `find(ItemStack)` returns the menu an item was made for, `usesLeft(ItemStack)` how many times it still opens it, and `withUses(Player, ItemStack, int)` a copy with another number of uses. Call it on the thread of the player.
+
+```java
+import fr.maxlego08.menu.api.item.click.ClickItemService;
+
+ClickItemService clickItems = menuPlugin.getClickItemService();
+clickItems.give(player, menu);
+Optional<Menu> opened = clickItems.find(player.getInventory().getItemInMainHand());
+```
+
+`Menu#openItem()` returns the `ClickItem` of an inventory, a dialog or a Bedrock form. Set one on a menu built from code:
+
+```java
+import fr.maxlego08.menu.api.item.click.ClickFilter;
+import fr.maxlego08.menu.api.item.click.ClickHand;
+import fr.maxlego08.menu.api.item.click.ClickItem;
+import fr.maxlego08.menu.api.item.click.ClickTarget;
+
+ClickItem ticket = ClickItem.builder(menuItem)
+        .filter(ClickFilter.of(List.of(ClickType.RIGHT), ClickTarget.ANY, ClickHand.MAIN))
+        .page(2)
+        .data("from", "ticket")
+        .uses(3)
+        .cooldown(Duration.ofSeconds(10))
+        .showCooldown(true)
+        .build();
+ContainerMenu menu = menuService.newContainerMenu(chest, plugin, "shop").openItem(ticket).build();
 ```
 
 ### `ItemComponentService`

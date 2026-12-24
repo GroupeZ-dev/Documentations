@@ -700,41 +700,69 @@ Voir [Formulaires Bedrock](../bedrock).
 
 ### open-with-item
 
-Un item qui ouvre cet inventaire quand le joueur l'utilise.
+Un item qui ouvre cet inventaire quand le joueur clique avec.
 
-<Tabs items={["open-with-item","openWithItem"]}>
-    <Tab value="open-with-item">
-        ```yaml
-        open-with-item:
-          item:
-            material: COMPASS
-            name: "<gold><bold>Menu"
-            lore:
-              - "<gray>Clic droit pour ouvrir"
-          actions:
-            - RIGHT_CLICK_AIR
-            - RIGHT_CLICK_BLOCK
-          type: full
-        ```
-    </Tab>
-    <Tab value="openWithItem">
-        ```yaml
-        openWithItem:
-          item:
-            material: COMPASS
-            name: "<gold><bold>Menu"
-          actions:
-            - RIGHT_CLICK_AIR
-          type: full
-        ```
-    </Tab>
-</Tabs>
+```yaml
+open-with-item:
+  item:
+    material: COMPASS
+    name: "<gold><bold>Menu"
+    lore:
+      - "<gray>Clic droit pour ouvrir"
+  clicks:
+    - RIGHT
+    - SHIFT_RIGHT
+```
 
 **Alias :** `open-with-item` et `openWithItem` sont interchangeables.
 
-**`actions` :** les clics qui ouvrent l'inventaire : `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR` ou `LEFT_CLICK_BLOCK`. Une valeur invalide, ou une liste vide, est signalée dans la console avec la liste des valeurs valides. Minecraft n'envoie `LEFT_CLICK_AIR` que si aucun bloc n'est à portée, pas même de l'herbe : ajoutez `LEFT_CLICK_BLOCK` pour accepter tous les clics gauches.
+| Option | Type | Défaut | Description |
+|---|---|---|---|
+| `item` | Section | aucun | L'[item](../items/item). |
+| `item-id` | Texte | aucun | Utilise un [item personnalisé](../items/custom-items) à la place de `item`, voir [plus bas](#utiliser-un-item-personnalisé). |
+| `clicks` | Liste | `RIGHT`, `SHIFT_RIGHT` | Les clics qui ouvrent l'inventaire : `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT` ou `ALL`. Les variantes `SHIFT_` sont pour un joueur accroupi. |
+| `target` | Texte | `both` | Ce que le joueur doit cliquer : `air`, `block`, `entity` (une créature, un joueur, un support d'armure...), `both` (air et bloc) ou `any` (tout). |
+| `hand` | Texte | `any` | La main qui tient l'item : `main` (principale), `off` (secondaire) ou `any` (les deux). |
+| `type` | Texte | `full` | La façon dont l'item tenu est reconnu, voir [plus bas](#comment-litem-est-reconnu). |
+| `priority` | Entier | `0` | Quand le même item ouvre plusieurs inventaires, celui qui a la plus haute priorité s'ouvre. À priorité égale, le premier par ordre de nom s'ouvre et un avertissement s'affiche dans la console. |
+| `page` | Entier | `1` | La page à ouvrir. |
+| `data` | Section | aucun | Des valeurs données à l'inventaire, lues dedans avec `%open_<clé>%`. Les placeholders sont acceptés. |
+| `uses` | Entier | aucun | Le nombre de fois où l'item ouvre l'inventaire avant de disparaître, voir [plus bas](#utilisations-limitées). |
+| `last-use-actions` | Liste | aucun | [Actions](../buttons/actions) exécutées quand l'item ouvre l'inventaire pour la dernière fois. |
+| `cooldown` | Nombre | `0` | Secondes à attendre avant que l'item ouvre de nouveau l'inventaire, voir [plus bas](#temps-dattente). |
+| `cooldown-actions` | Liste | aucun | [Actions](../buttons/actions) exécutées quand le joueur clique trop tôt. `%cooldown%` est le nombre de secondes restantes. |
+| `show-cooldown` | Booléen | `false` | Montre l'attente sur l'item avec un voile gris, comme sur une perle de l'Ender. |
+| `convert` | Booléen | `true` | Donne le [tag caché](#le-tag-caché) à un item qui n'en a pas à son premier clic. Mettez `false` quand un autre plugin donne l'item et le cherche dans l'inventaire : avec le tag, c'est un item différent pour ce plugin. |
+| `usable` | Booléen | `false` | Permet aux joueurs de poser, manger, lancer ou utiliser l'item dans un craft. |
+| `live-text` | Booléen | `true` | Garde à jour les placeholders du nom et du lore, y compris ceux des [composants](../items/components) `item-name`, `custom-name` et `lore`. Avec `false`, ils sont lus une seule fois, quand l'item est donné, et l'item garde ce texte, même si vous modifiez le nom ou le lore dans le fichier. |
 
-**`type` :** la façon dont l'item tenu est comparé à `item`. Par défaut : `full` (l'item entier doit correspondre). Les autres comparaisons sont `material`, `name`, `lore`, `modelId` et `itemModel`. Un type inconnu est signalé dans la console et lu comme `full`. Deux autres types existent ici :
+Une erreur dans une option est signalée dans la console avec le fichier et les valeurs possibles.
+
+```yaml
+# Clic droit sur un joueur ou une créature avec la main principale
+open-with-item:
+  item:
+    material: BOOK
+    name: "<gold>Signalement"
+  clicks: [RIGHT]
+  target: entity
+  hand: main
+  page: 2
+  data:
+    from: book     # %open_from% dans l'inventaire
+```
+
+- Avec `target: entity` ou `any`, le clic ne fait rien d'autre : un villageois n'ouvre pas ses échanges, et une créature frappée avec `LEFT` n'est pas blessée.
+- Minecraft envoie aussi un clic droit sur une entité qui n'en fait rien, comme une vache, comme un clic dans l'air. `both` ouvre donc l'inventaire dans ce cas.
+- Minecraft n'envoie un clic gauche dans l'air que si aucun bloc n'est à portée, pas même de l'herbe. Gardez `target: both` pour accepter tous les clics gauches.
+- La main secondaire ne fait que des clics droits.
+- Un clic refusé par un autre plugin, par exemple dans une zone protégée, n'ouvre pas l'inventaire.
+
+**Les fichiers faits avant la 1.2.0.0** utilisent `actions` avec `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR` et `LEFT_CLICK_BLOCK`. Ils fonctionnent toujours et ouvrent l'inventaire avec les mêmes clics. `actions` n'est pas utilisé quand `clicks`, `target` ou `hand` est présent.
+
+#### Comment l'item est reconnu
+
+`type` indique comment l'item tenu est comparé à `item`. Avec `full`, l'item entier doit correspondre. Les autres comparaisons sont `material`, `name`, `lore`, `modelId` et `itemModel`. Un type inconnu est signalé dans la console et lu comme `full`. Deux autres types existent ici :
 
 - `tag` : seuls les items donnés par zMenu ouvrent l'inventaire.
 - `rule` : tous les items acceptés par la section `rule` l'ouvrent, voir [Règles d'items](../item-rules).
@@ -744,8 +772,6 @@ open-with-item:
   item:
     material: COMPASS
     name: "<gold>Menu"
-  actions:
-    - RIGHT_CLICK_AIR
   type: rule
   rule:
     type: material
@@ -754,12 +780,73 @@ open-with-item:
       - CLOCK
 ```
 
-L'item fonctionne dans les deux mains. Un clic refusé par un autre plugin, par exemple dans une zone protégée, n'ouvre pas l'inventaire. Quand deux inventaires ont le même item, le premier par ordre de nom s'ouvre et un avertissement s'affiche dans la console.
+#### Utiliser un item personnalisé
+
+Avec `item-id`, l'inventaire s'ouvre avec un [item personnalisé](../items/custom-items) du dossier `items/`. L'item garde ses [mécaniques](../items/mechanics) : donnez-le à la connexion ou bloquez-le dans un emplacement avec `itemjoin`, par exemple.
+
+```yaml
+open-with-item:
+  item-id: server-guide
+```
+
+- L'item est reconnu par son identifiant uniquement. `type`, `convert` et `live-text` ne sont pas utilisés.
+- Il ne peut pas être posé, mangé, lancé ou utilisé dans un craft, sauf avec `usable: true`.
+- Quand l'item a aussi une mécanique `on-click`, elle répond en premier : l'inventaire s'ouvre avec les clics qu'elle n'utilise pas.
+
+#### Temps d'attente
+
+```yaml
+open-with-item:
+  item:
+    material: PAPER
+    name: "<gold>Ticket de boutique"
+  cooldown: 10
+  show-cooldown: true
+  cooldown-actions:
+    - type: message
+      messages:
+        - "<red>Attendez %cooldown% secondes."
+```
+
+- Chaque joueur a un temps d'attente par inventaire. Il est oublié quand le joueur quitte le serveur.
+- Il commence quand l'inventaire s'ouvre. Quand l'`open-requirement` refuse le joueur, rien ne commence.
+- `0.5` vaut une demi-seconde. `%cooldown%` est arrondi à la seconde supérieure.
+- Le voile couvre seulement les items de cet inventaire, pas les autres items du même matériau. Les items que les joueurs ont déjà le montrent une fois mis à jour, voir [le tag caché](#le-tag-caché).
+- Un item sans le tag ne montre pas de voile, sauf avec `type: material` : tous les items de ce matériau deviennent alors gris.
+- Un item avec un [composant](../items/components) `use-cooldown` et son propre `cooldown-group` garde ce groupe. Tous les items du groupe deviennent alors gris ensemble.
+
+#### Utilisations limitées
+
+```yaml
+open-with-item:
+  item:
+    material: PAPER
+    name: "<gold>Ticket de boutique <gray>(%uses% restantes)"
+  uses: 3
+  last-use-actions:
+    - type: message
+      messages:
+        - "<gray>C'était votre dernier ticket."
+```
+
+- `%uses%` est le nombre d'utilisations restantes et `%max-uses%` celui d'un item neuf. Les deux marchent dans le nom et le lore, aussi ceux d'un item personnalisé (`item-id`).
+- Une utilisation est dépensée seulement quand le joueur voit l'inventaire. Elle est rendue quand l'ouverture échoue, ou quand le joueur part ou meurt juste avant. S'il n'y a pas de place pour l'item, le joueur le récupère en fermant son prochain inventaire ou en revenant sur le serveur.
+- Dans une pile, un seul item est utilisé à la fois. La première utilisation met cet item dans la main, et le reste de la pile va dans un emplacement libre, ou au sol quand l'inventaire est plein.
+- Le compte est enregistré sur l'item : il reste après un rechargement, ou quand l'item change de joueur. Si vous baissez `uses` dans le fichier, les items qui ont plus d'utilisations descendent au nouveau nombre.
+- Les items que les joueurs ont déjà commencent avec toutes leurs utilisations. Il faut pour cela le type `full`, `convert`, et un item avec un nom, un lore ou un modèle. Sinon, seuls les items donnés par zMenu ouvrent l'inventaire, et un avertissement s'affiche dans la console.
+- Avec `live-text: false`, le nom et le lore sont lus de nouveau après chaque utilisation.
+- Les joueurs en mode créatif peuvent copier n'importe quel item, avec ses utilisations. Aucun plugin ne peut l'empêcher.
+
+#### Donner l'item
 
 Donnez l'item à un joueur avec :
 ```
-/zm giveopenitem <inventory> <player>
+/zm giveopenitem <inventory> <player> [amount] [uses]
 ```
+
+`uses` donne des items avec moins d'[utilisations](#utilisations-limitées) restantes que les nouveaux. Un bouton peut aussi donner l'item, avec l'action [`open_item`](../buttons/actions#open_item).
+
+Les [dialogues](../dialogues#open-with-item) et les [formulaires Bedrock](../bedrock#open-with-item) peuvent aussi avoir un `open-with-item`.
 
 Ce qui ne rentre pas dans l'inventaire tombe aux pieds du joueur.
 
@@ -777,11 +864,7 @@ Les items sans tag, donnés avant cette version ou par un autre plugin, sont rec
 - `type` vaut `full`.
 - `item` a un nom, un lore ou un modèle. Une boussole ordinaire ne reçoit jamais le tag.
 
-| Option | Type | Défaut | Description |
-|---|---|---|---|
-| `convert` | Booléen | `true` | Donne le tag à un item qui n'en a pas à son premier clic. Mettez `false` quand un autre plugin donne l'item et le cherche dans l'inventaire : avec le tag, c'est un item différent pour ce plugin. |
-| `usable` | Booléen | `false` | Permet aux joueurs de poser, manger, lancer ou utiliser dans un craft l'item qui porte le tag. |
-| `live-text` | Booléen | `true` | Garde à jour les placeholders du nom et du lore. Avec `false`, ils sont lus une seule fois, quand l'item est donné, et l'item garde ce texte, même si vous modifiez le nom ou le lore dans le fichier. |
+Les options `convert`, `usable` et `live-text` changent ce comportement.
 
 ---
 

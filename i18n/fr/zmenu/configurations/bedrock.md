@@ -469,6 +469,21 @@ close-actions:
 
 ---
 
+### open-with-item
+
+Un item qui ouvre ce formulaire quand un joueur Bedrock clique avec.
+
+```yaml
+open-with-item:
+  item:
+    material: BOOK
+    name: "&6Boutique"
+```
+
+Les options sont les mêmes que pour un [inventaire](./inventories/inventory#open-with-item) : clics, main, temps d'attente, utilisations… `page` ne fait rien. Donnez l'item avec `/zm giveopenitem <formulaire>`, ou depuis un bouton avec l'action [`open_item`](./buttons/actions#open_item).
+
+Un joueur Java qui clique avec l'item reçoit un message et garde son utilisation. Pour un seul item commun, mettez-le sur un inventaire avec un [`inventory-replacement`](#remplacement-dinventaire) : les joueurs Java voient l'inventaire et les joueurs Bedrock le formulaire.
+
 ### settings
 
 <CalloutContainer type="info">

@@ -120,7 +120,7 @@ Dans l'éditeur, un joueur ne voit que les catégories auxquelles il a accès :
 | Commande | Permission | Description |
 |---|---|---|
 | `/zm giveitem <item-id> [player]` | `zmenu.give.item` | Donne un [item personnalisé](./items/custom-items) du dossier `items/` (absente quand la fonctionnalité `custom-items` est désactivée) |
-| `/zm giveopenitem <inventory-name> [player]` (alias `goi`) | `zmenu.give.open.item` | Donne l'item qui ouvre un inventaire (son `open-with-item`) |
+| `/zm giveopenitem <inventory-name> [player] [amount] [uses]` (alias `goi`) | `zmenu.give.open.item` | Donne l'item qui ouvre un inventaire, un dialogue ou un formulaire Bedrock (son `open-with-item`). `dialog/<nom>` et `bedrock/<nom>` choisissent lequel si plusieurs ont le même nom |
 | `/zm save <item-name> [type]` | `zmenu.save` | Enregistre l'item en main dans `save_items.yml` ; `type` vaut `BASE64` (par défaut) ou `YML` |
 
 ### Commandes des données joueur
