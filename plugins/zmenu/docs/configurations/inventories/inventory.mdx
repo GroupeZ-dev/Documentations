@@ -727,6 +727,8 @@ open-with-item:
 | `priority` | Integer | `0` | When the same item opens several inventories, the one with the highest priority opens. With the same priority, the first one by name opens and a warning is logged. |
 | `page` | Integer | `1` | The page to open. |
 | `data` | Section | none | Values given to the inventory, read there with `%open_<key>%`. Placeholders are allowed. |
+| `uses` | Integer | none | How many times the item opens the inventory before it disappears, see [below](#limited-uses). |
+| `last-use-actions` | List | none | [Actions](../buttons/actions) run when the item opens the inventory for the last time. |
 | `cooldown` | Number | `0` | Seconds a player waits before the item opens the inventory again, see [below](#cooldown). |
 | `cooldown-actions` | List | none | [Actions](../buttons/actions) run when the player clicks too soon. `%cooldown%` is the number of seconds left. |
 | `show-cooldown` | Boolean | `false` | Show the wait on the item with a grey overlay, as on an ender pearl. |
@@ -812,6 +814,28 @@ open-with-item:
 - The overlay covers the items of this inventory only, not the other items of the same material. The items players already have show it once they are updated, see [the hidden tag](#the-hidden-tag).
 - An item without the tag shows no overlay, except with `type: material`: every item of this material then turns grey.
 - An item with a `use-cooldown` [component](../items/components) and its own `cooldown-group` keeps this group. Every item of the group then turns grey together.
+
+#### Limited uses
+
+```yaml
+open-with-item:
+  item:
+    material: PAPER
+    name: "<gold>Shop ticket <gray>(%uses% left)"
+  uses: 3
+  last-use-actions:
+    - type: message
+      messages:
+        - "<gray>That was your last ticket."
+```
+
+- `%uses%` is the number of uses left and `%max-uses%` the number of uses of a new item. Both work in the name and the lore, also those of a custom item (`item-id`).
+- A use is spent only when the player sees the inventory. It is given back when the opening fails, or when the player leaves or dies just before. When there is no room for the item, the player gets it back when they close their next inventory or join again.
+- In a stack, one item is used at a time. The first use puts this item in the hand, and the rest of the stack goes to a free slot, or on the ground when the inventory is full.
+- The count is stored on the item: it stays when you reload, or when the item changes hands. If you lower `uses` in the file, items with more uses left go down to the new number.
+- Items players already have start with all their uses. This needs the `full` type, `convert`, and an item with a name, a lore or a model. Otherwise, only the items given by zMenu open the inventory, and a warning is shown in the console.
+- With `live-text: false`, the name and lore are read again after each use.
+- Players in creative mode can copy any item, with its uses. No plugin can prevent it.
 
 #### Give the item
 

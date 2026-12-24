@@ -132,6 +132,8 @@ magic-wand:
 | `click-target`       | String  | `both`  | What the player must click: `air`, `block`, `entity` (a mob, a player, an armor stand...), `both` (air and block) or `any` (everything). `target` works too. |
 | `click-types`        | List    | all     | Which clicks trigger it: `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT` (sneaking gives the `SHIFT_` variants). Empty, `ALL` or `ANY` means every click. `clicks` works too. |
 | `hand`               | String  | `main`  | The hand that holds the item: `main`, `off` or `any`. |
+| `uses`               | Integer | none    | How many times the item works before it disappears. `%uses%` and `%max-uses%` work in its name and lore. The interaction is then always cancelled. An `open-with-item` with `uses` and the same item shares this count. |
+| `last-use-actions`   | List    | none    | [Actions](../buttons/actions) run after the `actions` of the last use. |
 | `click-requirements` | Section | none    | [Requirements](../requirements) checked before the actions. |
 | `actions`            | List    | none    | [Actions](../buttons/actions) run on click. |
 

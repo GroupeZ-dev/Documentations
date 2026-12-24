@@ -132,6 +132,8 @@ magic-wand:
 | `click-target`       | Texte   | `both`  | Ce que le joueur doit cliquer : `air`, `block`, `entity` (une créature, un joueur, un support d'armure...), `both` (air et bloc) ou `any` (tout). `target` fonctionne aussi. |
 | `click-types`        | Liste   | tous    | Les clics qui la déclenchent : `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT` (accroupi donne les variantes `SHIFT_`). Vide, `ALL` ou `ANY` signifie tous les clics. `clicks` fonctionne aussi. |
 | `hand`               | Texte   | `main`  | La main qui tient l'item : `main` (principale), `off` (secondaire) ou `any` (les deux). |
+| `uses`               | Entier  | aucun   | Le nombre de fois où l'item marche avant de disparaître. `%uses%` et `%max-uses%` marchent dans son nom et son lore. L'interaction est alors toujours annulée. Un `open-with-item` avec `uses` et le même item partage ce compte. |
+| `last-use-actions`   | Liste   | aucun   | [Actions](../buttons/actions) exécutées après les `actions` de la dernière utilisation. |
 | `click-requirements` | Section | aucune  | [Conditions](../requirements) vérifiées avant les actions. |
 | `actions`            | Liste   | aucune  | [Actions](../buttons/actions) lancées au clic. |
 

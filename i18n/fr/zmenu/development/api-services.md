@@ -137,7 +137,7 @@ if (menuPlugin.getItemManager().isCustomItem("magic_wand")) {
 
 ### `ClickItemService`
 
-`getClickItemService()`. Les items qui ouvrent un menu (`open-with-item`) : `create(Player, Menu)` construit l'item, `give(Player, Menu)` le donne, `find(ItemStack)` renvoie le menu pour lequel un item a été fait. À appeler sur le thread du joueur.
+`getClickItemService()`. Les items qui ouvrent un menu (`open-with-item`) : `create(Player, Menu)` construit l'item, `give(Player, Menu)` le donne, `find(ItemStack)` renvoie le menu pour lequel un item a été fait. `usesLeft(ItemStack)` donne le nombre d'utilisations restantes, et `withUses(Player, ItemStack, int)` une copie avec un autre nombre. À appeler sur le thread du joueur.
 
 ```java
 import fr.maxlego08.menu.api.item.click.ClickItemService;
@@ -159,6 +159,7 @@ ClickItem ticket = ClickItem.builder(menuItem)
         .filter(ClickFilter.of(List.of(ClickType.RIGHT), ClickTarget.ANY, ClickHand.MAIN))
         .page(2)
         .data("from", "ticket")
+        .uses(3)
         .cooldown(Duration.ofSeconds(10))
         .showCooldown(true)
         .build();

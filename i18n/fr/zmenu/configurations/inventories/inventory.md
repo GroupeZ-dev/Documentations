@@ -727,6 +727,8 @@ open-with-item:
 | `priority` | Entier | `0` | Quand le même item ouvre plusieurs inventaires, celui qui a la plus haute priorité s'ouvre. À priorité égale, le premier par ordre de nom s'ouvre et un avertissement s'affiche dans la console. |
 | `page` | Entier | `1` | La page à ouvrir. |
 | `data` | Section | aucun | Des valeurs données à l'inventaire, lues dedans avec `%open_<clé>%`. Les placeholders sont acceptés. |
+| `uses` | Entier | aucun | Le nombre de fois où l'item ouvre l'inventaire avant de disparaître, voir [plus bas](#utilisations-limitées). |
+| `last-use-actions` | Liste | aucun | [Actions](../buttons/actions) exécutées quand l'item ouvre l'inventaire pour la dernière fois. |
 | `cooldown` | Nombre | `0` | Secondes à attendre avant que l'item ouvre de nouveau l'inventaire, voir [plus bas](#temps-dattente). |
 | `cooldown-actions` | Liste | aucun | [Actions](../buttons/actions) exécutées quand le joueur clique trop tôt. `%cooldown%` est le nombre de secondes restantes. |
 | `show-cooldown` | Booléen | `false` | Montre l'attente sur l'item avec un voile gris, comme sur une perle de l'Ender. |
@@ -812,6 +814,28 @@ open-with-item:
 - Le voile couvre seulement les items de cet inventaire, pas les autres items du même matériau. Les items que les joueurs ont déjà le montrent une fois mis à jour, voir [le tag caché](#le-tag-caché).
 - Un item sans le tag ne montre pas de voile, sauf avec `type: material` : tous les items de ce matériau deviennent alors gris.
 - Un item avec un [composant](../items/components) `use-cooldown` et son propre `cooldown-group` garde ce groupe. Tous les items du groupe deviennent alors gris ensemble.
+
+#### Utilisations limitées
+
+```yaml
+open-with-item:
+  item:
+    material: PAPER
+    name: "<gold>Ticket de boutique <gray>(%uses% restantes)"
+  uses: 3
+  last-use-actions:
+    - type: message
+      messages:
+        - "<gray>C'était votre dernier ticket."
+```
+
+- `%uses%` est le nombre d'utilisations restantes et `%max-uses%` celui d'un item neuf. Les deux marchent dans le nom et le lore, aussi ceux d'un item personnalisé (`item-id`).
+- Une utilisation est dépensée seulement quand le joueur voit l'inventaire. Elle est rendue quand l'ouverture échoue, ou quand le joueur part ou meurt juste avant. S'il n'y a pas de place pour l'item, le joueur le récupère en fermant son prochain inventaire ou en revenant sur le serveur.
+- Dans une pile, un seul item est utilisé à la fois. La première utilisation met cet item dans la main, et le reste de la pile va dans un emplacement libre, ou au sol quand l'inventaire est plein.
+- Le compte est enregistré sur l'item : il reste après un rechargement, ou quand l'item change de joueur. Si vous baissez `uses` dans le fichier, les items qui ont plus d'utilisations descendent au nouveau nombre.
+- Les items que les joueurs ont déjà commencent avec toutes leurs utilisations. Il faut pour cela le type `full`, `convert`, et un item avec un nom, un lore ou un modèle. Sinon, seuls les items donnés par zMenu ouvrent l'inventaire, et un avertissement s'affiche dans la console.
+- Avec `live-text: false`, le nom et le lore sont lus de nouveau après chaque utilisation.
+- Les joueurs en mode créatif peuvent copier n'importe quel item, avec ses utilisations. Aucun plugin ne peut l'empêcher.
 
 #### Donner l'item
 
