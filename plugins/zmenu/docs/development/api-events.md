@@ -29,6 +29,7 @@ Every event is in `fr.maxlego08.menu.api.event`. None of them is asynchronous: t
 | `AnimationStartEvent` | Before a slot animation plays in an open menu | Yes |
 | `AnimationEndEvent` | Once a slot animation is over | No |
 | `MenuItemRemovedEvent` | zMenu removed a menu item a player used or moved outside its menu | Yes |
+| `ClickItemUseEvent` | A player clicked with an item that opens a menu or runs actions | Yes |
 | `DialogResponseEvent` | A player clicked a dialog button that runs zMenu actions | Yes |
 | `CanvasClickEvent` | A player clicked an element of a dialog canvas | Yes |
 | `CanvasStateChangeEvent` | A value of a canvas state is about to change | Yes |
@@ -179,6 +180,29 @@ import fr.maxlego08.menu.api.event.MenuItemRemovedEvent;
 @EventHandler
 public void onMenuItemRemoved(MenuItemRemovedEvent event) {
     logger.warning(event.getPlayer().getName() + " had a menu item (" + event.getSource().id() + ")");
+}
+```
+
+### ClickItemUseEvent
+
+Fires when a player clicks with an item that opens a menu (`open-with-item`) or runs actions (the `on-click` mechanic), before its requirements are checked. It does not fire during its cooldown. When cancelled, the item does nothing and no cooldown starts, but an item that opens a menu is still not placed.
+
+| Method | Returns |
+|---|---|
+| `getPlayer()` | the player |
+| `getItemStack()` | a copy of the item in the hand |
+| `getHand()` | the hand |
+| `getClick()` | `LEFT`, `RIGHT`, `SHIFT_LEFT` or `SHIFT_RIGHT` |
+| `getTarget()` | `AIR`, `BLOCK` or `ENTITY` |
+| `getMenu()` | the menu to open, or `null` when the item runs actions |
+| `getItemId()` | the id of the custom item, or `null` |
+
+```java
+import fr.maxlego08.menu.api.event.ClickItemUseEvent;
+
+@EventHandler
+public void onClickItemUse(ClickItemUseEvent event) {
+    if (event.getMenu() != null && this.isInCombat(event.getPlayer())) event.setCancelled(true);
 }
 ```
 

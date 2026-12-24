@@ -91,7 +91,7 @@ nether-kit:
 
 ## on-click
 
-The `on-click` mechanic runs zMenu actions when the player left- or right-clicks while holding the item in their **main hand**.
+The `on-click` mechanic runs zMenu actions when the player left- or right-clicks with the item in hand.
 
 ```yaml
 magic-wand:
@@ -129,8 +129,9 @@ magic-wand:
 |----------------------|---------|---------|-------------|
 | `cooldown`           | Integer | `0`     | Seconds between activations, per player (`0` = no cooldown). |
 | `cancel-event`       | Boolean | `false` | Cancel the interaction (e.g. to stop block placement or item use). |
-| `click-target`       | String  | `both`  | Where the click must happen: `air`, `block` or `both`. |
-| `click-types`        | List    | all     | Which clicks trigger it: `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT` (sneaking gives the `SHIFT_` variants). Empty, `ALL` or `ANY` means every click. |
+| `click-target`       | String  | `both`  | What the player must click: `air`, `block`, `entity` (a mob, a player, an armor stand...), `both` (air and block) or `any` (everything). `target` works too. |
+| `click-types`        | List    | all     | Which clicks trigger it: `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT` (sneaking gives the `SHIFT_` variants). Empty, `ALL` or `ANY` means every click. `clicks` works too. |
+| `hand`               | String  | `main`  | The hand that holds the item: `main`, `off` or `any`. |
 | `click-requirements` | Section | none    | [Requirements](../requirements) checked before the actions. |
 | `actions`            | List    | none    | [Actions](../buttons/actions) run on click. |
 
@@ -141,6 +142,8 @@ magic-wand:
 All sub-sections must pass; if one fails, its `deny` actions run and the `actions` do **not** run. The cooldown does not start then, but `cancel-event` still applies.
 
 A click that another plugin denies, such as in a protected area, does nothing.
+
+A custom item can also open an inventory, with the [`item-id`](../inventories/inventory#use-a-custom-item) of its `open-with-item`.
 
 <CalloutContainer type="info">
 

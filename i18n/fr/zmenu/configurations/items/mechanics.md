@@ -91,7 +91,7 @@ nether-kit:
 
 ## on-click
 
-La mécanique `on-click` lance des actions zMenu quand le joueur fait un clic gauche ou droit en tenant l'item dans sa **main principale**.
+La mécanique `on-click` lance des actions zMenu quand le joueur fait un clic gauche ou droit avec l'item en main.
 
 ```yaml
 magic-wand:
@@ -129,8 +129,9 @@ magic-wand:
 |----------------------|---------|---------|-------------|
 | `cooldown`           | Entier  | `0`     | Secondes entre deux utilisations, par joueur (`0` = pas de délai). |
 | `cancel-event`       | Booléen | `false` | Annule l'interaction (par exemple pour empêcher de poser un bloc ou d'utiliser l'item). |
-| `click-target`       | Texte   | `both`  | Où le clic doit avoir lieu : `air`, `block` ou `both`. |
-| `click-types`        | Liste   | tous    | Les clics qui la déclenchent : `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT` (accroupi donne les variantes `SHIFT_`). Vide, `ALL` ou `ANY` signifie tous les clics. |
+| `click-target`       | Texte   | `both`  | Ce que le joueur doit cliquer : `air`, `block`, `entity` (une créature, un joueur, un support d'armure...), `both` (air et bloc) ou `any` (tout). `target` fonctionne aussi. |
+| `click-types`        | Liste   | tous    | Les clics qui la déclenchent : `LEFT`, `RIGHT`, `SHIFT_LEFT`, `SHIFT_RIGHT` (accroupi donne les variantes `SHIFT_`). Vide, `ALL` ou `ANY` signifie tous les clics. `clicks` fonctionne aussi. |
+| `hand`               | Texte   | `main`  | La main qui tient l'item : `main` (principale), `off` (secondaire) ou `any` (les deux). |
 | `click-requirements` | Section | aucune  | [Conditions](../requirements) vérifiées avant les actions. |
 | `actions`            | Liste   | aucune  | [Actions](../buttons/actions) lancées au clic. |
 
@@ -141,6 +142,8 @@ magic-wand:
 Toutes les sous-sections doivent réussir ; si l'une échoue, ses actions `deny` sont lancées et les `actions` ne sont **pas** lancées. Le délai ne démarre pas dans ce cas, mais `cancel-event` s'applique quand même.
 
 Un clic refusé par un autre plugin, par exemple dans une zone protégée, ne fait rien.
+
+Un item personnalisé peut aussi ouvrir un inventaire, avec l'[`item-id`](../inventories/inventory#utiliser-un-item-personnalisé) de son `open-with-item`.
 
 <CalloutContainer type="info">
 
