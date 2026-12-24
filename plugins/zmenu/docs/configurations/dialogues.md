@@ -177,6 +177,21 @@ settings:
 
 Without it, the value of `config.yml` is used.
 
+### open-with-item
+
+An item that opens this dialog when the player clicks with it.
+
+```yaml
+open-with-item:
+  item:
+    material: BOOK
+    name: "<gold>Server guide"
+```
+
+Every option is the same as for an [inventory](./inventories/inventory#open-with-item): clicks, hand, cooldown, uses… `page` does nothing. The values of `data` are read with `%open_<key>%`, see [Values for one opening](#values-for-one-opening).
+
+Give the item with `/zm giveopenitem <dialog>`, or from a button with the [`open_item`](./buttons/actions#open_item) action. An older client that gets the [`fallback-inventory`](#fallback-inventory) spends a use too.
+
 ### fallback-inventory
 
 The inventory opened instead of the dialog for players whose client is older than 1.21.6 and cannot show dialogs. Without it, those players get a message.

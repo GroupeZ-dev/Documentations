@@ -86,7 +86,7 @@ if (dialogs != null) {
 
 ### `BedrockService`
 
-`getBedrockManager()`. Les formulaires Bedrock, pour les joueurs connectés via Geyser. Null si Floodgate n'est pas installé.
+`getBedrockManager()`. Les formulaires Bedrock, pour les joueurs connectés via Geyser. Null si Floodgate n'est pas installé. `open(MenuOpenRequest)` ouvre un formulaire et indique s'il a été envoyé.
 
 ```java
 BedrockService bedrock = menuPlugin.getBedrockManager();
@@ -137,7 +137,7 @@ if (menuPlugin.getItemManager().isCustomItem("magic_wand")) {
 
 ### `ClickItemService`
 
-`getClickItemService()`. Les items qui ouvrent un menu (`open-with-item`) : `create(Player, Menu)` construit l'item, `give(Player, Menu)` le donne, `find(ItemStack)` renvoie le menu pour lequel un item a été fait. `usesLeft(ItemStack)` donne le nombre d'utilisations restantes, et `withUses(Player, ItemStack, int)` une copie avec un autre nombre. À appeler sur le thread du joueur.
+`getClickItemService()`. Les items qui ouvrent un menu (`open-with-item`) : `create(Player, Menu)` construit l'item, `give(Player, Menu)` le donne, `give(Player, Menu, int amount, int uses)` en donne plusieurs, `find(ItemStack)` renvoie le menu pour lequel un item a été fait. `usesLeft(ItemStack)` donne le nombre d'utilisations restantes, et `withUses(Player, ItemStack, int)` une copie avec un autre nombre. À appeler sur le thread du joueur.
 
 ```java
 import fr.maxlego08.menu.api.item.click.ClickItemService;
@@ -147,7 +147,7 @@ clickItems.give(player, menu);
 Optional<Menu> opened = clickItems.find(player.getInventory().getItemInMainHand());
 ```
 
-`ContainerMenu#openItem()` renvoie le `ClickItem` d'un menu. Pour en donner un à un menu construit par le code :
+`Menu#openItem()` renvoie le `ClickItem` d'un inventaire, d'un dialogue ou d'un formulaire Bedrock. Pour en donner un à un menu construit par le code :
 
 ```java
 import fr.maxlego08.menu.api.item.click.ClickFilter;

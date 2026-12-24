@@ -841,8 +841,12 @@ open-with-item:
 
 Donnez l'item à un joueur avec :
 ```
-/zm giveopenitem <inventory> <player>
+/zm giveopenitem <inventory> <player> [amount] [uses]
 ```
+
+`uses` donne des items avec moins d'[utilisations](#utilisations-limitées) restantes que les nouveaux. Un bouton peut aussi donner l'item, avec l'action [`open_item`](../buttons/actions#open_item).
+
+Les [dialogues](../dialogues#open-with-item) et les [formulaires Bedrock](../bedrock#open-with-item) peuvent aussi avoir un `open-with-item`.
 
 Ce qui ne rentre pas dans l'inventaire tombe aux pieds du joueur.
 

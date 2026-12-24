@@ -120,7 +120,7 @@ In the editor, a player only sees the categories they are allowed to:
 | Command | Permission | Description |
 |---|---|---|
 | `/zm giveitem <item-id> [player]` | `zmenu.give.item` | Give a [custom item](./items/custom-items) of the `items/` folder (missing when the `custom-items` feature is turned off) |
-| `/zm giveopenitem <inventory-name> [player]` (alias `goi`) | `zmenu.give.open.item` | Give the item that opens an inventory (its `open-with-item`) |
+| `/zm giveopenitem <inventory-name> [player] [amount] [uses]` (alias `goi`) | `zmenu.give.open.item` | Give the item that opens an inventory, a dialog or a Bedrock form (its `open-with-item`). `dialog/<name>` and `bedrock/<name>` pick one when several have the same name |
 | `/zm save <item-name> [type]` | `zmenu.save` | Save the item in your hand to `save_items.yml`; `type` is `BASE64` (default) or `YML` |
 
 ### Player Data Commands

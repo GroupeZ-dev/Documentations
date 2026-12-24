@@ -841,8 +841,12 @@ open-with-item:
 
 Give the item to a player with:
 ```
-/zm giveopenitem <inventory> <player>
+/zm giveopenitem <inventory> <player> [amount] [uses]
 ```
+
+`uses` gives items with fewer [uses](#limited-uses) left than new ones. A button can give the item too, with the [`open_item`](../buttons/actions#open_item) action.
+
+[Dialogs](../dialogues#open-with-item) and [Bedrock forms](../bedrock#open-with-item) can have an `open-with-item` too.
 
 What does not fit in the inventory is dropped at the player's feet.
 

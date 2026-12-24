@@ -469,6 +469,21 @@ close-actions:
 
 ---
 
+### open-with-item
+
+An item that opens this form when a Bedrock player clicks with it.
+
+```yaml
+open-with-item:
+  item:
+    material: BOOK
+    name: "&6Shop"
+```
+
+Every option is the same as for an [inventory](./inventories/inventory#open-with-item): clicks, hand, cooldown, uses… `page` does nothing. Give the item with `/zm giveopenitem <form>`, or from a button with the [`open_item`](./buttons/actions#open_item) action.
+
+A Java player who clicks with the item gets a message and keeps their use. To use one item for both, put it on an inventory with an [`inventory-replacement`](#inventory-replacement): Java players see the inventory and Bedrock players the form.
+
 ### settings
 
 <CalloutContainer type="info">
