@@ -138,7 +138,9 @@ magic-wand:
 
 `click-requirements` uses the same format as the `click-requirement` of a button: each sub-section (its name is free) has `requirements`, and optionally `deny`, `success`, `clicks` and `minimum-requirement`. A sub-section with `clicks` is only checked for those click types.
 
-All sub-sections must pass; if one fails, its `deny` actions run and the `actions` do **not** run. The cooldown still starts, and `cancel-event` still applies.
+All sub-sections must pass; if one fails, its `deny` actions run and the `actions` do **not** run. The cooldown does not start then, but `cancel-event` still applies.
+
+A click that another plugin denies, such as in a protected area, does nothing.
 
 <CalloutContainer type="info">
 

@@ -732,9 +732,11 @@ Un item qui ouvre cet inventaire quand le joueur l'utilise.
 
 **Alias :** `open-with-item` et `openWithItem` sont interchangeables.
 
-**`actions` :** les clics qui ouvrent l'inventaire : `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR`, `LEFT_CLICK_BLOCK` ou `PHYSICAL`. Une valeur invalide est signalée dans la console avec la liste des valeurs valides.
+**`actions` :** les clics qui ouvrent l'inventaire : `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR` ou `LEFT_CLICK_BLOCK`. Une valeur invalide, ou une liste vide, est signalée dans la console avec la liste des valeurs valides.
 
-**`type` :** la façon dont l'item tenu est comparé à `item`. Par défaut : `full` (l'item entier doit correspondre). Les autres comparaisons sont `material`, `name`, `lore`, `modelId` et `itemModel`.
+**`type` :** la façon dont l'item tenu est comparé à `item`. Par défaut : `full` (l'item entier doit correspondre). Les autres comparaisons sont `material`, `name`, `lore`, `modelId` et `itemModel`. Un type inconnu est signalé dans la console et lu comme `full`.
+
+L'item fonctionne dans les deux mains. Un clic refusé par un autre plugin, par exemple dans une zone protégée, n'ouvre pas l'inventaire. Quand deux inventaires ont le même item, le premier par ordre de nom s'ouvre et un avertissement s'affiche dans la console.
 
 Donnez l'item à un joueur avec :
 ```

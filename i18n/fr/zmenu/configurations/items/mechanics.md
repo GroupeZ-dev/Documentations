@@ -138,7 +138,9 @@ magic-wand:
 
 `click-requirements` utilise le même format que le `click-requirement` d'un bouton : chaque sous-section (nom libre) a `requirements`, et en option `deny`, `success`, `clicks` et `minimum-requirement`. Une sous-section avec `clicks` n'est vérifiée que pour ces types de clic.
 
-Toutes les sous-sections doivent réussir ; si l'une échoue, ses actions `deny` sont lancées et les `actions` ne sont **pas** lancées. Le délai démarre quand même, et `cancel-event` s'applique quand même.
+Toutes les sous-sections doivent réussir ; si l'une échoue, ses actions `deny` sont lancées et les `actions` ne sont **pas** lancées. Le délai ne démarre pas dans ce cas, mais `cancel-event` s'applique quand même.
+
+Un clic refusé par un autre plugin, par exemple dans une zone protégée, ne fait rien.
 
 <CalloutContainer type="info">
 

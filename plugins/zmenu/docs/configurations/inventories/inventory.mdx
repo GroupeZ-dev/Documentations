@@ -732,9 +732,11 @@ An item that opens this inventory when the player uses it.
 
 **Aliases:** `open-with-item` and `openWithItem` are interchangeable.
 
-**`actions`:** the clicks that open the inventory: `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR`, `LEFT_CLICK_BLOCK` or `PHYSICAL`. An invalid value is logged with the list of valid ones.
+**`actions`:** the clicks that open the inventory: `RIGHT_CLICK_AIR`, `RIGHT_CLICK_BLOCK`, `LEFT_CLICK_AIR` or `LEFT_CLICK_BLOCK`. An invalid value, or an empty list, is logged with the list of valid ones.
 
-**`type`:** how the held item is compared with `item`. Default: `full` (the whole item must match). Other comparisons are `material`, `name`, `lore`, `modelId` and `itemModel`.
+**`type`:** how the held item is compared with `item`. Default: `full` (the whole item must match). Other comparisons are `material`, `name`, `lore`, `modelId` and `itemModel`. An unknown type is logged and read as `full`.
+
+The item works from both hands. A click that another plugin denies, such as in a protected area, does not open the inventory. When two inventories have the same item, the first one by name opens and a warning is logged.
 
 Give the item to a player with:
 ```
